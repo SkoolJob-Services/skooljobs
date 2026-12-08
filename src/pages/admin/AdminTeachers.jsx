@@ -12,6 +12,8 @@ import {
 import { mockApiEnabled } from "../../api";
 import { refreshUntil } from "../../lib/profileRefresh";
 import { PersonAvatar } from "../../components/PersonAvatar";
+import { isTenDigitNumber } from "../../lib/contact";
+import { PhoneNumberInput } from "../../components/PhoneNumberInput";
 import ui from "./styles/AdminUi.module.css";
 import styles from "./styles/AdminTeachers.module.css";
 
@@ -125,7 +127,8 @@ function formProblem(form) {
   if (!form.first_name.trim()) return "First name is required.";
   if (!form.last_name.trim()) return "Last name is required.";
   if (!form.main_subject.trim()) return "Main subject is required.";
-  if (!/^\+?\d{10,15}$/.test(form.mobile.replace(/[\s-]/g, ""))) return "Enter a valid mobile number.";
+  if (!isTenDigitNumber(form.mobile)) return "Enter a 10-digit mobile number.";
+  if (form.whatsapp.trim() && !isTenDigitNumber(form.whatsapp)) return "Enter a 10-digit WhatsApp number.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.primary_email.trim())) return "Enter a valid email address.";
   return null;
 }
@@ -330,6 +333,22 @@ const AdminTeachers = () => {
     }
   };
 
+  // Mobile / WhatsApp: digits only, at most 10.
+  const phoneField = (key, label, required = false) => (
+    <label className={styles.field}>
+      <span className={styles.fieldLabel}>
+        {label}
+        {required && " *"}
+      </span>
+      <PhoneNumberInput
+        required={required}
+        value={form[key]}
+        aria-label={label}
+        onChange={(digits) => setField(key, digits)}
+      />
+    </label>
+  );
+
   const field = (key, label, props = {}) => (
     <label className={styles.field}>
       <span className={styles.fieldLabel}>
@@ -418,8 +437,8 @@ const AdminTeachers = () => {
 
             <p className={styles.groupTitle}>Contact and address</p>
             <div className={styles.grid}>
-              {field("mobile", "Mobile", { required: true, type: "tel" })}
-              {field("whatsapp", "WhatsApp", { type: "tel" })}
+              {phoneField("mobile", "Mobile", true)}
+              {phoneField("whatsapp", "WhatsApp")}
               {field("primary_email", "Email", { required: true, type: "email" })}
               {field("secondary_email", "Secondary email", { type: "email" })}
               {field("city", "City")}

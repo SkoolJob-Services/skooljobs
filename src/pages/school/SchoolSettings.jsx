@@ -16,6 +16,8 @@ import FormField from "../../components/FormField";
 import styles from "./styles/SchoolSettings.module.css";
 import { PinSection } from "../../features/pin/PinSection";
 import { LoginContactSection } from "../../features/account/LoginContactSection";
+import { isTenDigitNumber } from "../../lib/contact";
+import { PhoneNumberInput } from "../../components/PhoneNumberInput";
 
 const SchoolSettings = () => {
   const { handleLogout, currentUser } = useOutletContext();
@@ -341,6 +343,10 @@ const SchoolSettings = () => {
                 alert("Please fill in all required fields.");
                 return;
               }
+              if (!isTenDigitNumber(editingMember.phone)) {
+                alert("Enter a 10-digit mobile number.");
+                return;
+              }
               triggerOtpVerification(editingMember.id ? "edit" : "add", editingMember.id, editingMember);
             }}
             className={styles.formGrid}
@@ -377,17 +383,13 @@ const SchoolSettings = () => {
             </div>
             <div>
               <label className={styles.formFieldLabel}>Mobile Number *</label>
-              <Input
-                type="tel"
+              <PhoneNumberInput
                 required
                 value={editingMember.phone}
-                onChange={(value) =>
-                  setEditingMember((p) => ({
-                    ...p,
-                    phone: value,
-                  }))
+                aria-label="Mobile number"
+                onChange={(digits) =>
+                  setEditingMember((p) => ({ ...p, phone: digits }))
                 }
-                placeholder="e.g. 9876543210"
               />
             </div>
             <div>

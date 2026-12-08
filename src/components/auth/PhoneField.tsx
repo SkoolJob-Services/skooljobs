@@ -1,5 +1,6 @@
-import { Select, Input } from "@cloudstrytech/ui-components";
+import { Select } from "@cloudstrytech/ui-components";
 import { COUNTRY_CODES } from "../../lib/contact";
+import { PhoneNumberInput } from "../PhoneNumberInput";
 
 interface PhoneFieldProps {
   label: string;
@@ -41,13 +42,11 @@ export function PhoneField({
           />
         </div>
         <div className="phone-field__number">
-          <Input
+          <PhoneNumberInput
             name={name}
-            type="tel"
+            countryCode={countryCode}
             value={number}
             onChange={onNumberChange}
-            placeholder="98765 43210"
-            autoComplete="tel-national"
             error={error || undefined}
             supportingText={supportingText}
             disabled={disabled}

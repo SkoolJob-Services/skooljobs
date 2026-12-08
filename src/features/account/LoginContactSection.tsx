@@ -5,7 +5,7 @@ import { statusOf } from "../../api/errors";
 import { FormAlert } from "../../components/auth/FormAlert";
 import { OtpField } from "../../components/auth/OtpField";
 import { PhoneField } from "../../components/auth/PhoneField";
-import { DEFAULT_COUNTRY_CODE, isValidE164, maskIdentifier, maskPhone, toE164 } from "../../lib/contact";
+import { DEFAULT_COUNTRY_CODE, isTenDigitNumber, isValidE164, maskIdentifier, maskPhone, toE164 } from "../../lib/contact";
 import { useAuth } from "../auth/AuthContext";
 import { useTenant } from "../tenant/TenantContext";
 import type { Channel } from "../tenant/otpChannels";
@@ -313,8 +313,8 @@ function NumberChange({
   function submitNumber(event: FormEvent) {
     event.preventDefault();
     const target = toE164(countryCode, localNumber);
-    if (!isValidE164(target)) {
-      setFieldError(`Enter a valid ${wording.label}.`);
+    if (!isTenDigitNumber(localNumber, countryCode) || !isValidE164(target)) {
+      setFieldError(`Enter a 10-digit ${wording.label}.`);
       return;
     }
     if (target === currentNumber) {

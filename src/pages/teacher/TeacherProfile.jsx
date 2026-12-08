@@ -40,6 +40,26 @@ import {
   uploadDocumentRef,
 } from "../../services/documentService";
 import { DocumentImage } from "../../components/DocumentImage";
+import { PersonAvatar } from "../../components/PersonAvatar";
+import { PhoneNumberInput } from "../../components/PhoneNumberInput";
+import {
+  NAME_MAX_LENGTH,
+  QUALIFICATION_HIGHER,
+  QUALIFICATION_SCHOOL,
+  formatDisplayDate,
+  highestQualification,
+  rankedQualifications,
+  pinLookupFrom,
+  qualificationLevel,
+  validateAddress,
+  validateDob,
+  validateExperience,
+  validateLanguages,
+  validateLocation,
+  validateMobile,
+  validateName,
+  validateQualification,
+} from "../../lib/teacherProfileValidation";
 import { validateText, validateFields } from "../../lib/textValidation";
 import {
   updateTeacherProfile,
@@ -144,10 +164,22 @@ const SectionHeader = ({ title, description }) => (
   </div>
 );
 
-const Field = ({ label, children }) => (
+const Field = ({ label, required = false, error = "", children }) => (
   <div>
-    <label className={labelClass}>{label}</label>
+    <label className={labelClass}>
+      {label}
+      {required && (
+        <span className={styles.requiredMark} aria-hidden="true">
+          {" "}*
+        </span>
+      )}
+    </label>
     {children}
+    {error && (
+      <p className={styles.errorTextSm} role="alert">
+        {error}
+      </p>
+    )}
   </div>
 );
 
@@ -159,8 +191,11 @@ const SelectWithOther = ({
   onOtherChange,
   options,
   placeholder,
+  required = false,
+  error = "",
+  disabled = false,
 }) => (
-  <Field label={label}>
+  <Field label={label} required={required} error={error}>
     <SelectOrOther
       value={value}
       onChange={onChange}
@@ -169,11 +204,35 @@ const SelectWithOther = ({
       options={options}
       placeholder={placeholder}
       otherToken={OTHER_VALUE}
+      disabled={disabled}
     />
   </Field>
 );
 
+const CURRENT_STATUS_OPTIONS = [
+  { label: "Yes", value: "Yes" },
+  { label: "No", value: "No" },
+];
+
+/** "600000" → "₹6,00,000"; empty stays empty. */
+const formatRupees = (value) => {
+  const number = Number(value);
+  return value !== "" && value != null && Number.isFinite(number)
+    ? `₹${number.toLocaleString("en-IN")}`
+    : "";
+};
+
+/** { field: message } without the given keys (same object when none were set). */
+const withoutErrors = (errors, ...keys) => {
+  if (!keys.some((key) => key in errors)) return errors;
+  const next = { ...errors };
+  keys.forEach((key) => delete next[key]);
+  return next;
+};
+
 const blankQualification = {
+  // "school" (Class 10 / 12) or "higher" (degree): the other section is greyed out.
+  level: "",
   classLevel: "",
   degree: "",
   degreeOther: "",
@@ -212,7 +271,8 @@ const toDateInput = (value) => {
 const blankExperience = {
   school: "",
   monthlyTakeHome: "",
-  currentEmployer: false,
+  // null until the teacher answers "Currently working here?" (Yes = true, No = false).
+  currentEmployer: null,
   board: "",
   boardOther: "",
   startDate: "",
@@ -366,6 +426,12 @@ const TeacherProfile = () => {
     useState(null);
   const [showQualificationForm, setShowQualificationForm] = useState(false);
   const qualificationFormRef = useRef(null);
+  // Field-level validation messages of each form ({ field: message }).
+  const [qualificationErrors, setQualificationErrors] = useState({});
+  const [experienceErrors, setExperienceErrors] = useState({});
+  const [profileErrors, setProfileErrors] = useState({});
+  const clearProfileError = (...keys) =>
+    setProfileErrors((prev) => withoutErrors(prev, ...keys));
 
   const [experienceDraft, setExperienceDraft] = useState(blankExperience);
   const [savedExperiences, setSavedExperiences] = useState(() => {
@@ -726,6 +792,7 @@ const TeacherProfile = () => {
   const handleChange = (e) => {
     const { name, type, checked, value } = e.target;
     const nextValue = type === "checkbox" ? checked : value;
+    if (name) clearProfileError(name);
     const nextState =
       name === "pinCode" && value.length >= 2
         ? pinStateMap[value.slice(0, 2)] || ""
@@ -753,8 +820,8 @@ const TeacherProfile = () => {
   const [prevSavedQualifications, setPrevSavedQualifications] = useState(savedQualifications);
   if (savedQualifications !== prevSavedQualifications) {
     setPrevSavedQualifications(savedQualifications);
-    const highest = savedQualifications[0];
-    const secondHighest = savedQualifications[1];
+    // Degrees ranked PhD > MPhil > Master's > Bachelor's ...; school classes are skipped.
+    const [highest, secondHighest] = rankedQualifications(savedQualifications).filter((q) => q.degree);
     setTeacherData((prev) => {
       const next = { ...prev };
       let changed = false;
@@ -782,7 +849,7 @@ const TeacherProfile = () => {
         effectiveValue(
           teacherData.highestQualificationOne,
           teacherData.highestQualificationOneOther,
-        ) || savedQualifications[0]?.degree;
+        ) || highestQualification(savedQualifications)?.degree;
       const expYears = savedExperiences.reduce((sum, exp) => {
         if (!exp.startDate) return sum;
         const end = exp.currentEmployer
@@ -808,6 +875,9 @@ const TeacherProfile = () => {
 
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeError, setPincodeError] = useState("");
+  // Result of the last PIN lookup ({ pin, status, state, district, places }); used to
+  // check that City and State belong to the PIN code before saving.
+  const [pinLookup, setPinLookup] = useState(null);
   const [areaQuery, setAreaQuery] = useState("");
   const [areaResults, setAreaResults] = useState([]);
   const [areaLoading, setAreaLoading] = useState(false);
@@ -829,19 +899,27 @@ const TeacherProfile = () => {
       .then((data) => {
         if (cancelled) return;
         if (data[0].Status === "Success" && data[0].PostOffice?.length > 0) {
-          const po = data[0].PostOffice[0];
+          const lookup = pinLookupFrom(pin, data[0].PostOffice);
+          setPinLookup(lookup);
+          // State always comes from the PIN; a city typed for another PIN is replaced.
           setTeacherData((p) => ({
             ...p,
-            state: po.State,
-            city: p.city ? p.city : po.District,
+            state: lookup.state,
+            city: p.city && validateLocation({ pinCode: pin, city: p.city, state: lookup.state }, lookup).city === undefined
+              ? p.city
+              : lookup.district,
           }));
+          setProfileErrors((prev) => withoutErrors(prev, "pinCode", "city", "state"));
         } else {
-          setPincodeError("PIN code not found. Enter state & city manually.");
+          setPinLookup(pinLookupFrom(pin, []));
+          setPincodeError("This PIN code does not exist. Please check it.");
         }
       })
       .catch(() => {
-        if (!cancelled)
+        if (!cancelled) {
+          setPinLookup({ pin, status: "error" });
           setPincodeError("Could not reach postal API. Enter manually.");
+        }
       })
       .finally(() => {
         if (!cancelled) setPincodeLoading(false);
@@ -898,11 +976,13 @@ const TeacherProfile = () => {
     const cleanName = po.Name.replace(/\s*(S\.O|B\.O|H\.O)$/i, "").trim();
     setTeacherData((p) => ({
       ...p,
-      city: p.city ? p.city : po.District,
+      // The picked locality decides City, State and PIN together.
+      city: po.District,
       state: po.State,
       pinCode: po.Pincode,
       address: p.address ? p.address : cleanName,
     }));
+    clearProfileError("pinCode", "city", "state");
     setAreaQuery(cleanName);
     setShowAreaDropdown(false);
     setAreaResults([]);
@@ -915,8 +995,17 @@ const TeacherProfile = () => {
 
     if (!dobDay || !dobMonth || !dobYear) {
       setTeacherData(nextData);
+      clearProfileError("dob");
       return;
     }
+
+    const dobError = validateDob(dobDay, dobMonth, dobYear);
+    if (dobError) {
+      setTeacherData({ ...nextData, age: "" });
+      setProfileErrors((prev) => ({ ...prev, dob: dobError }));
+      return;
+    }
+    clearProfileError("dob", "age");
 
     const birthDate = new Date(`${dobYear}-${dobMonth}-${dobDay}`);
     const today = new Date();
@@ -969,6 +1058,33 @@ const TeacherProfile = () => {
 
   const updateQualification = (field, value) => {
     setQualificationDraft((prev) => ({ ...prev, [field]: value }));
+    setQualificationErrors((prev) => withoutErrors(prev, field));
+  };
+
+  // School Education and Higher Education are separate entries: choosing one
+  // clears and greys out the other section, whose fields are then not required.
+  const SCHOOL_FIELDS = { classLevel: "", school: "" };
+  const HIGHER_FIELDS = {
+    degree: "",
+    degreeOther: "",
+    course: "",
+    courseOther: "",
+    university: "",
+    universityOther: "",
+    college: "",
+    collegeOther: "",
+  };
+  const chooseQualificationLevel = (level) => {
+    setQualificationDraft((prev) =>
+      qualificationLevel(prev) === level
+        ? { ...prev, level }
+        : {
+            ...prev,
+            ...(level === QUALIFICATION_SCHOOL ? HIGHER_FIELDS : SCHOOL_FIELDS),
+            level,
+          },
+    );
+    setQualificationErrors({});
   };
 
   const courseOptionsFor = (degreeOrClassLevel) =>
@@ -979,24 +1095,57 @@ const TeacherProfile = () => {
   const updateQualificationClass = (classLevel) => {
     setQualificationDraft((prev) => ({
       ...prev,
+      ...HIGHER_FIELDS,
+      level: QUALIFICATION_SCHOOL,
       classLevel,
-      degree: "",
-      course: "",
     }));
+    setQualificationErrors((prev) => withoutErrors(prev, "classLevel", "level"));
   };
 
   const updateQualificationDegree = (degree) => {
     setQualificationDraft((prev) => ({
       ...prev,
+      ...SCHOOL_FIELDS,
+      level: QUALIFICATION_HIGHER,
       degree,
-      classLevel: "",
       course: "",
     }));
+    setQualificationErrors((prev) => withoutErrors(prev, "degree", "level"));
   };
 
-  const isSchoolLevelQualification = Boolean(qualificationDraft.classLevel);
+  const draftQualificationLevel = qualificationLevel(qualificationDraft);
+
+  /** Field errors of the draft; alerts the first one. True when it can be saved. */
+  const checkQualificationDraft = () => {
+    const errors = validateQualification(qualificationDraft, {
+      birthYear: teacherData.dobYear,
+      // Same class / degree twice is refused; the entry being edited doesn't count.
+      existing: savedQualifications.filter((_, index) => index !== editingQualificationIndex),
+    });
+    setQualificationErrors(errors);
+    const messages = Object.values(errors);
+    if (messages.length > 0) {
+      alert(`Please correct the highlighted fields: ${messages[0]}`);
+      return false;
+    }
+    return true;
+  };
+
+  /** The draft as saved: its level stored and the other section's fields cleared. */
+  const completedQualificationDraft = () => {
+    const level = qualificationLevel(qualificationDraft);
+    return {
+      ...qualificationDraft,
+      ...(level === QUALIFICATION_SCHOOL ? HIGHER_FIELDS : SCHOOL_FIELDS),
+      level,
+      percentage: String(qualificationDraft.percentage || "").trim(),
+    };
+  };
 
   const updateExperience = (field, value) => {
+    setExperienceErrors((prev) =>
+      withoutErrors(prev, field, ...(field === "currentEmployer" ? ["endDate"] : [])),
+    );
     setExperienceDraft((prev) => {
       const next = { ...prev, [field]: value };
       // Current employer: still working there, so no end date.
@@ -1008,17 +1157,15 @@ const TeacherProfile = () => {
   };
 
   const saveQualificationDraft = async () => {
-    if (!hasValue(qualificationDraft)) {
-      alert("Please enter qualification details before saving.");
-      return false;
-    }
+    if (!checkQualificationDraft()) return false;
+    const draft = completedQualificationDraft();
 
     const updated =
       editingQualificationIndex !== null
         ? savedQualifications.map((item, index) =>
-            index === editingQualificationIndex ? qualificationDraft : item,
+            index === editingQualificationIndex ? draft : item,
           )
-        : [...savedQualifications, qualificationDraft];
+        : [...savedQualifications, draft];
 
     setSavedQualifications(updated);
     setQualificationDraft(blankQualification);
@@ -1040,6 +1187,7 @@ const TeacherProfile = () => {
   };
 
   const addQualification = () => {
+    setQualificationErrors({});
     setQualificationDraft(blankQualification);
     setEditingQualificationIndex(null);
     setShowQualificationForm(true);
@@ -1054,17 +1202,15 @@ const TeacherProfile = () => {
   };
 
   const saveAndAddQualification = async () => {
-    if (!hasValue(qualificationDraft)) {
-      alert("Please enter qualification details before saving.");
-      return;
-    }
+    if (!checkQualificationDraft()) return;
+    const draft = completedQualificationDraft();
 
     const updated =
       editingQualificationIndex !== null
         ? savedQualifications.map((item, index) =>
-            index === editingQualificationIndex ? qualificationDraft : item,
+            index === editingQualificationIndex ? draft : item,
           )
-        : [...savedQualifications, qualificationDraft];
+        : [...savedQualifications, draft];
 
     setSavedQualifications(updated);
     setQualificationDraft(blankQualification);
@@ -1113,7 +1259,9 @@ const TeacherProfile = () => {
   };
 
   const editQualification = (index) => {
-    setQualificationDraft(savedQualifications[index]);
+    setQualificationErrors({});
+    const saved = savedQualifications[index];
+    setQualificationDraft({ ...blankQualification, ...saved, level: qualificationLevel(saved) });
     setEditingQualificationIndex(index);
     setShowQualificationForm(true);
     qualificationFormRef.current?.scrollIntoView({
@@ -1123,52 +1271,27 @@ const TeacherProfile = () => {
   };
 
   const saveExperienceDraft = async () => {
-    if (!hasValue(experienceDraft)) {
-      alert("Please enter experience details before saving.");
-      return false;
-    }
-
     // YYYY-MM-DD strings compare as dates; "today" is the browser's local date.
-    const today = todayInput();
-    const endDate = experienceDraft.currentEmployer ? "" : experienceDraft.endDate;
-
-    if (!experienceDraft.startDate) {
-      alert("Please enter the start date.");
-      return false;
-    }
-
-    if (experienceDraft.startDate > today) {
-      alert("Start date cannot be in the future.");
-      return false;
-    }
-
-    if (!experienceDraft.currentEmployer && !endDate) {
-      alert("Please enter the end date, or tick Current Employer.");
-      return false;
-    }
-
-    if (endDate && endDate < experienceDraft.startDate) {
-      alert("End date cannot be before start date.");
-      return false;
-    }
-
-    if (endDate && endDate > today) {
-      alert("End date cannot be in the future.");
-      return false;
-    }
-
+    const errors = validateExperience(experienceDraft, todayInput());
     const experienceContent = validateText(experienceDraft.details);
-    if (!experienceContent.valid) {
-      alert(experienceContent.reason);
+    if (!experienceContent.valid) errors.details = experienceContent.reason;
+    setExperienceErrors(errors);
+    const messages = Object.values(errors);
+    if (messages.length > 0) {
+      alert(`Please correct the highlighted fields: ${messages[0]}`);
       return false;
     }
 
+    const draft = {
+      ...experienceDraft,
+      endDate: experienceDraft.currentEmployer ? "" : experienceDraft.endDate,
+    };
     const updated =
       editingExperienceIndex !== null
         ? savedExperiences.map((item, index) =>
-            index === editingExperienceIndex ? experienceDraft : item,
+            index === editingExperienceIndex ? draft : item,
           )
-        : [...savedExperiences, experienceDraft];
+        : [...savedExperiences, draft];
 
     setSavedExperiences(updated);
     setExperienceDraft(blankExperience);
@@ -1190,6 +1313,7 @@ const TeacherProfile = () => {
   };
 
   const addExperience = () => {
+    setExperienceErrors({});
     setExperienceDraft(blankExperience);
     setEditingExperienceIndex(null);
     setShowExperienceForm(true);
@@ -1240,7 +1364,8 @@ const TeacherProfile = () => {
   };
 
   const editExperience = (index) => {
-    setExperienceDraft(savedExperiences[index]);
+    setExperienceErrors({});
+    setExperienceDraft({ ...blankExperience, ...savedExperiences[index] });
     setEditingExperienceIndex(index);
     setShowExperienceForm(true);
     experienceFormRef.current?.scrollIntoView({
@@ -2083,6 +2208,38 @@ const TeacherProfile = () => {
     return payload;
   };
 
+  /** Field errors of My Profile (names, DOB / age, languages). */
+  const basicInfoErrorsOf = () => {
+    const errors = {};
+    const put = (key, message) => {
+      if (message) errors[key] = message;
+    };
+    put("firstName", validateName(teacherData.firstName, "First name", { required: true }));
+    put("middleName", validateName(teacherData.middleName, "Middle name"));
+    put("lastName", validateName(teacherData.lastName, "Last name"));
+    put("dob", validateDob(teacherData.dobDay, teacherData.dobMonth, teacherData.dobYear));
+    const age = String(teacherData.age || "").trim();
+    if (!dobComplete && age && (Number(age) < 18 || Number(age) > 100)) {
+      errors.age = "Age must be between 18 and 100.";
+    }
+    put("languages", validateLanguages(dynamicLanguages));
+    return errors;
+  };
+
+  /** Field errors of Contact Details (numbers, PIN / City / State, address). */
+  const contactErrorsOf = () => {
+    const errors = {
+      ...validateLocation(teacherData, pinLookup),
+    };
+    const put = (key, message) => {
+      if (message) errors[key] = message;
+    };
+    put("mobile", validateMobile(teacherData.mobile, "Mobile number", { required: true }));
+    put("whatsapp", validateMobile(teacherData.whatsapp, "WhatsApp number"));
+    put("address", validateAddress(teacherData.address));
+    return errors;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (activeSection === "qualification" && showQualificationForm) {
@@ -2092,6 +2249,15 @@ const TeacherProfile = () => {
 
     if (activeSection === "experience" && showExperienceForm) {
       if (await saveExperienceDraft()) alert("Experience saved successfully");
+      return;
+    }
+
+    const sectionErrors =
+      activeSection === "contact" ? contactErrorsOf() : basicInfoErrorsOf();
+    setProfileErrors(sectionErrors);
+    const sectionMessages = Object.values(sectionErrors);
+    if (sectionMessages.length > 0) {
+      alert(`Please correct the highlighted fields: ${sectionMessages[0]}`);
       return;
     }
 
@@ -2189,38 +2355,44 @@ const TeacherProfile = () => {
             options={TITLES}
           />
         </Field>
-        <Field label="First Name">
+        <Field label="First Name" required error={profileErrors.firstName}>
           <Input
             value={teacherData.firstName}
-            onChange={(value) =>
+            maxLength={NAME_MAX_LENGTH}
+            onChange={(value) => {
+              clearProfileError("firstName");
               setTeacherData((prev) => ({
                 ...prev,
-                firstName: value,
-              }))
-            }
+                firstName: value.slice(0, NAME_MAX_LENGTH),
+              }));
+            }}
           />
         </Field>
-        <Field label="Middle Name">
+        <Field label="Middle Name" error={profileErrors.middleName}>
           <Input
             value={teacherData.middleName}
+            maxLength={NAME_MAX_LENGTH}
             placeholder="Optional"
-            onChange={(value) =>
+            onChange={(value) => {
+              clearProfileError("middleName");
               setTeacherData((prev) => ({
                 ...prev,
-                middleName: value,
-              }))
-            }
+                middleName: value.slice(0, NAME_MAX_LENGTH),
+              }));
+            }}
           />
         </Field>
-        <Field label="Last Name">
+        <Field label="Last Name" error={profileErrors.lastName}>
           <Input
             value={teacherData.lastName}
-            onChange={(value) =>
+            maxLength={NAME_MAX_LENGTH}
+            onChange={(value) => {
+              clearProfileError("lastName");
               setTeacherData((prev) => ({
                 ...prev,
-                lastName: value,
-              }))
-            }
+                lastName: value.slice(0, NAME_MAX_LENGTH),
+              }));
+            }}
           />
         </Field>
       </div>
@@ -2251,6 +2423,11 @@ const TeacherProfile = () => {
               options={birthYearOptions}
             />
           </div>
+          {profileErrors.dob && (
+            <p className={styles.errorTextSm} role="alert">
+              {profileErrors.dob}
+            </p>
+          )}
         </div>
         <div className={styles.flexColStart}>
           <label className={labelClass}>Age (Years Only)</label>
@@ -2265,9 +2442,15 @@ const TeacherProfile = () => {
               }))
             }
           />
-          <p className={styles.helperText}>
-            If DOB not entered, user can enter age.
-          </p>
+          {profileErrors.age ? (
+            <p className={styles.errorTextSm} role="alert">
+              {profileErrors.age}
+            </p>
+          ) : (
+            <p className={styles.helperText}>
+              If DOB not entered, user can enter age.
+            </p>
+          )}
         </div>
         <div className={styles.flexColStart}>
           <label className={labelClass}>Nationality</label>
@@ -2420,7 +2603,33 @@ const TeacherProfile = () => {
             </div>
           </div>
         </div>
-        <Button startIcon="plusIcon">Add Language</Button>
+        <div className={styles.lgColSpan3}>
+          <div className={styles.languageHeaderRow}>
+            <label className={labelClass}>Languages</label>
+            <Button
+              type="button"
+              variant="outlined"
+              startIcon="plusIcon"
+              onClick={() => {
+                const last = dynamicLanguages[dynamicLanguages.length - 1];
+                if (last && (!effectiveLanguage(last) || !last.status)) {
+                  setProfileErrors((prev) => ({
+                    ...prev,
+                    languages: "Complete the language and proficiency above before adding another.",
+                  }));
+                  return;
+                }
+                clearProfileError("languages");
+                setDynamicLanguages((prev) => [
+                  ...prev,
+                  { language: "", status: "", languageOther: "" },
+                ]);
+              }}
+            >
+              Add Language
+            </Button>
+          </div>
+        </div>
 
         <div className={styles.lgColSpan3}>
           <div className={styles.languageRowsStack}>
@@ -2432,13 +2641,14 @@ const TeacherProfile = () => {
                 <div className={styles.otherFieldWrap}>
                   <SelectOrOther
                     value={lang.language}
-                    onChange={(v) =>
+                    onChange={(v) => {
+                      clearProfileError("languages");
                       setDynamicLanguages((prev) =>
                         prev.map((l, i) =>
                           i === idx ? { ...l, language: v } : l,
                         ),
-                      )
-                    }
+                      );
+                    }}
                     otherValue={lang.languageOther || ""}
                     onOtherChange={(v) =>
                       setDynamicLanguages((prev) =>
@@ -2453,23 +2663,26 @@ const TeacherProfile = () => {
                 </div>
                 <Select
                   value={lang.status}
-                  onChange={(v) =>
+                  onChange={(v) => {
+                    clearProfileError("languages");
                     setDynamicLanguages((prev) =>
                       prev.map((l, i) => (i === idx ? { ...l, status: v } : l)),
-                    )
-                  }
+                    );
+                  }}
                   placeholder="Select proficiency..."
                   options={languageStatuses}
                 />
                 {dynamicLanguages.length > 1 && (
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      clearProfileError("languages");
                       setDynamicLanguages((prev) =>
                         prev.filter((_, i) => i !== idx),
-                      )
-                    }
+                      );
+                    }}
                     className={styles.languageRemoveBtn}
+                    aria-label="Remove language"
                   >
                     <X size={16} />
                   </button>
@@ -2477,6 +2690,11 @@ const TeacherProfile = () => {
               </div>
             ))}
           </div>
+          {profileErrors.languages && (
+            <p className={styles.errorTextSm} role="alert">
+              {profileErrors.languages}
+            </p>
+          )}
         </div>
         <div className={styles.lgColSpan3}>
           <div className={styles.qualificationGrid}>
@@ -2555,29 +2773,27 @@ const TeacherProfile = () => {
             <h3 className={styles.contactSubHeaderTitle}>Phone & Email</h3>
           </div>
           <div className={styles.contactFieldsGrid}>
-            <Field label="Mobile Number *">
-              <Input
+            <Field label="Mobile Number" required error={profileErrors.mobile}>
+              <PhoneNumberInput
                 value={teacherData.mobile}
-
-                onChange={(value) =>
-                  setTeacherData((prev) => ({
-                    ...prev,
-                    mobile: value,
-                  }))
-                }
+                error={Boolean(profileErrors.mobile)}
+                aria-label="Mobile number"
+                onChange={(digits) => {
+                  clearProfileError("mobile");
+                  setTeacherData((prev) => ({ ...prev, mobile: digits }));
+                }}
               />
             </Field>
             <div>
-              <Field label="WhatsApp Number">
-                <Input
+              <Field label="WhatsApp Number" error={profileErrors.whatsapp}>
+                <PhoneNumberInput
                   value={teacherData.whatsapp}
-                  placeholder="Enter WhatsApp number"
-                  onChange={(value) =>
-                    setTeacherData((prev) => ({
-                      ...prev,
-                      whatsapp: value,
-                    }))
-                  }
+                  error={Boolean(profileErrors.whatsapp)}
+                  aria-label="WhatsApp number"
+                  onChange={(digits) => {
+                    clearProfileError("whatsapp");
+                    setTeacherData((prev) => ({ ...prev, whatsapp: digits }));
+                  }}
                 />
               </Field>
               <label className={styles.sameAsMobileLabel}>
@@ -2693,17 +2909,18 @@ const TeacherProfile = () => {
 
           <div className={styles.addressLightCard}>
             <div className={styles.addressFieldsGrid}>
-              <Field label="PIN Code *">
+              <Field label="PIN Code" required error={profileErrors.pinCode}>
                 <div className={styles.relativeWrap}>
                   <Input
                     name="pinCode"
                     value={teacherData.pinCode}
+                    inputMode="numeric"
                     onChange={(value) => {
                       setPincodeError("");
                       handleChange({
                         target: {
                           name: "pinCode",
-                          value,
+                          value: value.replace(/\D/g, "").slice(0, 6),
                         },
                       });
                     }}
@@ -2715,7 +2932,7 @@ const TeacherProfile = () => {
                     </span>
                   )}
                 </div>
-                {pincodeError ? (
+                {profileErrors.pinCode ? null : pincodeError ? (
                   <p className={styles.errorTextSm}>{pincodeError}</p>
                 ) : (
                   <p className={styles.helperTextXs}>
@@ -2724,7 +2941,7 @@ const TeacherProfile = () => {
                   </p>
                 )}
               </Field>
-              <Field label="City *">
+              <Field label="City" required error={profileErrors.city}>
                 <Input
                   name="city"
                   value={teacherData.city}
@@ -2739,10 +2956,15 @@ const TeacherProfile = () => {
                   placeholder="Type city"
                 />
               </Field>
-              <Field label="State *">
+              <Field label="State" required error={profileErrors.state}>
                 <Input
                   name="state"
                   value={teacherData.state}
+                  // Filled from the PIN code; only typed when the PIN can't be looked up.
+                  readOnly={
+                    pinLookup?.status === "ok" &&
+                    pinLookup.pin === String(teacherData.pinCode).trim()
+                  }
                   onChange={(value) =>
                     handleChange({
                       target: {
@@ -2758,14 +2980,25 @@ const TeacherProfile = () => {
           </div>
 
           <div className={styles.fullAddressWrap}>
-            <Field label="Full Address for Correspondence">
+            <Field
+              label="Full Address for Correspondence"
+              required
+              error={profileErrors.address}
+            >
               <textarea
                 name="address"
                 value={teacherData.address}
                 onChange={handleChange}
+                maxLength={300}
                 className={`${inputClass} ${styles.inputTextareaMinH28}`}
-                placeholder="Flat No., Building Name, Street Name, Landmark..."
+                placeholder="e.g. Flat 12B, Sunrise Apartments, Sector 7, Rohini"
               />
+              {!profileErrors.address && (
+                <p className={styles.helperTextXs}>
+                  Include house / flat number, building, street and locality.
+                  City, State and PIN code are taken from the fields above.
+                </p>
+              )}
             </Field>
           </div>
         </div>
@@ -2795,41 +3028,112 @@ const TeacherProfile = () => {
           >
             <div className={styles.formGrid3}>
               <div className={styles.lgColSpan3}>
-                <div className={styles.qualificationSubsection}>
+                <Field
+                  label="Qualification Type"
+                  required
+                  error={qualificationErrors.level}
+                >
+                  <div
+                    className={styles.qualificationTypeToggle}
+                    role="radiogroup"
+                    aria-label="Qualification type"
+                  >
+                    {[
+                      [QUALIFICATION_SCHOOL, "School Education (10th / 12th)"],
+                      [QUALIFICATION_HIGHER, "Higher Education (Degree)"],
+                    ].map(([level, text]) => (
+                      <button
+                        key={level}
+                        type="button"
+                        role="radio"
+                        aria-checked={draftQualificationLevel === level}
+                        className={`${styles.qualificationTypeBtn} ${
+                          draftQualificationLevel === level
+                            ? styles.qualificationTypeBtnActive
+                            : ""
+                        }`}
+                        onClick={() => chooseQualificationLevel(level)}
+                      >
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+              </div>
+              <div className={styles.lgColSpan3}>
+                <div
+                  className={`${styles.qualificationSubsection} ${
+                    draftQualificationLevel === QUALIFICATION_HIGHER
+                      ? styles.qualificationSubsectionDisabled
+                      : ""
+                  }`}
+                  aria-disabled={draftQualificationLevel === QUALIFICATION_HIGHER}
+                  inert={draftQualificationLevel === QUALIFICATION_HIGHER}
+                >
                   <h4 className={styles.qualificationSubsectionTitle}>
                     School Education
+                    {draftQualificationLevel === QUALIFICATION_HIGHER && (
+                      <span className={styles.qualificationSubsectionNote}>
+                        Not required for Higher Education
+                      </span>
+                    )}
                   </h4>
                   <div className={styles.formGrid3}>
-                    <Field label="Class">
+                    <Field
+                      label="Class"
+                      required={draftQualificationLevel !== QUALIFICATION_HIGHER}
+                      error={qualificationErrors.classLevel}
+                    >
                       <Select
                         value={qualificationDraft.classLevel}
                         onChange={updateQualificationClass}
                         placeholder="Select Class"
                         options={qualificationOptions.class_levels}
+                        disabled={draftQualificationLevel === QUALIFICATION_HIGHER}
                       />
                     </Field>
-                    {isSchoolLevelQualification && (
-                      <Field label="School Name">
-                        <Input
-                          value={qualificationDraft.school}
-                          placeholder="Enter school name"
-                          onChange={(value) =>
-                            updateQualification("school", value)
-                          }
-                        />
-                      </Field>
-                    )}
+                    <Field
+                      label="School Name"
+                      required={draftQualificationLevel !== QUALIFICATION_HIGHER}
+                      error={qualificationErrors.school}
+                    >
+                      <Input
+                        value={qualificationDraft.school}
+                        placeholder="Enter school name"
+                        maxLength={120}
+                        disabled={draftQualificationLevel === QUALIFICATION_HIGHER}
+                        onChange={(value) =>
+                          updateQualification("school", value)
+                        }
+                      />
+                    </Field>
                   </div>
                 </div>
               </div>
               <div className={styles.lgColSpan3}>
-                <div className={styles.qualificationSubsection}>
+                <div
+                  className={`${styles.qualificationSubsection} ${
+                    draftQualificationLevel === QUALIFICATION_SCHOOL
+                      ? styles.qualificationSubsectionDisabled
+                      : ""
+                  }`}
+                  aria-disabled={draftQualificationLevel === QUALIFICATION_SCHOOL}
+                  inert={draftQualificationLevel === QUALIFICATION_SCHOOL}
+                >
                   <h4 className={styles.qualificationSubsectionTitle}>
                     Higher Education
+                    {draftQualificationLevel === QUALIFICATION_SCHOOL && (
+                      <span className={styles.qualificationSubsectionNote}>
+                        Not required for School Education
+                      </span>
+                    )}
                   </h4>
                   <div className={styles.formGrid3}>
                     <SelectWithOther
                       label="Degree"
+                      required={draftQualificationLevel !== QUALIFICATION_SCHOOL}
+                      error={qualificationErrors.degree}
+                      disabled={draftQualificationLevel === QUALIFICATION_SCHOOL}
                       value={qualificationDraft.degree}
                       onChange={updateQualificationDegree}
                       otherValue={qualificationDraft.degreeOther}
@@ -2839,6 +3143,9 @@ const TeacherProfile = () => {
                     />
                     <SelectWithOther
                       label="Course Name"
+                      required={draftQualificationLevel !== QUALIFICATION_SCHOOL}
+                      error={qualificationErrors.course}
+                      disabled={draftQualificationLevel === QUALIFICATION_SCHOOL}
                       value={qualificationDraft.course}
                       onChange={(v) => updateQualification("course", v)}
                       otherValue={qualificationDraft.courseOther}
@@ -2848,6 +3155,9 @@ const TeacherProfile = () => {
                     />
                     <SelectWithOther
                       label="University Name"
+                      required={draftQualificationLevel !== QUALIFICATION_SCHOOL}
+                      error={qualificationErrors.university}
+                      disabled={draftQualificationLevel === QUALIFICATION_SCHOOL}
                       value={qualificationDraft.university}
                       onChange={(v) => updateQualification("university", v)}
                       otherValue={qualificationDraft.universityOther}
@@ -2859,6 +3169,7 @@ const TeacherProfile = () => {
                     />
                     <SelectWithOther
                       label="College Name"
+                      disabled={draftQualificationLevel === QUALIFICATION_SCHOOL}
                       value={qualificationDraft.college}
                       onChange={(v) => updateQualification("college", v)}
                       otherValue={qualificationDraft.collegeOther}
@@ -2869,10 +3180,12 @@ const TeacherProfile = () => {
                   </div>
                 </div>
               </div>
-              <Field label="Year Passed">
+              <Field label="Year Passed" required error={qualificationErrors.year}>
                 <Input
                   value={qualificationDraft.year}
                   placeholder="e.g. 2023"
+                  inputMode="numeric"
+                  maxLength={4}
                   onChange={(value) =>
                     updateQualification("year", value.replace(/\D/g, "").slice(0, 4))
                   }
@@ -2895,16 +3208,18 @@ const TeacherProfile = () => {
                   options={qualificationOptions.modes}
                 />
               </Field>
-              <Field label="Percentage %">
+              <Field label="Percentage %" error={qualificationErrors.percentage}>
                 <Input
                   value={qualificationDraft.percentage}
+                  inputMode="decimal"
+                  maxLength={6}
                   onChange={(value) =>
                     updateQualification(
                       "percentage",
-                      value.replace(/[^0-9.]/g, ""),
+                      value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"),
                     )
                   }
-                  placeholder="e.g. 76.2"
+                  placeholder="0 – 100, e.g. 76.2"
                 />
               </Field>
             </div>
@@ -2927,99 +3242,107 @@ const TeacherProfile = () => {
           </div>
         )}
 
-        <div className={styles.savedListCard}>
-          <h3 className={styles.savedListTitle}>
-            Saved Qualifications
-          </h3>
-          {savedQualifications.length === 0 ? (
-            <p className={styles.emptyListText}>
-              Saved qualification entries will appear here.
-            </p>
-          ) : (
-            <div className={styles.tableScrollWrap}>
-              <table className={styles.tableMinWide}>
-                <thead className={styles.tableHead}>
-                  <tr>
-                    {[
-                      "Class",
-                      "School",
-                      "%",
-                      "Degree",
-                      "Course",
-                      "Year",
-                      "Medium",
-                      "Mode",
-                      "University",
-                      "College",
-                      "Action",
-                    ].map((heading) => (
-                      <th key={heading} className={styles.tableHeadCell}>
-                        {heading}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className={styles.tableBody}>
-                  {savedQualifications.map((item, index) => (
-                    <tr key={`${item.degree}-${index}`} className={styles.tableRowTop}>
-                      <td className={styles.tableCellBold}>
-                        {item.classLevel || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {item.school || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {item.percentage || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.degree, item.degreeOther) || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.course, item.courseOther) || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>{item.year || "Not added"}</td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.medium, item.mediumOther) || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>{item.mode || "Not added"}</td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.university, item.universityOther) ||
-                          "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.college, item.collegeOther) ||
-                          "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        <div className={styles.tableActionsRow}>
-                          <Button
-                            type="button"
-                            variant="outlined"
-                            onClick={() => editQualification(index)}
-                            startIcon="editIcon"
-                          >
-                            Edit
-                          </Button>
-
-                          <Button
-                            variant="outlined"
-                            onClick={() => removeQualification(index)}
-                            startIcon="deleteIcon"
-                          >
-                            Delete
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        {renderQualificationTable(
+          "School Education",
+          QUALIFICATION_SCHOOL,
+          ["Class", "School", "Year", "%", "Medium", "Mode", "Action"],
+          (item) => [
+            item.classLevel,
+            item.school,
+            item.year,
+            item.percentage,
+            effectiveValue(item.medium, item.mediumOther),
+            item.mode,
+          ],
+        )}
+        {renderQualificationTable(
+          "Higher Education",
+          QUALIFICATION_HIGHER,
+          ["Degree", "Course", "University", "College", "Year", "%", "Medium", "Mode", "Action"],
+          (item) => [
+            effectiveValue(item.degree, item.degreeOther),
+            effectiveValue(item.course, item.courseOther),
+            effectiveValue(item.university, item.universityOther),
+            effectiveValue(item.college, item.collegeOther),
+            item.year,
+            item.percentage,
+            effectiveValue(item.medium, item.mediumOther),
+            item.mode,
+          ],
+        )}
       </div>
     </>
   );
+
+  /** Saved qualifications of one level; Edit / Delete use the index in savedQualifications. */
+  const renderQualificationTable = (title, level, headings, cellsOf) => {
+    const rows = savedQualifications
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) =>
+        level === QUALIFICATION_SCHOOL
+          ? qualificationLevel(item) === QUALIFICATION_SCHOOL
+          : qualificationLevel(item) !== QUALIFICATION_SCHOOL,
+      );
+    return (
+      <div className={styles.savedListCard}>
+        <h3 className={styles.savedListTitle}>{title}</h3>
+        {rows.length === 0 ? (
+          <p className={styles.emptyListText}>
+            Saved {title.toLowerCase()} entries will appear here.
+          </p>
+        ) : (
+          <div className={styles.tableScrollWrap}>
+            <table className={`${styles.dataTable} ${styles.responsiveTable}`}>
+              <thead className={styles.tableHead}>
+                <tr>
+                  {headings.map((heading) => (
+                    <th key={heading} className={styles.tableHeadCell}>
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className={styles.tableBody}>
+                {rows.map(({ item, index }) => (
+                  <tr key={`${level}-${index}`} className={styles.tableRowTop}>
+                    {cellsOf(item).map((value, cell) => (
+                      <td
+                        key={headings[cell]}
+                        data-label={headings[cell]}
+                        className={cell === 0 ? styles.tableCellBold : styles.tableCell}
+                      >
+                        {value || "—"}
+                      </td>
+                    ))}
+                    <td data-label="Action" className={`${styles.tableCell} ${styles.actionCell}`}>
+                      <div className={styles.tableActionsRow}>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          onClick={() => editQualification(index)}
+                          startIcon="editIcon"
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          onClick={() => removeQualification(index)}
+                          startIcon="deleteIcon"
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderExperience = () => (
     <>
@@ -3042,10 +3365,10 @@ const TeacherProfile = () => {
           >
             <div className={styles.formGrid3}>
               <div className={styles.lgColSpan2}>
-                <Field label="Name of the School">
+                <Field label="Name of the School" required error={experienceErrors.school}>
                   <Input
-                    label="School"
                     value={experienceDraft.school}
+                    maxLength={120}
                     onChange={(value) =>
                       updateExperience("school", value)
                     }
@@ -3053,19 +3376,28 @@ const TeacherProfile = () => {
                   />
                 </Field>
               </div>
-              <label className={styles.checkboxLabelLg}>
-                <input
-                  type="checkbox"
-                  checked={experienceDraft.currentEmployer}
-                  onChange={(e) =>
-                    updateExperience("currentEmployer", e.target.checked)
+              <Field
+                label="Currently Working Here?"
+                required
+                error={experienceErrors.currentEmployer}
+              >
+                <Select
+                  value={
+                    experienceDraft.currentEmployer === true
+                      ? "Yes"
+                      : experienceDraft.currentEmployer === false
+                        ? "No"
+                        : ""
                   }
-                  className={styles.sameAsMobileCheckbox}
+                  onChange={(v) => updateExperience("currentEmployer", v === "Yes")}
+                  placeholder="Select Yes / No"
+                  options={CURRENT_STATUS_OPTIONS}
                 />
-                Current Employer
-              </label>
+              </Field>
               <SelectWithOther
                 label="Board"
+                required
+                error={experienceErrors.board}
                 value={experienceDraft.board}
                 onChange={(v) => updateExperience("board", v)}
                 otherValue={experienceDraft.boardOther}
@@ -3073,7 +3405,7 @@ const TeacherProfile = () => {
                 placeholder="Select Board"
                 options={experienceOptions.boards}
               />
-              <Field label="Start Date">
+              <Field label="Start Date" required error={experienceErrors.startDate}>
                 <input
                   type="date"
                   value={experienceDraft.startDate}
@@ -3084,19 +3416,30 @@ const TeacherProfile = () => {
                   className={inputClass}
                 />
               </Field>
-              <Field label="End Date">
+              <Field
+                label="End Date"
+                required={experienceDraft.currentEmployer === false}
+                error={experienceErrors.endDate}
+              >
                 <input
                   type="date"
                   value={experienceDraft.endDate}
                   min={experienceDraft.startDate || undefined}
                   max={todayInput()}
-                  disabled={experienceDraft.currentEmployer}
+                  disabled={experienceDraft.currentEmployer === true}
+                  title={
+                    experienceDraft.currentEmployer === true
+                      ? "Not needed while you still work here"
+                      : undefined
+                  }
                   onChange={(e) => updateExperience("endDate", e.target.value)}
                   className={inputClass}
                 />
               </Field>
               <SelectWithOther
                 label="Subject Taught (Main)"
+                required
+                error={experienceErrors.mainSubject}
                 value={experienceDraft.mainSubject}
                 onChange={(v) => updateExperience("mainSubject", v)}
                 otherValue={experienceDraft.mainSubjectOther}
@@ -3115,6 +3458,8 @@ const TeacherProfile = () => {
               />
               <SelectWithOther
                 label="Post Held / Job Title"
+                required
+                error={experienceErrors.post}
                 value={experienceDraft.post}
                 onChange={(v) => updateExperience("post", v)}
                 otherValue={experienceDraft.postOther}
@@ -3122,9 +3467,10 @@ const TeacherProfile = () => {
                 placeholder="Select Post"
                 options={experienceOptions.posts}
               />
-              <Field label="Salary Drawn (CTC) per Year">
+              <Field label="Salary Drawn (CTC) per Year" error={experienceErrors.salary}>
                 <input
                   type="number"
+                  min="0"
                   value={experienceDraft.salary}
                   onChange={(e) => updateExperience("salary", e.target.value)}
                   className={inputClass}
@@ -3132,9 +3478,10 @@ const TeacherProfile = () => {
                 />
               </Field>
 
-              <Field label="Monthly Take Home">
+              <Field label="Monthly Take Home" error={experienceErrors.monthlyTakeHome}>
                 <input
                   type="number"
+                  min="0"
                   value={experienceDraft.monthlyTakeHome}
                   onChange={(e) =>
                     updateExperience("monthlyTakeHome", e.target.value)
@@ -3153,7 +3500,7 @@ const TeacherProfile = () => {
                 options={experienceOptions.reasons}
               />
               <div className={styles.lgColSpan3}>
-                <Field label="Any other details to be mentioned">
+                <Field label="Any other details to be mentioned" error={experienceErrors.details}>
                   <textarea
                     value={experienceDraft.details}
                     onChange={(e) =>
@@ -3195,21 +3542,29 @@ const TeacherProfile = () => {
             </p>
           ) : (
             <div className={styles.tableScrollWrap}>
-              <table className={styles.tableMinWideLg}>
+              <table className={`${styles.dataTable} ${styles.experienceTable} ${styles.responsiveTable}`}>
+                <colgroup>
+                  <col className={styles.colSchool} />
+                  <col className={styles.colBoard} />
+                  <col className={styles.colPeriod} />
+                  <col className={styles.colPost} />
+                  <col className={styles.colSubject} />
+                  <col className={styles.colSubject} />
+                  <col className={styles.colSalary} />
+                  <col className={styles.colReason} />
+                  <col className={styles.colAction} />
+                </colgroup>
                 <thead className={styles.tableHead}>
                   <tr>
                     {[
                       "School",
-                      "Current",
                       "Board",
-                      "Start",
-                      "End",
-                      "Main Subject",
-                      "Other Subject",
+                      "Period",
                       "Post",
-                      "Salary",
-                      "Monthly Take Home",
-                      "Reason",
+                      "Main Subject",
+                      "Other Subjects",
+                      "Salary (CTC / Month)",
+                      "Reason for Leaving",
                       "Action",
                     ].map((heading) => (
                       <th key={heading} className={styles.tableHeadCell}>
@@ -3219,69 +3574,77 @@ const TeacherProfile = () => {
                   </tr>
                 </thead>
                 <tbody className={styles.tableBody}>
-                  {savedExperiences.map((item, index) => (
-                    <tr key={`${item.school}-${index}`} className={styles.tableRowTop}>
-                      <td className={styles.tableCellBold}>
-                        {item.school || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {item.currentEmployer ? "Yes" : "No"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.board, item.boardOther) || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {item.startDate || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {item.currentEmployer
-                          ? "Present"
-                          : item.endDate || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.mainSubject, item.mainSubjectOther) ||
-                          "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(
-                          item.otherSubjects,
-                          item.otherSubjectsOther,
-                        ) || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.post, item.postOther) || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {item.salary || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {item.monthlyTakeHome || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        {effectiveValue(item.reason, item.reasonOther) || "Not added"}
-                      </td>
-                      <td className={styles.tableCell}>
-                        <div className={styles.tableActionsRow}>
-                          <Button
-                            type="button"
-                            variant="outlined"
-                            onClick={() => editExperience(index)}
-                            startIcon="editIcon"
-                          >
-                            Edit
-                          </Button>
-
-                          <Button
-                            variant="outlined"
-                            onClick={() => removeExperience(index)}
-                            startIcon="deleteIcon"
-                          >
-                            Delete
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {savedExperiences.map((item, index) => {
+                    const salary = [
+                      formatRupees(item.salary),
+                      formatRupees(item.monthlyTakeHome),
+                    ];
+                    return (
+                      <tr key={`${item.school}-${index}`} className={styles.tableRowTop}>
+                        <td data-label="School" className={styles.tableCellBold}>
+                          {item.school || "—"}
+                          {item.currentEmployer && (
+                            <span className={styles.currentBadge}>Current</span>
+                          )}
+                        </td>
+                        <td data-label="Board" className={styles.tableCell}>
+                          {effectiveValue(item.board, item.boardOther) || "—"}
+                        </td>
+                        <td data-label="Period" className={`${styles.tableCell} ${styles.noWrap}`}>
+                          {formatDisplayDate(item.startDate) || "—"}
+                          {" – "}
+                          {item.currentEmployer
+                            ? "Present"
+                            : formatDisplayDate(item.endDate) || "—"}
+                        </td>
+                        <td data-label="Post" className={styles.tableCell}>
+                          {effectiveValue(item.post, item.postOther) || "—"}
+                        </td>
+                        <td data-label="Main Subject" className={styles.tableCell}>
+                          {effectiveValue(item.mainSubject, item.mainSubjectOther) || "—"}
+                        </td>
+                        <td data-label="Other Subjects" className={styles.tableCell}>
+                          {effectiveValue(item.otherSubjects, item.otherSubjectsOther) || "—"}
+                        </td>
+                        <td data-label="Salary (CTC / Month)" className={`${styles.tableCell} ${styles.noWrap}`}>
+                          {salary[0] || salary[1] ? (
+                            <>
+                              {salary[0] || "—"}
+                              <br />
+                              <span className={styles.mutedText}>
+                                {salary[1] ? `${salary[1]} / month` : "—"}
+                              </span>
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td data-label="Reason for Leaving" className={styles.tableCell}>
+                          {effectiveValue(item.reason, item.reasonOther) || "—"}
+                        </td>
+                        <td data-label="Action" className={`${styles.tableCell} ${styles.actionCell}`}>
+                          <div className={styles.tableActionsRow}>
+                            <Button
+                              type="button"
+                              variant="outlined"
+                              onClick={() => editExperience(index)}
+                              startIcon="editIcon"
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outlined"
+                              onClick={() => removeExperience(index)}
+                              startIcon="deleteIcon"
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -3618,7 +3981,7 @@ const TeacherProfile = () => {
                 </p>
                 <Button
                   type="button"
-                  variant="text"
+                  variant="filled"
                   size="sm"
                   endIcon="arrowForwardIcon"
                   onClick={openCreateResume}
@@ -3728,13 +4091,11 @@ const TeacherProfile = () => {
                   </Field>
 
                   <Field label="Mobile Number *">
-                    <Input
+                    <PhoneNumberInput
                       value={teacherData.mobile}
-                      onChange={(value) =>
-                        setTeacherData((prev) => ({
-                          ...prev,
-                          mobile: value,
-                        }))
+                      aria-label="Mobile number"
+                      onChange={(digits) =>
+                        setTeacherData((prev) => ({ ...prev, mobile: digits }))
                       }
                     />
                   </Field>
@@ -3816,7 +4177,7 @@ const TeacherProfile = () => {
                                 options={qualificationOptions.class_levels}
                               />
                             </Field>
-                            {isSchoolLevelQualification && (
+                            {draftQualificationLevel !== QUALIFICATION_HIGHER && (
                               <Field label="School Name">
                                 <input
                                   value={qualificationDraft.school}
@@ -4762,22 +5123,21 @@ const TeacherProfile = () => {
     }, 0);
     const expDisplay =
       totalExpYears > 0 ? `${totalExpYears.toFixed(1)} years` : "Not added";
+    // Highest saved level (PhD over Master's over Bachelor's ... over Class 10),
+    // not simply the first row of the table.
+    const highest = highestQualification(savedQualifications);
     const highestDeg =
-      effectiveValue(
-        savedQualifications[0]?.degree,
-        savedQualifications[0]?.degreeOther,
-      ) ||
-      savedQualifications[0]?.classLevel ||
+      (highest &&
+        (effectiveValue(highest.degree, highest.degreeOther) || highest.classLevel)) ||
       effectiveValue(
         teacherData.highestQualificationOne,
         teacherData.highestQualificationOneOther,
       ) ||
       "Not added";
     const university =
-      effectiveValue(
-        savedQualifications[0]?.university,
-        savedQualifications[0]?.universityOther,
-      ) || "Not added";
+      (highest &&
+        (effectiveValue(highest.university, highest.universityOther) || highest.school)) ||
+      "Not added";
     const mainSubjectDisplay = effectiveValue(
       teacherData.mainSubject,
       teacherData.mainSubjectOther,
@@ -4797,9 +5157,11 @@ const TeacherProfile = () => {
           <div className={styles.viewProfileBanner} />
           <div className={styles.viewProfileBody}>
             <div className={styles.viewProfileHeaderRow}>
-              <div className={styles.viewProfileAvatar}>
-                <User size={48} />
-              </div>
+              <PersonAvatar
+                src={profileImage}
+                name={[teacherData.firstName, teacherData.lastName].filter(Boolean).join(" ")}
+                className={styles.viewProfileAvatar}
+              />
               <div className={styles.viewProfileNameBlock}>
                 <h2 className={styles.viewProfileName}>
                   {teacherData.title} {teacherData.firstName?.charAt(0)}.{" "}
@@ -4907,7 +5269,7 @@ const TeacherProfile = () => {
           <p className={styles.privacyNoticeTitle}>Privacy Notice</p>
           <p className={styles.privacyNoticeText}>
             The above profile is what recruiters will see in the first instance
-            — your photo, full name, mobile number, and email are kept private.
+            — your full name, mobile number, and email are kept private.
             Once you apply for a job and give your consent, your complete CV and
             detailed profile will be shared with the recruiter.
           </p>

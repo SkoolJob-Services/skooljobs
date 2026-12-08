@@ -33,8 +33,41 @@ export function isValidE164(value: string): boolean {
   return /^\+[1-9]\d{7,14}$/.test(value);
 }
 
+/** Mobile and WhatsApp numbers are entered as exactly 10 digits everywhere in the app. */
+export const PHONE_NUMBER_LENGTH = 10;
+export const PHONE_PLACEHOLDER = "0000000000";
+
+/** Props of every mobile / WhatsApp number input: digits only, at most 10. */
+export const PHONE_INPUT_PROPS = {
+  type: "tel",
+  inputMode: "numeric",
+  maxLength: PHONE_NUMBER_LENGTH,
+  placeholder: PHONE_PLACEHOLDER,
+  autoComplete: "tel-national",
+} as const;
+
+/**
+ * What a phone input keeps of a typed or pasted value: digits only, at most 10.
+ * A pasted "+91 98765 43210" or "098765 43210" keeps its 10 national digits.
+ */
+export function sanitizePhoneInput(value: string | null | undefined, countryCode: string = DEFAULT_COUNTRY_CODE): string {
+  let digits = digitsOnly(String(value ?? ""));
+  const code = digitsOnly(countryCode);
+  if (digits.length > PHONE_NUMBER_LENGTH && code && digits.startsWith(code)) digits = digits.slice(code.length);
+  if (digits.length > PHONE_NUMBER_LENGTH) digits = digits.replace(/^0+/, "");
+  return digits.slice(0, PHONE_NUMBER_LENGTH);
+}
+
+/** Exactly 10 national digits; spaces, a leading 0 or the country code (+91…) are ignored. */
+export function isTenDigitNumber(localNumber: string | null | undefined, countryCode: string = DEFAULT_COUNTRY_CODE): boolean {
+  let digits = digitsOnly(String(localNumber ?? ""));
+  const code = digitsOnly(countryCode);
+  if (digits.length > PHONE_NUMBER_LENGTH && code && digits.startsWith(code)) digits = digits.slice(code.length);
+  return digits.replace(/^0+/, "").length === PHONE_NUMBER_LENGTH;
+}
+
 export function isValidLocalNumber(countryCode: string, localNumber: string): boolean {
-  return isValidE164(toE164(countryCode, localNumber));
+  return isTenDigitNumber(localNumber, countryCode) && isValidE164(toE164(countryCode, localNumber));
 }
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

@@ -71,10 +71,10 @@ export function validateSignup(
 
   if (v.email.trim() && !isEmail(v.email)) errors.email = "Enter a valid email address.";
   if (v.phoneNumber.trim() && !isValidLocalNumber(v.phoneCountryCode, v.phoneNumber)) {
-    errors.phoneNumber = "Enter a valid phone number.";
+    errors.phoneNumber = "Enter a 10-digit phone number.";
   }
   if (!v.whatsappSameAsPhone && v.whatsappNumber.trim() && !isValidLocalNumber(v.whatsappCountryCode, v.whatsappNumber)) {
-    errors.whatsappNumber = "Enter a valid WhatsApp number.";
+    errors.whatsappNumber = "Enter a 10-digit WhatsApp number.";
   }
 
   if (options.requireSignupType && !v.signupType) errors.signupType = "Choose how you're signing up.";

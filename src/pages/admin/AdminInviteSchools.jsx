@@ -97,7 +97,7 @@ function validate(values) {
   if (!values.email.trim()) errors.email = "Enter an email address.";
   else if (!isEmail(values.email.trim())) errors.email = "Enter a valid email address, like name@school.in.";
   if (!values.phone.trim()) errors.phone = "Enter a contact number.";
-  else if (!isValidLocalNumber(values.countryCode, values.phone)) errors.phone = "Enter a valid contact number.";
+  else if (!isValidLocalNumber(values.countryCode, values.phone)) errors.phone = "Enter a 10-digit contact number.";
   if (!values.schoolName.trim()) errors.schoolName = "Enter the school name.";
   return errors;
 }

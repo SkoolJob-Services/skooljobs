@@ -912,3 +912,208 @@
     animation: none;
   }
 }
+
+
+/* ================= Home page refinements ================= */
+
+/* Hero: line 1 white, line 2 accent; each line kept whole on wide screens. */
+.heroContent h1.heroHeading {
+  max-width: none;
+  text-transform: none;
+}
+
+.heroLine {
+  display: block;
+  white-space: nowrap;
+}
+
+/* The older ".heroContent h1 span" rule colours every span orange: line 1 stays white. */
+.heroContent h1 .heroLine {
+  color: #fff;
+}
+
+.heroContent h1 .heroLine .heroAccent,
+.heroContent h1 .heroLine.heroAccent {
+  color: var(--color-accent);
+}
+
+@media (max-width: 900px) {
+  .heroLine {
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
+/* "Discover Opportunities…" cards: buttons share size, colour and baseline. */
+.doesCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.doesCard p {
+  flex: 1 1 auto;
+}
+
+.doesBtn {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* Same width for all three, whatever the label length. */
+  width: 240px;
+  max-width: 100%;
+  height: 52px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  background-image: none;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(4, 72, 144, 0.22);
+  transition:
+    transform 250ms ease,
+    background-color 250ms ease,
+    box-shadow 250ms ease;
+}
+
+.doesBtn:hover,
+.doesBtn:focus-visible {
+  background: var(--color-primary-dark);
+  color: #fff;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(4, 72, 144, 0.32);
+}
+
+.doesBtn:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 3px;
+}
+
+.doesBtn:active {
+  transform: translateY(-1px) scale(0.98);
+  box-shadow: 0 4px 10px rgba(4, 72, 144, 0.25);
+  transition-duration: 100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doesBtn,
+  .doesBtn:hover,
+  .doesBtn:active {
+    transform: none;
+  }
+}
+
+/* "How SkoolJobs Works": navy heading with "SkoolJobs" in brand blue. */
+.journeyHead h2 {
+  color: var(--color-primary-text);
+}
+
+.journeyHead h2 span {
+  color: var(--color-primary);
+}
+
+.journeyHead p {
+  color: #334155;
+}
+
+/* Partner section without logos yet: placeholder slots + invitation. */
+.partnerInvite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 0 20px;
+}
+
+.partnerSlots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+
+.partnerSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 170px;
+  height: 92px;
+  border: 1.5px dashed var(--color-secondary);
+  border-radius: 14px;
+  background: var(--color-secondary-soft);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.partnerInvite p {
+  margin: 0;
+  color: #334155;
+  font-size: 17px;
+}
+
+/* ================= Testimonials: static, evenly spaced cards ================= */
+.tGrid {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.tRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  align-items: stretch;
+}
+
+.tRow .tCard {
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 32px;
+}
+
+.tRow .tCard blockquote {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-bottom: 28px;
+}
+
+.tRow .tCard:hover {
+  transform: translateY(-6px);
+}
+
+@media (max-width: 1000px) {
+  /* Swipe through the cards, one and a bit at a time. */
+  .tRow {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(280px, 80%);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 12px;
+  }
+
+  .tRow .tCard {
+    scroll-snap-align: start;
+    padding: 26px;
+  }
+}
+
+/* ================= CTA: readable line length ================= */
+.ctaContainer h2 {
+  text-wrap: balance;
+}
+
+.ctaContainer p {
+  max-width: 62ch;
+  text-wrap: balance;
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PROFILE_REFRESH } from "../../lib/profileRefresh";
 import { getOwnTeacherProfile } from "../../services/teacherprofileService";
 import { config } from "../../config/env";
+import { highestQualification } from "../../lib/teacherProfileValidation";
 
 // GET /teachers/me returns the Teacher contract. Its field names are mixed (some snake_case
 // via @JsonProperty, some plain camelCase), so every field is read in both spellings.
@@ -100,8 +101,8 @@ export function applicantSnapshot(profile, { displayName = "", currentUser = {} 
     age: p.age != null ? String(p.age) : "",
     mainSubject: p.mainSubject || "",
     currentJob: p.currentJobTitle || "",
-    highestDegree: p.highestQualification1 || qualifications[0]?.degree || "",
-    university: qualifications[0]?.university || "",
+    highestDegree: p.highestQualification1 || highestQualification(qualifications)?.degree || "",
+    university: highestQualification(qualifications)?.university || "",
     summary: p.summary || "",
     qualifications,
     experiences,

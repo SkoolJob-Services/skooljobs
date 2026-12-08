@@ -1,11 +1,11 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Handshake, Search, Trophy, UserPlus } from "lucide-react";
+import { ArrowRight, Handshake, School, Search, Trophy, UserPlus } from "lucide-react";
 import JobSearchForm from "../components/JobSearchForm";
 import PublicJobCard from "../components/PublicJobCard";
 import { usePublicJobs } from "../hooks/usePublicJobs";
 import { useSiteLinks } from "../hooks/useSiteLinks";
-import { SITE_IMAGES, SITE_TAGLINE, unsplash } from "../siteConfig";
+import { PARTNER_SCHOOLS, SITE_TAGLINE, unsplash } from "../siteConfig";
 import styles from "./HomePage.module.css";
 
 const HERO_SLIDES = ["1522202176988-66273c2fd55f", "1513258496099-48168024aec0", "1509062522246-3755977927d7"];
@@ -76,8 +76,12 @@ export default function HomePage() {
           ))}
         </div>
         <div className={styles.heroContent}>
-          <h1>
-            Exceptional educators deserve <span>exceptional schools</span>
+          {/* Two intentional lines: "Exceptional Educators Deserve" / "Exceptional Schools". */}
+          <h1 className={styles.heroHeading}>
+            <span className={styles.heroLine}>
+              Exceptional Educators <span className={styles.heroAccent}>Deserve</span>
+            </span>
+            <span className={`${styles.heroLine} ${styles.heroAccent}`}>Exceptional Schools</span>
           </h1>
           <p>
             One platform for jobs, learning and hiring.
@@ -147,7 +151,9 @@ export default function HomePage() {
               THE JOURNEY
               <span />
             </div>
-            <h2>How SkoolJobs Works</h2>
+            <h2>
+              How <span>SkoolJobs</span> Works
+            </h2>
             <p>Simple steps to achieve your goals whether you teach or you hire.</p>
           </div>
           <div className={styles.journeyRow}>
@@ -267,16 +273,44 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Partner schools ---------- */}
+      {/* ---------- Partner schools (logos from src/assets/partners) ---------- */}
       <section className={styles.partners}>
         <h2>Trusted by Leading Schools That Value Excellence</h2>
-        <div className={styles.marquee}>
-          <div className={styles.logoTrack}>
-            {[...SITE_IMAGES.partnerLogos, ...SITE_IMAGES.partnerLogos].map((src, i) => (
-              <img key={`${src}-${i}`} src={src} alt={i < SITE_IMAGES.partnerLogos.length ? "Partner school" : ""} />
-            ))}
+        {PARTNER_SCHOOLS.length > 0 ? (
+          <div className={styles.marquee}>
+            {/* The list twice, so the scrolling row loops without a gap; the copy is hidden from screen readers. */}
+            <div className={styles.logoTrack}>
+              {[...PARTNER_SCHOOLS, ...PARTNER_SCHOOLS].map(({ name, logo }, i) => (
+                <img
+                  key={`${logo}-${i}`}
+                  src={logo}
+                  alt={i < PARTNER_SCHOOLS.length ? name : ""}
+                  aria-hidden={i < PARTNER_SCHOOLS.length ? undefined : true}
+                  title={name}
+                  loading="lazy"
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        ) : (
+          // No logos bundled yet: invite schools to partner instead of showing made-up names.
+          <div className={styles.partnerInvite}>
+            <div className={styles.partnerSlots} aria-hidden="true">
+              {Array.from({ length: 5 }, (_, i) => (
+                <div key={i} className={styles.partnerSlot}>
+                  <School size={26} strokeWidth={1.8} />
+                  <span>Your school here</span>
+                </div>
+              ))}
+            </div>
+            <p>
+              Join the growing network of schools hiring verified teachers on SkoolJobs.
+            </p>
+            <Link to={links.postVacancy} className={styles.doesBtn}>
+              Partner with SkoolJobs →
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* ---------- Testimonials ---------- */}
@@ -286,10 +320,11 @@ export default function HomePage() {
           <h2>Success Stories</h2>
           <p>Trusted by Educators. Valued by Schools.</p>
         </div>
-        <div className={styles.tSlider}>
-          <div className={styles.tTrack}>
-            {[...TESTIMONIALS, ...TESTIMONIALS].map((t, i) => (
-              <figure key={i} className={styles.tCard} aria-hidden={i >= TESTIMONIALS.length}>
+        {/* Each story once, in an even row of cards (the old scrolling loop showed every card twice). */}
+        <div className={styles.tGrid}>
+          <div className={styles.tRow}>
+            {TESTIMONIALS.map((t) => (
+              <figure key={t.name} className={styles.tCard}>
                 <div className={styles.tQuote}>❝</div>
                 <div className={styles.tRating}>
                   ★★★★★ <span>{t.rating}</span>
@@ -327,7 +362,7 @@ export default function HomePage() {
           </div>
           <p className={styles.ctaNote}>
             Every student deserves a great teacher. Every great teacher deserves the right school. We&apos;re here to
-            bring them together
+            bring them together.
           </p>
         </div>
       </section>

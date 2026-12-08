@@ -15,15 +15,6 @@ export const media = (path) => `${SITE_MEDIA_BASE}/${path}`;
 export const SITE_IMAGES = {
   // Bundled with the app (src/assets/brand), not loaded from WordPress.
   logo: skoolJobsLogo,
-  partnerLogos: [
-    "2021/05/site-logo.svg",
-    "2021/05/logo-20.svg",
-    "2021/05/logo-21.svg",
-    "2021/05/logo-18.svg",
-    "2021/05/logo-3.svg",
-    "2021/05/logo-22.svg",
-    "2021/05/logo-2.svg",
-  ].map(media),
   resumeTemplates: [
     "2026/05/Purple-Modern-Teacher-Resume",
     "2026/05/White-and-Blue-Clean-Lines-Teacher-Resume",
@@ -33,6 +24,31 @@ export const SITE_IMAGES = {
   ].map((p) => ({ thumb: media(`${p}-212x300.jpg`), full: media(`${p}.jpg`) })),
   jdFaq: media("2026/05/pexels-photo-11572425-11572425-scaled.jpg"),
 };
+
+// Partner school logos, bundled from src/assets/partners/ (see the README there).
+// They used to come from the WordPress uploads folder, which dev.skooljobs.com no
+// longer serves (every /wp-content/uploads URL now returns this app's HTML page).
+const partnerLogoFiles = import.meta.glob("../assets/partners/*.{svg,png,jpg,jpeg,webp}", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
+/** "../assets/partners/01-delhi-public-school.svg" → "Delhi Public School" */
+const schoolNameFromFile = (path) =>
+  path
+    .split("/")
+    .pop()
+    .replace(/\.[^.]+$/, "")
+    .replace(/^\d+[-_ ]*/, "")
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+
+export const PARTNER_SCHOOLS = Object.entries(partnerLogoFiles)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([path, logo]) => ({ name: schoolNameFromFile(path), logo }));
 
 // Stock photos the website already loads from Unsplash.
 export const unsplash = (id, width = 1200) =>

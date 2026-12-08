@@ -48,7 +48,7 @@ export const TeacherData = {
 // ─── PIN → State mapping (lookup, not a dropdown) ────────────────────────────
 
 export const pinStateMap = {
-  11: "Delhi", 12: "Haryana", 13: "Haryana", 14: "Punjab",
+  11: "Delhi", 12: "Haryana", 13: "Haryana", 14: "Punjab", 15: "Punjab",
   16: "Chandigarh", 17: "Himachal Pradesh",
   18: "Jammu and Kashmir", 19: "Jammu and Kashmir",
   20: "Uttar Pradesh", 21: "Uttar Pradesh", 22: "Uttar Pradesh",

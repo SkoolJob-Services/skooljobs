@@ -15,6 +15,8 @@ import { DOCUMENT_TYPES, uploadDocumentRef } from "../../services/documentServic
 import { DocumentImage } from "../../components/DocumentImage";
 import { rememberSavedSchoolProfile, withRecentSave } from "../../features/school/ownSchoolProfile";
 import { validateFields } from "../../lib/textValidation";
+import { isTenDigitNumber } from "../../lib/contact";
+import { PhoneNumberInput } from "../../components/PhoneNumberInput";
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -415,6 +417,9 @@ const SchoolProfile = () => {
     if (!formData.sector) return ["basic", "Sector is required."];
     const { valid, errors } = validateFields({ aboutInstitute: formData.aboutInstitute });
     if (!valid) return ["basic", Object.values(errors)[0]];
+    if (formData.phone?.trim() && !isTenDigitNumber(formData.phone)) {
+      return ["basic", "Phone must be a 10-digit number."];
+    }
     if (!formData.level) return ["other", "Level is required as it directly affects job matching."];
     if (!formData.postalCode) return ["address", "Postal Code is required for job location matching."];
     return null;
@@ -653,15 +658,12 @@ const SchoolProfile = () => {
           />
         </Field>
         <Field label="Phone">
-          <Input
+          <PhoneNumberInput
             value={formData.phone}
-            onChange={(value) =>
-              setFormData((prev) => ({
-                ...prev,
-                phone: value,
-              }))
+            aria-label="Phone"
+            onChange={(digits) =>
+              setFormData((prev) => ({ ...prev, phone: digits }))
             }
-            placeholder="Phone number"
           />
         </Field>
         <Field label="Website">

@@ -5,6 +5,7 @@ import { authApi } from "../../api";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { FormAlert } from "../../components/auth/FormAlert";
 import { DEFAULT_COUNTRY_CODE, normalizeIdentifier } from "../../lib/contact";
+import { PhoneNumberInput } from "../../components/PhoneNumberInput";
 import { errorMessage } from "../../lib/errorMessages";
 import { statusOf } from "../../api/errors";
 import { useFlow } from "../FlowContext";
@@ -157,28 +158,45 @@ export function LoginPage() {
             ))}
           </div>
         )}
-        <Input
-          label={byEmail ? "Email address" : channel === "WHATSAPP" ? "WhatsApp number" : "Mobile number"}
-          name="identifier"
-          value={identifier}
-          onChange={(value: string) => {
-            setIdentifier(value);
-            if (fieldError) setFieldError(undefined);
-          }}
-          type={byEmail ? "email" : "tel"}
-          autoComplete={byEmail ? "email" : "tel"}
-          placeholder={byEmail ? "john.doe@example.com" : "98765 43210 or +919876543210"}
-          error={fieldError}
-          supportingText={
-            byEmail
-              ? "The email address you signed up with."
-              : `Numbers without a country code use ${DEFAULT_COUNTRY_CODE}.${
-                  channel === "WHATSAPP" ? " Your WhatsApp number, or your phone number if you didn't give one." : ""
-                }`
-          }
-          required
-          disabled={submitting}
-        />
+        {byEmail ? (
+          <Input
+            label="Email address"
+            name="identifier"
+            value={identifier}
+            onChange={(value: string) => {
+              setIdentifier(value);
+              if (fieldError) setFieldError(undefined);
+            }}
+            type="email"
+            autoComplete="email"
+            placeholder="john.doe@example.com"
+            error={fieldError}
+            supportingText="The email address you signed up with."
+            required
+            disabled={submitting}
+          />
+        ) : (
+          <div className="field">
+            <label className="field-label" htmlFor="login-identifier">
+              {channel === "WHATSAPP" ? "WhatsApp number" : "Mobile number"}
+            </label>
+            <PhoneNumberInput
+              id="login-identifier"
+              name="identifier"
+              value={identifier}
+              onChange={(digits) => {
+                setIdentifier(digits);
+                if (fieldError) setFieldError(undefined);
+              }}
+              error={fieldError}
+              supportingText={`Enter the 10-digit number (country code ${DEFAULT_COUNTRY_CODE}).${
+                channel === "WHATSAPP" ? " Your WhatsApp number, or your phone number if you didn't give one." : ""
+              }`}
+              required
+              disabled={submitting}
+            />
+          </div>
+        )}
         <FormAlert message={formError} />
         {notFound && signupAllowed && (
           <p className="inline-hint">
