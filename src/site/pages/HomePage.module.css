@@ -1117,3 +1117,67 @@
   max-width: 62ch;
   text-wrap: balance;
 }
+
+/* Tagline under "The Right People…": two balanced lines on desktop (wider measure). */
+.ctaContainer p:not(.ctaNote) {
+  max-width: 90ch;
+}
+
+/* Auto-scrolling stories: same card size as the still row, equal heights. */
+.tSlider .tCard {
+  width: 400px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tSlider .tCard blockquote {
+  flex: 1 1 auto;
+}
+
+.tTrack {
+  align-items: stretch;
+  padding: 10px 0 20px;
+}
+
+.tStars {
+  letter-spacing: 3px;
+}
+
+.tStarsEmpty {
+  color: rgba(21, 41, 63, 0.2);
+}
+
+/* The score badge (was the plain span inside .tRating). */
+.tRating .tStars {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.tRating .tStars .tStarsEmpty {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: rgba(21, 41, 63, 0.2);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+@media (max-width: 768px) {
+  .tSlider .tCard {
+    width: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No movement: the stories can be swiped / scrolled sideways instead. */
+  .tSlider {
+    overflow-x: auto;
+  }
+}

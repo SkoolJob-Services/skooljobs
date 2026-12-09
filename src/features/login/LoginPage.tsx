@@ -4,7 +4,9 @@ import { Button, Input } from "@cloudstrytech/ui-components";
 import { authApi } from "../../api";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { FormAlert } from "../../components/auth/FormAlert";
-import { DEFAULT_COUNTRY_CODE, normalizeIdentifier } from "../../lib/contact";
+import { InAppBrowserNotice } from "../../components/auth/InAppBrowserNotice";
+import { ResumeCodeNotice } from "../../components/auth/ResumeCodeNotice";
+import { DEFAULT_COUNTRY_CODE, maskIdentifier, normalizeIdentifier } from "../../lib/contact";
 import { PhoneNumberInput } from "../../components/PhoneNumberInput";
 import { errorMessage } from "../../lib/errorMessages";
 import { statusOf } from "../../api/errors";
@@ -134,6 +136,8 @@ export function LoginPage() {
         </>
       }
     >
+      <InAppBrowserNotice />
+      {pendingLogin && <ResumeCodeNotice to="/login/verify" sentTo={maskIdentifier(pendingLogin.identifier)} />}
       <form className="form-stack" onSubmit={handleSubmit} noValidate>
         <FormAlert message={state.notice} tone="success" />
         {enabled.length > 1 && (

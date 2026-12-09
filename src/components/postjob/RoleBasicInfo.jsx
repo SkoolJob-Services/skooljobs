@@ -1,4 +1,3 @@
-import { MapPin } from "lucide-react";
 import SectionCard from "./SectionCard";
 import postjob from "../../../dropdown/School_module/postjob.json";
 import styles from "./styles/RoleBasicInfo.module.css";
@@ -141,14 +140,11 @@ const RoleBasicInfo = ({ form, setField, managedSchools }) => {
             <label className={styles.label}>
               Location <span className={styles.required}>*</span>
             </label>
-            <div className={styles.locationField}>
-              <MapPin size={15} className={styles.locationIcon} />
             <Input
-  value={form.location}
-  onChange={(value) => setField("location", value)}
-  placeholder="e.g. Ahmedabad, Gujarat"
-/>
-            </div>
+              value={form.location}
+              onChange={(value) => setField("location", value)}
+              placeholder="e.g. Ahmedabad, Gujarat"
+            />
           </div>
 
           <div>

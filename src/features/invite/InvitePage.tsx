@@ -4,6 +4,8 @@ import { Button, CircularProgress, Input } from "@cloudstrytech/ui-components";
 import { authApi, type InviteDetailsResponse } from "../../api";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { FormAlert } from "../../components/auth/FormAlert";
+import { InAppBrowserNotice } from "../../components/auth/InAppBrowserNotice";
+import { ResumeCodeNotice } from "../../components/auth/ResumeCodeNotice";
 import { humanizeCode } from "../../lib/contact";
 import { errorMessage } from "../../lib/errorMessages";
 import { useFlow } from "../FlowContext";
@@ -26,7 +28,7 @@ export function InvitePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  const { setPendingInvite } = useFlow();
+  const { pendingInvite, setPendingInvite } = useFlow();
 
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [firstName, setFirstName] = useState("");
@@ -120,6 +122,8 @@ export function InvitePage() {
       }
       step="Step 1 of 2"
     >
+      <InAppBrowserNotice />
+      {pendingInvite?.token === token && <ResumeCodeNotice to="/invite/verify" sentTo={details.maskedTarget} />}
       <dl className="invite-facts">
         {details.maskedTarget && (
           <>

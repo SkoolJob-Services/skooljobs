@@ -29,6 +29,7 @@ import { rememberSavedSchoolProfile, useOwnSchoolProfile } from "../features/sch
 import { DOCUMENT_TYPES, uploadDocumentRef } from "../services/documentService";
 import { updateSchoolProfile } from "../services/schoolProfileService";
 import styles from "./SchoolLayout.module.css";
+import { InstallAppButton } from "../components/InstallAppButton";
 
 
 // Real JobResponse (job service) -> the shape SchoolManageJobs/SchoolJobDetail
@@ -367,6 +368,7 @@ const SchoolLayout = () => {
             </nav>
 
             <div className={styles.sidebarFooter}>
+              <InstallAppButton variant="sidebar" />
               <button
                 type="button"
                 onClick={handleLogout}

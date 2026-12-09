@@ -45,6 +45,7 @@ import {
 import NotificationToasts from "../components/NotificationToasts";
 import { ApplyDialog } from "../features/teacher/ApplyDialog";
 import { DOCUMENT_TYPES, uploadDocumentRef } from "../services/documentService";
+import { InstallAppButton } from "../components/InstallAppButton";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -772,6 +773,7 @@ const TeacherLayout = () => {
             >
               <Settings size={18} /> Settings
             </button>
+            <InstallAppButton variant="sidebar" />
             <button
               onClick={handleLogout}
               className={styles.logoutButton}

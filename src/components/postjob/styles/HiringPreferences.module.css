@@ -196,3 +196,62 @@
   font-weight: 700;
   color: #475569;
 }
+
+/* Publish option cards: same size, theme colours. */
+.publishCard {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 72px;
+  padding: 0.875rem 1rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--color-primary-text, #15293f);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.publishCard:hover {
+  border-color: var(--color-secondary, #669aca);
+}
+
+.publishCard:focus-visible {
+  outline: 3px solid var(--color-secondary, #669aca);
+  outline-offset: 2px;
+}
+
+.publishCardActive,
+.publishCardActive:hover {
+  border-color: var(--color-primary, #044890);
+  background: rgba(4, 72, 144, 0.06);
+  box-shadow: 0 0 0 1px var(--color-primary, #044890);
+}
+
+.publishText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.publishCard .publishOptionTitle {
+  color: var(--color-primary-text, #15293f);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.publishCardActive .publishOptionTitle {
+  color: var(--color-primary, #044890);
+}
+
+.publishCard .publishOptionSub {
+  color: #64748b;
+  font-size: 0.8125rem;
+}

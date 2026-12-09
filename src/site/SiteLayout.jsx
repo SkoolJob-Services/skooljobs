@@ -4,6 +4,7 @@ import { ChevronRight, Mail, MapPin, Menu, Phone, X } from "lucide-react";
 import { CONTACT_INFO, FOOTER_COLUMNS, NAV_LINKS, SITE_IMAGES, SITE_TAGLINE, SOCIAL_LINKS, APP_LINKS } from "./siteConfig";
 import { useSiteLinks } from "./hooks/useSiteLinks";
 import SocialIcon from "./components/SocialIcon";
+import { InstallAppButton } from "../components/InstallAppButton";
 import styles from "./SiteLayout.module.css";
 
 /** Header, footer and floating tool buttons shared by every website page. */
@@ -72,6 +73,7 @@ export default function SiteLayout() {
               </NavLink>
             ))}
             <div className={styles.authButtons}>
+              <InstallAppButton variant="header" />
               {links.isAuthenticated ? (
                 <Link to={links.dashboard} className={styles.signupBtn}>
                   My Dashboard
@@ -121,6 +123,30 @@ export default function SiteLayout() {
       </div>
 
       <footer ref={footerRef} className={styles.footer}>
+        {/* Decorative layered waves behind the footer content, in the brand blues. */}
+        <svg
+          className={styles.footerWave}
+          viewBox="0 0 1440 320"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M0 150 C 180 110, 360 110, 540 150 S 900 190, 1080 150 S 1350 110, 1440 130 L 1440 320 L 0 320 Z"
+            fill="#669aca"
+            opacity="0.10"
+          />
+          <path
+            d="M0 200 C 200 165, 400 235, 600 200 S 1000 165, 1200 200 S 1380 225, 1440 210 L 1440 320 L 0 320 Z"
+            fill="#669aca"
+            opacity="0.12"
+          />
+          <path
+            d="M0 255 C 240 225, 480 285, 720 255 S 1200 225, 1440 255 L 1440 320 L 0 320 Z"
+            fill="#044890"
+            opacity="0.08"
+          />
+        </svg>
         <div className={styles.footerGrid}>
           <div className={styles.footerBrand}>
             <div className={styles.footerHead}>

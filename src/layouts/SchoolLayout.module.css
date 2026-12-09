@@ -424,3 +424,46 @@
 .mobileNavBar .mobileNavTitle {
   flex: 1;
 }
+
+/* The side menu still scrolls (wheel, touch, keyboard) but without a visible scrollbar. */
+.nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+/* Compact side menu: every item fits on a laptop screen, so the menu doesn't need to scroll. */
+.nav {
+  gap: 0.125rem;
+}
+
+.navButton {
+  padding: 0.55rem 1rem;
+}
+
+.sidebarFooter {
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+}
+
+.logoutButton {
+  padding: 0.6rem 1rem;
+}
+
+/* Short screens: tighter still. */
+@media (max-height: 760px) {
+  .navButton {
+    padding: 0.4rem 1rem;
+  }
+
+  .logoutButton {
+    padding: 0.5rem 1rem;
+  }
+}
+
+.schoolInfoRow {
+  margin-bottom: 1rem;
+}

@@ -163,9 +163,16 @@ export async function uploadDocument({ ownerId, documentType, file, fileName }: 
   }
 }
 
-/** Uploads a file and returns the reference to keep in the profile ("document:<id>"). */
+/**
+ * Uploads a file and returns the reference to keep in the profile ("document:<id>").
+ * The uploaded file is also kept as the document's content for this page, so it shows at
+ * once: document-management stores a small upload asynchronously (ADD_DOCUMENT command), and
+ * GET /documents/{id} only finds it a moment later.
+ */
 export async function uploadDocumentRef(input: UploadInput): Promise<string> {
-  return toDocumentRef(await uploadDocument(input));
+  const documentId = await uploadDocument(input);
+  blobs.set(documentId, Promise.resolve(input.file));
+  return toDocumentRef(documentId);
 }
 
 /** The file of a document, from base64Content (small) or the short-lived downloadUrl (large). */
@@ -183,6 +190,15 @@ async function readDocument(doc: Document): Promise<Blob> {
 
 const blobs = new Map<string, Promise<Blob>>();
 
+/** Waits between reads of a document that isn't stored yet (about 15 s in all). */
+const NOT_READY_RETRY_MS = [1000, 2000, 3000, 4000, 5000];
+
+class DocumentNotReadyError extends Error {}
+
+/** Not found (404) or still processing: right after an upload the document may not be stored yet. */
+const isNotReady = (error: unknown) =>
+  error instanceof DocumentNotReadyError || (isAxiosError(error) && error.response?.status === 404);
+
 /** The file of a document (cached for the page's lifetime). */
 export function fetchDocument(documentId: string): Promise<Blob> {
   let pending = blobs.get(documentId);
@@ -193,8 +209,26 @@ export function fetchDocument(documentId: string): Promise<Blob> {
         if (!file) throw new Error("This file isn't available in mock mode after a reload.");
         return file;
       }
-      const { data } = await documentApi.getDocument(documentId);
-      return readDocument(data);
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const { data } = await documentApi.getDocument(documentId);
+          if (
+            !data.base64Content &&
+            !data.downloadUrl &&
+            data.status !== DocumentStatusEnum.Invalid &&
+            data.status !== DocumentStatusEnum.UploadFailed
+          ) {
+            throw new DocumentNotReadyError("The document is still being processed.");
+          }
+          return await readDocument(data);
+        } catch (error) {
+          if (attempt < NOT_READY_RETRY_MS.length && isNotReady(error)) {
+            await wait(NOT_READY_RETRY_MS[attempt]);
+            continue;
+          }
+          throw error;
+        }
+      }
     })();
     pending.catch(() => blobs.delete(documentId));
     blobs.set(documentId, pending);

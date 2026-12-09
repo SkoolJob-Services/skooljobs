@@ -18,7 +18,7 @@ const EMPTY_OTPS: OtpValues = { email: "", phone: "", whatsapp: "" };
 export function SignupVerifyPage() {
   const navigate = useNavigate();
   const snackbar = useSnackbar();
-  const { pendingSignup, setPendingSignup } = useFlow();
+  const { pendingSignup, setPendingSignup, setSignupDraft } = useFlow();
 
   const [otps, setOtps] = useState<OtpValues>(EMPTY_OTPS);
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -89,7 +89,19 @@ export function SignupVerifyPage() {
         identifier,
       );
       setPendingSignup(null);
-      navigate("/signup/done", { replace: true, state: { identifier, pinSaved } });
+      setSignupDraft(null);
+      // Straight to login: the account is created in the background (202) and is usually
+      // ready by the time the person has entered their login code. With a PIN saved on this
+      // device, login offers "Log in with your PIN" too.
+      navigate("/login", {
+        replace: true,
+        state: {
+          identifier,
+          notice: pinSaved
+            ? "Your details are verified. Log in with your PIN, or with a one-time code."
+            : "Your details are verified and your account is ready. Log in to continue.",
+        },
+      });
     } catch (error) {
       if (signupPin.showServerError(error)) return;
       const status = statusOf(error);

@@ -1,4 +1,6 @@
-import { media } from "../siteConfig";
+// Photos come from Unsplash, like the other website photos: the WordPress uploads they used
+// to load from are no longer served by dev.skooljobs.com.
+import { unsplash } from "../siteConfig";
 
 // Blog posts from the website, kept in the app as markdown.
 export const BLOG_POSTS = [
@@ -7,8 +9,9 @@ export const BLOG_POSTS = [
     title: "How Schools Can Attract and Retain Great Teachers",
     author: "SkoolJobs Team",
     category: "For Schools",
-    thumb: media("2026/05/pexels-photo-12758782-12758782-150x150.jpg"),
-    image: media("2026/05/pexels-photo-12758782-12758782-683x1024.jpg"),
+    // Teacher with a class.
+    thumb: unsplash("1577896851231-70ef18881754", 300),
+    image: unsplash("1577896851231-70ef18881754", 1200),
     excerpt:
       "Hiring talented teachers is important, but retaining them is equally essential for maintaining educational quality.",
     body: `Hiring talented teachers is important, but retaining them is equally essential for maintaining educational quality.
@@ -53,8 +56,9 @@ Schools that invest in teachers ultimately build stronger learning environments 
     title: "Benefits of Online Teaching Jobs for Educators",
     author: "SkoolJobs Team",
     category: "For Teachers",
-    thumb: media("2026/05/pexels-photo-36781271-36781271-150x150.jpg"),
-    image: media("2026/05/pexels-photo-36781271-36781271-1024x683.jpg"),
+    // Working on a laptop (online teaching).
+    thumb: unsplash("1516321318423-f06f85e504b3", 300),
+    image: unsplash("1516321318423-f06f85e504b3", 1200),
     excerpt:
       "Online teaching has transformed the education sector and opened new career opportunities for teachers across India.",
     body: `Online teaching has transformed the education sector and opened new career opportunities for teachers across India.
@@ -100,8 +104,9 @@ As digital education continues growing, online teaching careers are becoming one
     title: "Why Schools Struggle to Hire Quality Teachers",
     author: "SkoolJobs Team",
     category: "For Schools",
-    thumb: media("2026/05/pexels-photo-35552523-35552523-150x150.jpg"),
-    image: media("2026/05/pexels-photo-35552523-35552523-1024x683.jpg"),
+    // Team at work (hiring).
+    thumb: unsplash("1556761175-b413da4baf72", 300),
+    image: unsplash("1556761175-b413da4baf72", 1200),
     excerpt:
       "Many schools across India face difficulties in finding qualified and reliable teachers.",
     body: `Many schools across India face difficulties in finding qualified and reliable teachers. The growing demand for skilled educators has created intense competition among institutions.

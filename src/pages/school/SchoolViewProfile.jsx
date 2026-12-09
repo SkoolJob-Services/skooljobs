@@ -39,7 +39,12 @@ const SchoolViewProfile = () => {
         </p>
       </div>
       <div className={styles.card}>
-        <div className={styles.cardBanner} />
+        <div className={styles.cardBanner}>
+          {/* The school's cover photo, when one was uploaded on the profile. */}
+          {schoolProfile?.coverImageUrl && (
+            <DocumentImage src={schoolProfile.coverImageUrl} alt="" className={styles.cardBannerImg} />
+          )}
+        </div>
         <div className={styles.cardBody}>
           <div className={styles.profileRow}>
             <div className={styles.logoWrap}>

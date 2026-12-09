@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Handshake, School, Search, Trophy, UserPlus } from "lucide-react";
+import { ArrowRight, Check, Handshake, Pencil, School, Search, Trophy, UserPlus } from "lucide-react";
 import JobSearchForm from "../components/JobSearchForm";
 import PublicJobCard from "../components/PublicJobCard";
 import { usePublicJobs } from "../hooks/usePublicJobs";
@@ -48,7 +48,28 @@ const TESTIMONIALS = [
     name: "Sneha Iyer",
     role: "TGT English • Pune",
   },
+  {
+    quote:
+      "SkoolJobs helped us connect with qualified candidates who fit our school’s needs. The hiring process was smooth, and we filled our open roles with confidence.",
+    rating: "5.0",
+    initials: "MK",
+    name: "Meera Kapoor",
+    role: "School Administrator • Bengaluru",
+  },
+  {
+    quote:
+      "I found a teaching role that matched my experience and goals. The opportunities were easy to explore, and I felt supported throughout the process.",
+    rating: "4.9",
+    initials: "AM",
+    name: "Arjun Mehta",
+    role: "TGT Mathematics • Jaipur",
+  },
 ];
+
+// The Success Stories row scrolls on its own from this many stories (fewer would show
+// the same card twice on a wide screen).
+const AUTO_SCROLL_MIN_STORIES = 5;
+const autoScrollStories = TESTIMONIALS.length >= AUTO_SCROLL_MIN_STORIES;
 
 const VIDEO_ID = "ZYa_g8xBYfk";
 
@@ -106,7 +127,9 @@ export default function HomePage() {
           <h2 className={styles.doesHeading}>Discover Opportunities. Build Skills. Hire Talent.</h2>
           <div className={styles.doesGrid}>
             <div className={styles.doesCard}>
-              <div className={`${styles.doesIcon} ${styles.iconGreen}`}>⌕</div>
+              <div className={`${styles.doesIcon} ${styles.iconGreen}`} aria-hidden="true">
+                <Search size={40} strokeWidth={2.5} />
+              </div>
               <h3>Opportunities</h3>
               <p>
                 Thousands of verified teaching roles across India. Jobs that are screened and matched to your subject,
@@ -117,7 +140,9 @@ export default function HomePage() {
               </Link>
             </div>
             <div className={styles.doesCard}>
-              <div className={`${styles.doesIcon} ${styles.iconRed}`}>✎</div>
+              <div className={`${styles.doesIcon} ${styles.iconRed}`} aria-hidden="true">
+                <Pencil size={38} strokeWidth={2.5} />
+              </div>
               <h3>Training Programmes</h3>
               <p>
                 Live and upcoming programmes across India that can help you upskill on new methods, sharpen soft
@@ -128,7 +153,9 @@ export default function HomePage() {
               </Link>
             </div>
             <div className={styles.doesCard}>
-              <div className={`${styles.doesIcon} ${styles.iconNavy}`}>✓</div>
+              <div className={`${styles.doesIcon} ${styles.iconNavy}`} aria-hidden="true">
+                <Check size={44} strokeWidth={3} />
+              </div>
               <h3>Hire Talent</h3>
               <p>
                 Post a vacancy and reach pre-screened, verified teachers fast. Our JD Builder and talent pool bring you
@@ -320,25 +347,35 @@ export default function HomePage() {
           <h2>Success Stories</h2>
           <p>Trusted by Educators. Valued by Schools.</p>
         </div>
-        {/* Each story once, in an even row of cards (the old scrolling loop showed every card twice). */}
-        <div className={styles.tGrid}>
-          <div className={styles.tRow}>
-            {TESTIMONIALS.map((t) => (
-              <figure key={t.name} className={styles.tCard}>
-                <div className={styles.tQuote}>❝</div>
-                <div className={styles.tRating}>
-                  ★★★★★ <span>{t.rating}</span>
-                </div>
-                <blockquote>{t.quote}</blockquote>
-                <figcaption className={styles.tUser}>
-                  <div className={styles.tAvatar}>{t.initials}</div>
-                  <div>
-                    <strong>{t.name}</strong>
-                    <small>{t.role}</small>
+        {/* With enough stories the row scrolls by itself (paused on hover); the list is repeated
+            once so the loop has no gap, and the copy is hidden from screen readers. With fewer
+            the cards would show twice on a wide screen, so they sit in a still, even row. */}
+        <div className={autoScrollStories ? styles.tSlider : styles.tGrid}>
+          <div className={autoScrollStories ? styles.tTrack : styles.tRow}>
+            {(autoScrollStories ? [...TESTIMONIALS, ...TESTIMONIALS] : TESTIMONIALS).map((t, i) => {
+              const copy = i >= TESTIMONIALS.length;
+              const stars = Math.max(0, Math.min(5, Math.round(Number(t.rating) || 0)));
+              return (
+                <figure key={`${t.name}-${i}`} className={styles.tCard} aria-hidden={copy || undefined}>
+                  <div className={styles.tQuote}>❝</div>
+                  <div className={styles.tRating} aria-label={`Rated ${t.rating} out of 5`}>
+                    <span aria-hidden="true" className={styles.tStars}>
+                      {"★".repeat(stars)}
+                      <span className={styles.tStarsEmpty}>{"★".repeat(5 - stars)}</span>
+                    </span>
+                    <span className={styles.tScore}>{t.rating}</span>
                   </div>
-                </figcaption>
-              </figure>
-            ))}
+                  <blockquote>{t.quote}</blockquote>
+                  <figcaption className={styles.tUser}>
+                    <div className={styles.tAvatar}>{t.initials}</div>
+                    <div>
+                      <strong>{t.name}</strong>
+                      <small>{t.role}</small>
+                    </div>
+                  </figcaption>
+                </figure>
+              );
+            })}
           </div>
         </div>
       </section>

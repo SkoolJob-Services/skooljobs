@@ -6,7 +6,9 @@ import { statusOf } from "../../api/errors";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { FormAlert } from "../../components/auth/FormAlert";
 import { PhoneField } from "../../components/auth/PhoneField";
-import { DEFAULT_COUNTRY_CODE, humanizeCode, toE164 } from "../../lib/contact";
+import { InAppBrowserNotice } from "../../components/auth/InAppBrowserNotice";
+import { ResumeCodeNotice } from "../../components/auth/ResumeCodeNotice";
+import { DEFAULT_COUNTRY_CODE, humanizeCode, maskEmail, maskPhone, toE164 } from "../../lib/contact";
 import { errorMessage } from "../../lib/errorMessages";
 import { useFlow } from "../FlowContext";
 import { useTenant } from "../tenant/TenantContext";
@@ -38,7 +40,7 @@ export function SignupPage() {
   const [searchParams] = useSearchParams();
   const { signupAllowed, signupTypes, channels } = useTenant();
   const verifyBy = channels.signup;
-  const { signupDraft, setSignupDraft, setPendingSignup } = useFlow();
+  const { signupDraft, setSignupDraft, pendingSignup, setPendingSignup } = useFlow();
 
   // signupType: fixed when the tenant offers one type or the link carries a valid ?type=,
   // otherwise the user picks from the tenant's selfSignupTypes. Roles are never chosen here.
@@ -122,6 +124,19 @@ export function SignupPage() {
         </>
       }
     >
+      <InAppBrowserNotice />
+      {pendingSignup && (
+        <ResumeCodeNotice
+          to="/signup/verify"
+          sentTo={
+            pendingSignup.request.email
+              ? maskEmail(pendingSignup.request.email)
+              : pendingSignup.request.phone
+                ? maskPhone(pendingSignup.request.phone)
+                : undefined
+          }
+        />
+      )}
       <form className="form-stack" onSubmit={handleSubmit} noValidate>
         {fixedType && signupTypes.length > 1 && (
           <p className="signup-type-badge">Signing up as: {humanizeCode(fixedType)}</p>

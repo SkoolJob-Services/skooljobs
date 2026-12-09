@@ -113,10 +113,3 @@
   position: relative;
 }
 
-.locationIcon {
-  position: absolute;
-  left: 0.875rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #94a3b8;
-}

@@ -401,3 +401,65 @@
 .login-contact__form {
   padding: 12px 0 4px;
 }
+
+/* Login / sign-up / invite: built-in browser notice and "already sent a code". */
+.inapp-notice,
+.resume-code {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.inapp-notice {
+  background: #fff6e0;
+  color: #5c4300;
+}
+.resume-code {
+  background: var(--color-secondary-soft, rgba(102, 154, 202, 0.17));
+  color: var(--color-primary-text, #15293f);
+}
+.inapp-notice__text,
+.resume-code__text {
+  margin: 0 0 10px;
+}
+.inapp-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.inapp-notice__btn,
+.resume-code__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.inapp-notice__btn--primary {
+  background: #6b4e00;
+  border-color: #6b4e00;
+  color: #fff;
+}
+.resume-code__btn {
+  background: var(--color-primary, #044890);
+  border-color: var(--color-primary, #044890);
+  color: #fff;
+}
+.inapp-notice__dismiss {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 4px;
+}

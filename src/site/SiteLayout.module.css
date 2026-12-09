@@ -346,10 +346,25 @@
 
 /* ---------- Footer ---------- */
 .footer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: #f4f8fc;
   border-top: 1px solid #d9e4f0;
   padding: 56px 40px 0;
   color: var(--color-text);
+}
+
+/* Decorative arch behind the footer content (see SiteLayout.jsx). */
+.footerWave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 100%;
+  height: 75%;
+  pointer-events: none;
 }
 
 /* Four columns, equal gaps; every column starts with a 48px header row so the

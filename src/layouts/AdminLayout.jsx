@@ -21,6 +21,7 @@ import { mockApiEnabled } from "../api";
 import { listJobs } from "../services/jobService";
 import { listAllSchoolProfiles } from "../services/schoolProfileService";
 import { fromJobResponse } from "../pages/admin/jobStatus";
+import { InstallAppButton } from "../components/InstallAppButton";
 
 const sidebarItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
@@ -267,6 +268,7 @@ const AdminLayout = () => {
         {navList}
 
         <div className={styles.sidebarFooter}>
+          <InstallAppButton variant="sidebar" />
           <button type="button" onClick={handleLogout} className={styles.logoutButton}>
             <LogOut size={18} aria-hidden="true" /> Logout
           </button>

@@ -6,6 +6,8 @@ import App from "./App";
 import { AppProviders } from "./app/AppProviders";
 import "./index.css";
 import "./styles/auth.css";
+// Catches the browser's install prompt early (Install App button).
+import "./lib/pwaInstall";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <StrictMode>

@@ -48,22 +48,28 @@ const HiringPreferences = ({ form, setField }) => (
         <p className={styles.publishLabel}>
           Publish Settings <span className={styles.requiredMark}>*</span>
         </p>
-        <div className={styles.publishOptionsGrid}>
+        {/* Two equal option cards (one choice), in the theme's blue when selected. */}
+        <div className={styles.publishOptionsGrid} role="radiogroup" aria-label="Publish settings">
           {PUBLISH_OPTIONS.map(({ val, icon: Icon, sub }) => {
             const active = form.publishOption === val;
             return (
-              <Button
+              <button
                 key={val}
-                variant={active ? "filled" : "outlined"}
+                type="button"
+                role="radio"
+                aria-checked={active}
                 onClick={() => setField("publishOption", val)}
-                className={active ? styles.publishOptionActive : styles.publishOption}
-                startIcon={<Icon size={18} />}
+                className={`${styles.publishCard} ${active ? styles.publishCardActive : ""}`}
               >
-                <span>
+                <span className={`${styles.publishIcon} ${active ? styles.publishIconActive : ""}`} aria-hidden="true">
+                  <Icon size={18} />
+                </span>
+                <span className={styles.publishText}>
                   <span className={styles.publishOptionTitle}>{val}</span>
                   <span className={styles.publishOptionSub}>{sub}</span>
                 </span>
-              </Button>);
+              </button>
+            );
           })}
         </div>
 

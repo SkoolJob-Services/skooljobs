@@ -2326,3 +2326,96 @@ span.viewProfileAvatar {
   font-size: 2.25rem;
   color: var(--color-primary);
 }
+
+/* ── My Profile / Contact: read-only until "Edit Profile" ─────────── */
+.editBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-secondary-soft, rgba(102, 154, 202, 0.17));
+}
+
+.editBarText {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-primary-text, #15293f);
+}
+
+.editBarTextActive {
+  color: #92400e;
+}
+
+/* Read-only: fields can't be focused or changed (inert) and look settled. */
+.lockedSection {
+  cursor: default;
+}
+
+.lockedSection input,
+.lockedSection textarea,
+.lockedSection select {
+  background-color: #f8fafc;
+}
+
+/* Teaching experience: Edit above Delete, both the same width. */
+.experienceTable .actionCell .tableActionsRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.experienceTable .colAction {
+  width: 130px;
+}
+
+/* ── Saved qualification / experience tables: tidy columns ─────────── */
+
+/* Words wrap only between words (no "COU / RSE" or "20 / 20" splits). */
+.dataTable th,
+.dataTable td {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.dataTable th {
+  white-space: nowrap;
+}
+
+/* Short values (year, %) never wrap. */
+.dataTable td {
+  min-width: 3.5rem;
+}
+
+/* Action column: last, right-aligned, Edit on the first line and Delete on the second. */
+.dataTable th:last-child,
+.dataTable td.actionCell {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dataTable .actionCell .tableActionsRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-left: auto;
+  width: max-content;
+  min-width: 7.5rem;
+}
+
+@media (max-width: 767px) {
+  .responsiveTable td.actionCell {
+    width: 100%;
+    text-align: left;
+  }
+
+  .responsiveTable .actionCell .tableActionsRow {
+    flex-direction: row;
+    margin-left: 0;
+  }
+}

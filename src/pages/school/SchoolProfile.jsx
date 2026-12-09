@@ -15,6 +15,12 @@ import { DOCUMENT_TYPES, uploadDocumentRef } from "../../services/documentServic
 import { DocumentImage } from "../../components/DocumentImage";
 import { rememberSavedSchoolProfile, withRecentSave } from "../../features/school/ownSchoolProfile";
 import { validateFields } from "../../lib/textValidation";
+import {
+  SCHOOL_TIMINGS_EXAMPLE,
+  SCHOOL_TIMINGS_MAX_LENGTH,
+  sanitizeSchoolTimings,
+  validateSchoolTimings,
+} from "../../lib/schoolTimings";
 import { isTenDigitNumber } from "../../lib/contact";
 import { PhoneNumberInput } from "../../components/PhoneNumberInput";
 import {
@@ -135,13 +141,18 @@ const establishmentYears = toOptions(
 
 const labelClass = styles.fieldLabel;
 
-const Field = ({ label, required, children }) => (
+const Field = ({ label, required, error, children }) => (
   <div>
     <label className={labelClass}>
       {label}
       {required && <span className={styles.requiredMark}>*</span>}
     </label>
     {children}
+    {error && (
+      <p className={styles.fieldError} role="alert">
+        {error}
+      </p>
+    )}
   </div>
 );
 
@@ -420,6 +431,8 @@ const SchoolProfile = () => {
     if (formData.phone?.trim() && !isTenDigitNumber(formData.phone)) {
       return ["basic", "Phone must be a 10-digit number."];
     }
+    const timingsError = validateSchoolTimings(formData.schoolTimings);
+    if (timingsError) return ["basic", `School Timings: ${timingsError}`];
     if (!formData.level) return ["other", "Level is required as it directly affects job matching."];
     if (!formData.postalCode) return ["address", "Postal Code is required for job location matching."];
     return null;
@@ -754,16 +767,21 @@ const SchoolProfile = () => {
             />
           </Field>
 
-          <Field label="School Timings / Working Hours">
+          <Field
+            label="School Timings / Working Hours"
+            error={validateSchoolTimings(formData.schoolTimings)}
+          >
             <Input
               value={formData.schoolTimings}
+              maxLength={SCHOOL_TIMINGS_MAX_LENGTH}
               onChange={(value) =>
                 setFormData((prev) => ({
                   ...prev,
-                  schoolTimings: value,
+                  // Only characters a timing can have: no "@", no other symbols.
+                  schoolTimings: sanitizeSchoolTimings(value),
                 }))
               }
-              placeholder="e.g. 8:00 AM – 2:30 PM, Mon–Sat"
+              placeholder={`e.g. ${SCHOOL_TIMINGS_EXAMPLE}`}
             />
           </Field>
 

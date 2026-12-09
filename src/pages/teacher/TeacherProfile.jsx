@@ -209,6 +209,9 @@ const SelectWithOther = ({
   </Field>
 );
 
+/** Sections that open read-only and need "Edit Profile" first. */
+const EDITABLE_SECTIONS = ["basic", "contact"];
+
 const CURRENT_STATUS_OPTIONS = [
   { label: "Yes", value: "Yes" },
   { label: "No", value: "No" },
@@ -323,7 +326,12 @@ const TeacherProfile = () => {
     const requested = searchParams.get("section");
     return validSectionIds.includes(requested) ? requested : "basic";
   });
+  // My Profile and Contact Details are read-only until "Edit Profile" is clicked, so
+  // nothing changes by accident; Cancel puts back what was there before editing.
+  const [editingSection, setEditingSection] = useState(null);
+  const editSnapshotRef = useRef(null);
   const setActiveSection = (id) => {
+    if (editingSection && id !== editingSection) cancelEdit();
     setActiveSectionState(id);
     setSearchParams(id === "basic" ? {} : { section: id }, { replace: true });
   };
@@ -342,6 +350,9 @@ const TeacherProfile = () => {
   const [profileImage, setProfileImage] = useState(
     storedUser.profilePhoto || "",
   );
+  // True once GET /teachers/me has filled the form: only then can a section be saved
+  // without blanking fields that were never loaded.
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const {
     error: profileImageError,
     validating: profileImageValidating,
@@ -699,6 +710,7 @@ const TeacherProfile = () => {
       .then((data) => {
         if (cancelled || !data) return;
         applyBackendProfile(data);
+        setProfileLoaded(true);
       })
       .catch((error) => {
         if (cancelled) return;
@@ -1039,21 +1051,72 @@ const TeacherProfile = () => {
     }
     setPhotoUploadError(null);
     setPhotoUploading(true);
+    let photoRef;
     try {
-      // Kept as a reference; saved with the profile (profile_photo_url).
-      setProfileImage(
-        await uploadDocumentRef({
-          ownerId: String(storedUser.id),
-          documentType: DOCUMENT_TYPES.TEACHER_PROFILE_PHOTO,
-          file,
-        }),
-      );
+      // A "document:<id>" reference, saved on the profile as profile_photo_url.
+      photoRef = await uploadDocumentRef({
+        ownerId: String(storedUser.id),
+        documentType: DOCUMENT_TYPES.TEACHER_PROFILE_PHOTO,
+        file,
+      });
+      setProfileImage(photoRef);
+      rememberProfilePhoto(photoRef);
     } catch (error) {
       console.error("Failed to upload profile photo:", error);
       setPhotoUploadError("Couldn't upload the photo. Please try again.");
-    } finally {
       setPhotoUploading(false);
+      return;
     }
+    // Saved on the profile right away, so it is still there after a refresh. While My
+    // Profile / Contact is being edited it is saved with "Save Changes" instead (saving now
+    // would also save the half-done edits).
+    if (!editingSection && profileLoaded) {
+      try {
+        const savedAt = saveStartedAt();
+        await updateTeacherProfile({
+          ...buildTeacherPayload(["basicInfo"]),
+          profile_photo_url: photoRef,
+        });
+        await refreshProfileFromBackend({}, savedAt);
+      } catch (error) {
+        console.error("Failed to save profile photo:", error);
+        setPhotoUploadError("The photo was uploaded but couldn't be saved to your profile. Please try again.");
+      }
+    }
+    setPhotoUploading(false);
+  };
+
+  /** Keeps the photo in the stored user too (header avatar, and shown at once after a reload). */
+  const rememberProfilePhoto = (photo) => {
+    try {
+      const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
+      localStorage.setItem("currentUser", JSON.stringify({ ...user, profilePhoto: photo }));
+      window.dispatchEvent(new Event("storage"));
+    } catch (err) {
+      console.error("Error saving profile photo to localStorage:", err);
+    }
+  };
+
+  const startEdit = () => {
+    editSnapshotRef.current = {
+      teacherData,
+      dynamicLanguages,
+      selectedAdditionalSubjects,
+    };
+    setProfileErrors({});
+    setEditingSection(activeSection);
+  };
+
+  const cancelEdit = () => {
+    const snapshot = editSnapshotRef.current;
+    if (snapshot) {
+      setTeacherData(snapshot.teacherData);
+      setDynamicLanguages(snapshot.dynamicLanguages);
+      setSelectedAdditionalSubjects(snapshot.selectedAdditionalSubjects);
+    }
+    editSnapshotRef.current = null;
+    setProfileErrors({});
+    setEditingSection(null);
   };
 
   const updateQualification = (field, value) => {
@@ -2242,6 +2305,8 @@ const TeacherProfile = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Enter in a read-only section must not save anything.
+    if (EDITABLE_SECTIONS.includes(activeSection) && editingSection !== activeSection) return;
     if (activeSection === "qualification" && showQualificationForm) {
       if (await saveQualificationDraft()) alert("Qualification saved successfully");
       return;
@@ -2312,6 +2377,8 @@ const TeacherProfile = () => {
       const savedAt = saveStartedAt();
       await updateTeacherProfile(payload);
       await refreshProfileFromBackend({}, savedAt);
+      editSnapshotRef.current = null;
+      setEditingSection(null);
       alert("Profile saved successfully");
     } catch (error) {
       console.error("Error saving teacher profile:", error);
@@ -5277,6 +5344,9 @@ const TeacherProfile = () => {
       </>
     );
   };
+  const sectionLocked =
+    EDITABLE_SECTIONS.includes(activeSection) && editingSection !== activeSection;
+
   const renderActiveSection = () => {
     if (activeSection === "contact") return renderContact();
     if (activeSection === "qualification") return renderQualification();
@@ -5446,15 +5516,46 @@ const TeacherProfile = () => {
           </div>
 
           <div className={styles.contentCard}>
-            {renderActiveSection()}
+            {EDITABLE_SECTIONS.includes(activeSection) && (
+              <div className={styles.editBar}>
+                {sectionLocked ? (
+                  <>
+                    <p className={styles.editBarText}>
+                      View only. Click <strong>Edit Profile</strong> to make changes.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="filled"
+                      startIcon="editIcon"
+                      onClick={startEdit}
+                    >
+                      Edit Profile
+                    </Button>
+                  </>
+                ) : (
+                  <p className={`${styles.editBarText} ${styles.editBarTextActive}`}>
+                    Editing. Click <strong>Save Changes</strong> to keep your changes, or Cancel to discard them.
+                  </p>
+                )}
+              </div>
+            )}
+            <div
+              className={sectionLocked ? styles.lockedSection : undefined}
+              inert={sectionLocked}
+              aria-disabled={sectionLocked || undefined}
+            >
+              {renderActiveSection()}
+            </div>
             {!["qualification", "experience", "viewProfile"].includes(
               activeSection,
-            ) && (
+            ) && !sectionLocked && (
                 <div className={styles.formFooterActions}>
                   <Button
                     type="button"
                     variant="filled"
-                    onClick={() => navigate(-1)}
+                    onClick={() =>
+                      EDITABLE_SECTIONS.includes(activeSection) ? cancelEdit() : navigate(-1)
+                    }
                   >
                     Cancel
                   </Button>
