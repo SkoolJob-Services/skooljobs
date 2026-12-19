@@ -49,6 +49,7 @@ export function normalizeTeacherProfile(data) {
     experiences: list(data, "experiences"),
     achievements: list(data, "achievements"),
     resumes: list(data, "resumes"),
+    resumeTemplates: list(data, "resume_templates"),
     savedJobs: list(data, "saved_jobs", "savedJobs"),
     profileScore: pick(data, "profile_score", "profileScore"),
   };

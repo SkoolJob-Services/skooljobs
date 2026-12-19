@@ -64,6 +64,10 @@ import { validateText, validateFields } from "../../lib/textValidation";
 import {
   updateTeacherProfile,
 } from "../../services/teacherprofileService";
+import { BUILTIN_TEMPLATES, cloneStyle, defaultStyleFor, normalizeFieldVisibility } from "../../features/teacher/resumeBuilder/resumeTemplates";
+import { buildResumeHtmlDocument, generateResumeText } from "../../features/teacher/resumeBuilder/resumeDocument";
+import { useResumeBuilderStorage } from "../../features/teacher/resumeBuilder/useResumeBuilderStorage";
+import ResumeBuilderStudio from "../../features/teacher/resumeBuilder/ResumeBuilderStudio";
 
 const { coursesByDegree: coursesByDegreeRaw, ...qualificationOptionsFlatRaw } =
   qualificationOptionsRaw;
@@ -507,6 +511,42 @@ const TeacherProfile = () => {
   });
   // Loaded from GET /teachers/me (resumes[]); never from this browser.
   const [savedResumes, setSavedResumes] = useState([]);
+  // Custom resume templates, loaded from GET /teachers/me (resume_templates[]).
+  const [resumeTemplates, setResumeTemplates] = useState([]);
+  const resumeTemplatesRef = useRef(resumeTemplates);
+  useEffect(() => {
+    resumeTemplatesRef.current = resumeTemplates;
+  }, [resumeTemplates]);
+  // Applies `updater` to the templates and pushes the result to the backend as its own
+  // section, so a template save/delete doesn't depend on a resumes[] save happening too. A
+  // plain function (like addResume/submitSections below), not a useCallback: it closes over
+  // submitSections, declared further down this component, and is only ever invoked later,
+  // well after every render has initialized it - same pattern already used there.
+  const syncResumeTemplates = async (updater) => {
+    const next = updater(resumeTemplatesRef.current);
+    setResumeTemplates(next);
+    resumeTemplatesRef.current = next;
+    await submitSections(["resume_templates"], { resume_templates: next });
+  };
+  // Persists a resume's style directly on its own resumes[] entry.
+  const persistResumeStyle = async (resumeId, style) => {
+    const updated = savedResumes.map((r) => (r.id === resumeId ? { ...r, style } : r));
+    setSavedResumes(updated);
+    await submitSections(["resumes"], { resumes: updated.map(toBackendResume) });
+  };
+  // Resume Builder: templates/section-order/accent/font/spacing - saved locally first, then
+  // mirrored to the backend as resume_templates[] / each resume's own style field (see
+  // useResumeBuilderStorage.js).
+  const resumeBuilder = useResumeBuilderStorage({
+    teacherId: storedUser.id || null,
+    resumeTemplates,
+    syncResumeTemplates,
+    savedResumes,
+    persistResumeStyle,
+  });
+  const [draftStyle, setDraftStyle] = useState(() => defaultStyleFor(BUILTIN_TEMPLATES[0]));
+  // Resume id currently being restyled from the "All Resumes" list (null = none open).
+  const [stylingResumeId, setStylingResumeId] = useState(null);
   const [savedCoverLetters, setSavedCoverLetters] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("skooljobs_cover_letters") || "[]");
@@ -676,8 +716,15 @@ const TeacherProfile = () => {
           source: r.source === "uploaded" ? "Uploaded" : "Created",
           skill: r.skill || "",
           score: has(r.score) ? r.score : 0,
+          style: r.style || null,
+          exportedFileUrl: r.exported_file_url || "",
         })),
       );
+    }
+
+    if (Array.isArray(data.resume_templates)) {
+      setResumeTemplates(data.resume_templates);
+      resumeTemplatesRef.current = data.resume_templates;
     }
 
     // Top-level list field name is plain camelCase on the Teacher contract
@@ -1481,6 +1528,8 @@ const TeacherProfile = () => {
     languages: r.languages || null,
     resume_achievements: r.achievements || null,
     notes: r.notes || null,
+    style: r.style || null,
+    exported_file_url: r.exportedFileUrl || null,
     is_active: true,
   });
 
@@ -1505,6 +1554,117 @@ const TeacherProfile = () => {
     setResumeDraft((prev) => (prev.format === "DOCX" ? { ...prev, format: "PDF" } : prev));
   };
 
+  // Shared by addResume() (create mode) and the Resume Builder's live preview:
+  // the same serialization of the canonical profile into resume content fields
+  // either way, so the preview never shows something addResume() wouldn't save.
+  // Employment History sub-fields (salary, reason for leaving, board,
+  // subjects taught) have no separate home on the saved Resume record - the
+  // backend's `experience` field is one free-form string per resume, not a
+  // structured list - so a hidden field must be left out HERE, before that
+  // string is composed and saved, rather than stripped out later. See the
+  // fieldVisibility note at the top of resumeTemplates.js.
+  const experienceLineFor = (e, fieldVisibility) => {
+    const parts = [
+      `${e.post} at ${e.school} (${e.startDate || "N/A"} to ${e.currentEmployer ? "Present" : e.endDate || "N/A"})`,
+    ];
+    if (fieldVisibility["experience_board"]) {
+      const board = effectiveValue(e.board, e.boardOther);
+      if (board) parts.push(`Board: ${board}`);
+    }
+    if (fieldVisibility["experience_subjectsTaught"]) {
+      const subjects = [effectiveValue(e.mainSubject, e.mainSubjectOther), e.otherSubjects]
+        .filter(Boolean)
+        .join(", ");
+      if (subjects) parts.push(`Subjects taught: ${subjects}`);
+    }
+    if (fieldVisibility["experience_salary"]) {
+      const compensation = [
+        e.monthlyTakeHome ? `₹${e.monthlyTakeHome}/month take-home` : null,
+        e.salary ? `₹${e.salary}/year CTC` : null,
+      ].filter(Boolean);
+      if (compensation.length) parts.push(compensation.join(", "));
+    }
+    if (fieldVisibility["experience_reasonForLeaving"]) {
+      const reason = effectiveValue(e.reason, e.reasonOther);
+      if (reason) parts.push(`Reason for leaving: ${reason}`);
+    }
+    if (e.details) parts.push(e.details);
+    return parts.join("\n");
+  };
+
+  const buildResumeContentFromProfile = (fieldVisibility = normalizeFieldVisibility()) => {
+    const addressParts = [];
+    if (teacherData.address) addressParts.push(teacherData.address);
+    if (teacherData.city) addressParts.push(teacherData.city);
+    if (teacherData.state) addressParts.push(teacherData.state);
+    if (teacherData.pinCode) addressParts.push(teacherData.pinCode);
+
+    const educationStr = savedQualifications
+      .map(
+        (q) =>
+          `${effectiveValue(q.degree, q.degreeOther) || q.classLevel}${
+            q.course ? " in " + effectiveValue(q.course, q.courseOther) : ""
+          } - ${effectiveValue(q.college, q.collegeOther) || q.school} (${q.year || "N/A"})`,
+      )
+      .join("\n");
+
+    const experienceStr = savedExperiences.map((e) => experienceLineFor(e, fieldVisibility)).join("\n\n");
+
+    const certificationsStr = savedCourses
+      .map((c) => `${c.name || "Course"} by ${c.by || "N/A"} (${c.year || "N/A"})`)
+      .join("\n");
+
+    const achievementsStr = savedAwards
+      .map((a) => `${a.name || "Award"} by ${a.by || "N/A"} (${a.year || "N/A"})`)
+      .join("\n");
+
+    const languagesStr = dynamicLanguages
+      .map((l) => `${effectiveLanguage(l)} (${l.status})`)
+      .filter((l) => l.trim())
+      .join(", ");
+
+    const skillsStr = [teacherData.mainSubject, ...selectedAdditionalSubjects].filter(Boolean).join(", ");
+
+    return {
+      fullName: `${teacherData.firstName} ${teacherData.lastName}`.trim(),
+      email: teacherData.primaryEmail,
+      mobile: teacherData.mobile,
+      address: addressParts.join(", "),
+      currentJobTitle: teacherData.currentJob || "Teaching Professional",
+      summary: teacherData.briefWriteUp,
+      skills: skillsStr,
+      education: educationStr,
+      experience: experienceStr,
+      certifications: certificationsStr,
+      languages: languagesStr,
+      achievements: achievementsStr,
+    };
+  };
+
+  // Live preview for the Resume Builder Studio while in "create" mode: same
+  // content a Create would save (including the current field-visibility
+  // choices), so the preview never lies about the result.
+  const livePreviewResume = useMemo(
+    () => ({
+      ...buildResumeContentFromProfile(draftStyle.fieldVisibility),
+      title: resumeDraft.title.trim() || "Untitled Resume",
+      format: resumeDraft.format,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      teacherData,
+      savedQualifications,
+      savedExperiences,
+      savedCourses,
+      savedAwards,
+      dynamicLanguages,
+      selectedAdditionalSubjects,
+      resumeDraft.title,
+      resumeDraft.format,
+      draftStyle.fieldVisibility,
+    ],
+  );
+
   const addResume = async () => {
     if (resumeMode === "create") {
       if (!resumeDraft.title.trim()) {
@@ -1520,71 +1680,15 @@ const TeacherProfile = () => {
         return;
       }
 
-      const addressParts = [];
-      if (teacherData.address) addressParts.push(teacherData.address);
-      if (teacherData.city) addressParts.push(teacherData.city);
-      if (teacherData.state) addressParts.push(teacherData.state);
-      if (teacherData.pinCode) addressParts.push(teacherData.pinCode);
-      const fullAddress = addressParts.join(", ");
-
-      const educationStr = savedQualifications
-        .map(
-          (q) =>
-            `${effectiveValue(q.degree, q.degreeOther) || q.classLevel}${
-              q.course ? " in " + effectiveValue(q.course, q.courseOther) : ""
-            } - ${effectiveValue(q.college, q.collegeOther) || q.school} (${q.year || "N/A"})`,
-        )
-        .join("\n");
-
-      const experienceStr = savedExperiences
-        .map(
-          (e) =>
-            `${e.post} at ${e.school} (${e.startDate || "N/A"} to ${e.currentEmployer ? "Present" : e.endDate || "N/A"})`,
-        )
-        .join("\n\n");
-
-      const certificationsStr = savedCourses
-        .map(
-          (c) =>
-            `${c.name || "Course"} by ${c.by || "N/A"} (${c.year || "N/A"})`,
-        )
-        .join("\n");
-
-      const achievementsStr = savedAwards
-        .map(
-          (a) =>
-            `${a.name || "Award"} by ${a.by || "N/A"} (${a.year || "N/A"})`,
-        )
-        .join("\n");
-
-      const languagesStr = dynamicLanguages
-        .map((l) => `${effectiveLanguage(l)} (${l.status})`)
-        .filter((l) => l.trim())
-        .join(", ");
-
-      const skillsStr = [teacherData.mainSubject, ...selectedAdditionalSubjects]
-        .filter(Boolean)
-        .join(", ");
-
       const extension = resumeDraft.format === "PDF" ? "pdf" : "txt";
       const cleanTitle = resumeDraft.title.trim();
+      const resumeId = crypto.randomUUID();
 
       const newResume = {
-        id: crypto.randomUUID(),
+        id: resumeId,
         name: cleanTitle + "." + extension,
         title: cleanTitle,
-        fullName: `${teacherData.firstName} ${teacherData.lastName}`.trim(),
-        email: teacherData.primaryEmail,
-        mobile: teacherData.mobile,
-        address: fullAddress,
-        currentJobTitle: teacherData.currentJob || "Teaching Professional",
-        summary: teacherData.briefWriteUp,
-        skills: skillsStr,
-        education: educationStr,
-        experience: experienceStr,
-        certifications: certificationsStr,
-        languages: languagesStr,
-        achievements: achievementsStr,
+        ...buildResumeContentFromProfile(draftStyle.fieldVisibility),
         format: resumeDraft.format,
         fileName: `${cleanTitle
           .toLowerCase()
@@ -1596,8 +1700,7 @@ const TeacherProfile = () => {
         score: 85,
       };
 
-      const updated = [...savedResumes, newResume];
-      setSavedResumes(updated);
+      newResume.style = cloneStyle(draftStyle);
 
       setResumeDraft({
         title: "",
@@ -1617,6 +1720,26 @@ const TeacherProfile = () => {
         fileName: "",
         notes: "",
       });
+
+      // Best-effort archival copy of the rendered resume in document-management, referenced
+      // directly on this resume's own exported_file_url - never read back for display or
+      // download, which always re-render live from the current content/style instead.
+      if (storedUser.id) {
+        try {
+          const html = buildResumeHtmlDocument(newResume, draftStyle);
+          newResume.exportedFileUrl = await uploadDocumentRef({
+            ownerId: String(storedUser.id),
+            documentType: DOCUMENT_TYPES.TEACHER_RESUME,
+            file: new Blob([html], { type: "text/html" }),
+            fileName: `${cleanTitle}.html`,
+          });
+        } catch (error) {
+          console.error("Failed to archive the resume export; continuing without it:", error);
+        }
+      }
+
+      const updated = [...savedResumes, newResume];
+      setSavedResumes(updated);
 
       try {
         await submitSections(["resumes"], {
@@ -1735,130 +1858,6 @@ const TeacherProfile = () => {
     }
   };
 
-  // Each saved field is either a single line/paragraph or several entries
-  // joined with a delimiter (see addResume) — split them back out so both the
-  // text export and the printable HTML can render proper lists/bullets.
-  const buildResumeSections = (resume) => {
-    const sectionConfig = [
-      { key: "summary", label: "Profile Summary", style: "paragraph" },
-      { key: "skills", label: "Skills", style: "inline", split: "," },
-      { key: "education", label: "Education", style: "list", split: "\n" },
-      { key: "experience", label: "Experience", style: "list", split: "\n\n" },
-      { key: "certifications", label: "Certifications", style: "list", split: "\n" },
-      { key: "languages", label: "Languages", style: "inline", split: "," },
-      { key: "achievements", label: "Achievements", style: "list", split: "\n" },
-    ];
-
-    return sectionConfig
-      .map(({ key, label, style, split }) => {
-        const raw = resume[key];
-        if (!raw?.trim()) return null;
-        const items =
-          style === "paragraph"
-            ? raw.trim().split("\n").map((p) => p.trim()).filter(Boolean)
-            : raw.split(split).map((item) => item.trim()).filter(Boolean);
-        return items.length ? { label, style, items } : null;
-      })
-      .filter(Boolean);
-  };
-
-  const generateResumeContent = (resume) => {
-    const divider = "-".repeat(60);
-    const name = (resume.fullName?.trim() || resume.title).toUpperCase();
-    const contactLine = [resume.email, resume.mobile, resume.address]
-      .filter(Boolean)
-      .join("  |  ");
-
-    const lines = [name];
-    if (resume.currentJobTitle) lines.push(resume.currentJobTitle);
-    if (contactLine) lines.push(contactLine);
-    lines.push(divider);
-
-    buildResumeSections(resume).forEach(({ label, style, items }) => {
-      lines.push("", label.toUpperCase(), divider);
-      if (style === "inline") {
-        lines.push(items.join(", "));
-      } else if (style === "paragraph") {
-        lines.push(...items);
-      } else {
-        items.forEach((item) => lines.push(`• ${item}`));
-      }
-    });
-
-    return lines.join("\n");
-  };
-
-  const escapeResumeHtml = (str = "") =>
-    str
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-
-  const generateResumeHtml = (resume) => {
-    const name = escapeResumeHtml(resume.fullName?.trim() || resume.title);
-    const contact = [resume.email, resume.mobile, resume.address]
-      .filter(Boolean)
-      .map(escapeResumeHtml)
-      .join(" &nbsp;|&nbsp; ");
-
-    const sectionsHtml = buildResumeSections(resume)
-      .map(({ label, style, items }) => {
-        const body =
-          style === "inline"
-            ? `<p class="inline">${items.map(escapeResumeHtml).join(", ")}</p>`
-            : style === "paragraph"
-              ? items.map((p) => `<p>${escapeResumeHtml(p)}</p>`).join("")
-              : `<ul>${items.map((item) => `<li>${escapeResumeHtml(item)}</li>`).join("")}</ul>`;
-        return `<section><h2>${escapeResumeHtml(label)}</h2>${body}</section>`;
-      })
-      .join("");
-
-    return `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8" />
-<title>${name} - Resume</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; max-width: 760px; margin: 32px auto; padding: 0 24px; line-height: 1.5; }
-  header { text-align: center; border-bottom: 3px solid #2563eb; padding-bottom: 16px; margin-bottom: 20px; }
-  header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.5px; }
-  header .role { color: #2563eb; font-weight: 600; margin: 0 0 8px; }
-  header .contact { font-size: 13px; color: #4b5563; }
-  section { margin-bottom: 18px; }
-  section h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.6px; color: #2563eb; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; margin-bottom: 8px; }
-  p { margin: 0 0 6px; font-size: 13.5px; }
-  p.inline { margin: 0; }
-  ul { margin: 0; padding-left: 18px; }
-  li { font-size: 13.5px; margin-bottom: 5px; }
-  .watermark {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(-35deg);
-    font-size: 64px;
-    font-weight: 800;
-    letter-spacing: 6px;
-    color: rgba(37, 99, 235, 0.09);
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 0;
-  }
-  @media print { body { margin: 0; padding: 16px 28px; } }
-</style>
-</head>
-<body>
-  <div class="watermark">SKOOLJOBS</div>
-  <header>
-    <h1>${name}</h1>
-    ${resume.currentJobTitle ? `<p class="role">${escapeResumeHtml(resume.currentJobTitle)}</p>` : ""}
-    ${contact ? `<p class="contact">${contact}</p>` : ""}
-  </header>
-  ${sectionsHtml}
-</body>
-</html>`;
-  };
-
   const downloadResume = (resume) => {
     // Uploaded resume: the stored file itself.
     const documentId = documentIdOf(resume.fileUrl);
@@ -1869,20 +1868,24 @@ const TeacherProfile = () => {
       });
       return;
     }
+    // The Resume Builder's saved style for this resume (template, section
+    // order/visibility, accent/font/spacing) - same renderer as the Studio's
+    // live preview, see resumeBuilder/resumeDocument.js.
+    const style = resumeBuilder.styleForResume(resume.id);
     if (resume.format === "PDF") {
       const printWindow = window.open("", "_blank");
       if (!printWindow) {
         alert("Please allow pop-ups for this site to download your resume as a PDF.");
         return;
       }
-      printWindow.document.write(generateResumeHtml(resume));
+      printWindow.document.write(buildResumeHtmlDocument(resume, style));
       printWindow.document.close();
       printWindow.focus();
       setTimeout(() => printWindow.print(), 300);
       return;
     }
 
-    const content = generateResumeContent(resume);
+    const content = generateResumeText(resume, style);
     const blob = new Blob([content], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -4114,6 +4117,21 @@ const TeacherProfile = () => {
           {/* Create mode: full structured resume form */}
           {resumeMode === "create" && (
             <div className={styles.createModeStack}>
+              {/* Section 0: Resume Builder - templates, sections, style, live preview */}
+              <div className={styles.createModeCard}>
+                <h4 className={styles.createModeCardTitle}>
+                  0. Choose a Template &amp; Style
+                </h4>
+                <ResumeBuilderStudio
+                  style={draftStyle}
+                  onStyleChange={setDraftStyle}
+                  templates={resumeBuilder.allTemplates}
+                  onSaveTemplate={resumeBuilder.saveCustomTemplate}
+                  onDeleteTemplate={resumeBuilder.deleteCustomTemplate}
+                  previewResume={livePreviewResume}
+                />
+              </div>
+
               {/* Section 1: Personal Info & Contact Details */}
               <div className={styles.createModeCard}>
                 <h4 className={styles.createModeCardTitle}>
@@ -5130,44 +5148,68 @@ const TeacherProfile = () => {
           ) : (
             <div className={styles.compactSavedStack}>
               {savedResumes.map((resume, index) => (
-                <div
-                  key={resume.id || `${resume.fileName}-${index}`}
-                  className={styles.compactSavedRow}
-                >
-                  <div className={styles.compactSavedMinW0}>
-                    <p className={styles.compactSavedTitle}>
-                      {resume.title}
-                      <span className={styles.resumeFormatBadge}>
-                        {resume.format}
-                      </span>
-                    </p>
-                    <p className={styles.compactSavedSubtext}>
-                      {resume.currentJobTitle || "Teaching Professional"}
-                      {resume.notes ? ` · ${resume.notes}` : ""}
-                    </p>
-                  </div>
-                  <div className={styles.compactSavedActions}>
-                    {(resume.source === "Created" || documentIdOf(resume.fileUrl)) && (
+                <div key={resume.id || `${resume.fileName}-${index}`}>
+                  <div className={styles.compactSavedRow}>
+                    <div className={styles.compactSavedMinW0}>
+                      <p className={styles.compactSavedTitle}>
+                        {resume.title}
+                        <span className={styles.resumeFormatBadge}>
+                          {resume.format}
+                        </span>
+                      </p>
+                      <p className={styles.compactSavedSubtext}>
+                        {resume.currentJobTitle || "Teaching Professional"}
+                        {resume.notes ? ` · ${resume.notes}` : ""}
+                      </p>
+                    </div>
+                    <div className={styles.compactSavedActions}>
+                      {resume.source === "Created" && (
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          size="sm"
+                          onClick={() =>
+                            setStylingResumeId((prev) => (prev === resume.id ? null : resume.id))
+                          }
+                          className={styles.downloadBtn}
+                        >
+                          {stylingResumeId === resume.id ? "Close" : "Customize"}
+                        </Button>
+                      )}
+                      {(resume.source === "Created" || documentIdOf(resume.fileUrl)) && (
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          size="sm"
+                          onClick={() => downloadResume(resume)}
+                          className={styles.downloadBtn}
+                        >
+                          Download
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="outlined"
                         size="sm"
-                        onClick={() => downloadResume(resume)}
-                        className={styles.downloadBtn}
+                        onClick={() => handleDeleteResume(index)}
+                        className={styles.deleteBtn}
                       >
-                        Download
+                        Delete
                       </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      size="sm"
-                      onClick={() => handleDeleteResume(index)}
-                      className={styles.deleteBtn}
-                    >
-                      Delete
-                    </Button>
+                    </div>
                   </div>
+                  {resume.source === "Created" && stylingResumeId === resume.id && (
+                    <div className={styles.createModeCard}>
+                      <ResumeBuilderStudio
+                        style={resumeBuilder.styleForResume(resume.id)}
+                        onStyleChange={(next) => resumeBuilder.setStyleForResume(resume.id, next)}
+                        templates={resumeBuilder.allTemplates}
+                        onSaveTemplate={resumeBuilder.saveCustomTemplate}
+                        onDeleteTemplate={resumeBuilder.deleteCustomTemplate}
+                        previewResume={resume}
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

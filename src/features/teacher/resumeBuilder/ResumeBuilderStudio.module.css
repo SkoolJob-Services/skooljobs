@@ -1,0 +1,232 @@
+.studio {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.galleryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.templateCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.templateCard:hover {
+  border-color: var(--color-primary);
+}
+
+.templateCardActive {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(4, 72, 144, 0.12);
+}
+
+.templateSwatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.templateName {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.templateDelete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.25rem;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.templateDelete:hover {
+  color: #dc2626;
+}
+
+.customizeToggle {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.customizeGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: 1rem;
+}
+
+@media (min-width: 768px) {
+  .customizeGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1080px) {
+  .customizeGrid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.fieldVisibilityCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.fieldVisibilityGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fieldVisibilityGroupTitle {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.colLabel {
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.sectionList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sectionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+  padding: 0.4rem 0.6rem;
+}
+
+.sectionCheckboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-text);
+}
+
+.sectionMoveBtns {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.sectionMoveBtns button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.sectionMoveBtns button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.styleControlsCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.controlRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-text);
+}
+
+.controlRow select {
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: 0.35rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.controlRow input[type="color"] {
+  width: 2.25rem;
+  height: 1.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  padding: 0;
+  background: none;
+}
+
+.saveTemplateBtn {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-primary);
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saveTemplateBtn:hover {
+  background-color: rgba(4, 72, 144, 0.06);
+}
+
+.previewCol {
+  display: flex;
+  flex-direction: column;
+}
+
+.previewFrame {
+  width: 100%;
+  min-height: 420px;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border);
+  background-color: #fff;
+}

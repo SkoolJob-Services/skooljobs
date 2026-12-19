@@ -154,7 +154,42 @@ components:
         languages: { type: string, nullable: true }
         resume_achievements: { type: string, nullable: true }
         notes: { type: string, nullable: true }
+        style: { $ref: '#/components/schemas/ResumeStyle', nullable: true }
+        exported_file_url: { type: string, nullable: true }
         is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    ResumeSectionConfig:
+      type: object
+      properties:
+        key: { type: string }
+        visible: { type: boolean }
+
+    ResumeStyle:
+      type: object
+      properties:
+        template_id: { type: string, nullable: true }
+        layout: { type: string, nullable: true }
+        accent_color: { type: string, nullable: true }
+        font_id: { type: string, nullable: true }
+        spacing: { type: string, nullable: true }
+        sections: { type: array, items: { $ref: '#/components/schemas/ResumeSectionConfig' } }
+        field_visibility: { type: object, additionalProperties: { type: boolean } }
+
+    ResumeTemplate:
+      type: object
+      properties:
+        template_id: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        layout: { type: string, nullable: true }
+        accent_color: { type: string, nullable: true }
+        font_id: { type: string, nullable: true }
+        spacing: { type: string, nullable: true }
+        sections: { type: array, items: { type: string } }
+        field_visibility: { type: object, additionalProperties: { type: boolean } }
+        file_url: { type: string, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
@@ -246,6 +281,7 @@ components:
             achievements: { type: array, items: { $ref: '#/components/schemas/Achievement' } }
             resumes: { type: array, items: { $ref: '#/components/schemas/Resume' } }
             cover_letters: { type: array, items: { $ref: '#/components/schemas/CoverLetter' } }
+            resume_templates: { type: array, items: { $ref: '#/components/schemas/ResumeTemplate' } }
             saved_jobs: { type: array, items: { $ref: '#/components/schemas/SavedJob' } }
 
     # ── School profile ───────────────────────────────────────────────────

@@ -180,7 +180,10 @@ const TeacherLayout = () => {
 
   // Resumes saved on the teacher profile carry the resume_id an application needs.
   const backendResumes = useMemo(
-    () => (teacherProfile?.resumes || []).map(fromBackendResume).filter((r) => UUID_PATTERN.test(String(r.id))),
+    () =>
+      (teacherProfile?.resumes || [])
+        .map(fromBackendResume)
+        .filter((r) => UUID_PATTERN.test(String(r.id))),
     [teacherProfile],
   );
   // Resumes just added from the apply dialog: shown until the profile reload has them (202).
