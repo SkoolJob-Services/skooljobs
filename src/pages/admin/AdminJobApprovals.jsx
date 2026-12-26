@@ -5,7 +5,7 @@ import { Button } from "@cloudstrytech/ui-components";
 import managejobsOptions from "../../../dropdown/School_module/managejobs.json";
 import { toOptions } from "../../lib/selectOptions";
 import SelectOrOther from "../../components/ui/SelectOrOther";
-import ui from "./styles/AdminUi.module.css";
+import ui from "../../styles/common.module.css";
 import styles from "./styles/AdminJobApprovals.module.css";
 import { APPROVED_STATUSES, PENDING, REJECTED, statusChipClass } from "./jobStatus";
 import { reviewJob } from "../../services/jobService";

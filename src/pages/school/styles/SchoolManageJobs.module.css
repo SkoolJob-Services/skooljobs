@@ -19,32 +19,32 @@
 }
 
 .title {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 @media (min-width: 640px) {
   .title {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
 .draftNotice {
   margin-top: 0.25rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: #d97706;
+  color: var(--color-warning);
 }
 
 .postJobButton {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-primary);
   padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
 }
@@ -70,36 +70,36 @@
   flex: 1 1 0%;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 0.75rem 1rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 .searchIcon {
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .searchInput {
   flex: 1 1 0%;
   background-color: transparent;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   outline: none;
 }
 
 .searchInput::placeholder {
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .statusSelect {
   min-width: 11rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  font-size: var(--text-base);
+  box-shadow: var(--shadow-sm);
   outline: none;
 }
 
@@ -109,10 +109,10 @@
 
 .tableWrap {
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 .tableScroll {
@@ -123,13 +123,13 @@
   min-width: 47.5rem;
   width: 100%;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   border-collapse: collapse;
 }
 
 .tableHead {
   background-color: rgba(21, 41, 63, 0.05);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.025em;
   color: var(--color-primary);
@@ -161,8 +161,8 @@
 .emptyCell {
   padding: 2.5rem 1.25rem;
   text-align: center;
-  font-size: 0.875rem;
-  color: #94a3b8;
+  font-size: var(--text-base);
+  color: var(--color-hint);
 }
 
 .row {
@@ -182,22 +182,22 @@
 
 .tdTitle {
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .tdSubject {
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--text-xs);
+  color: var(--color-hint);
 }
 
 .tdMuted {
   padding: 0.875rem 1.25rem;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .tdLight {
   padding: 0.875rem 1.25rem;
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .tdActions {
@@ -214,26 +214,26 @@
 }
 
 .shareButton {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   padding: 0.375rem;
-  color: #94a3b8;
+  color: var(--color-hint);
   transition-property: all;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .shareButton:hover {
-  background-color: #f1f5f9;
+  background-color: var(--color-surface-muted);
   color: var(--color-primary);
 }
 
 .publishButton {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: #059669;
-  background-color: #ecfdf5;
+  background-color: var(--color-success-soft);
   white-space: nowrap;
 }
 
@@ -242,29 +242,29 @@
 }
 
 .chevron {
-  color: #cbd5e1;
+  color: var(--color-border);
 }
 
 .statusChip {
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   padding: 0.25rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
 .statusActive {
-  background-color: #f0fdf4;
-  color: #16a34a;
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .statusDraft {
-  background-color: #fffbeb;
-  color: #d97706;
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
 }
 
 .statusClosed {
-  background-color: #f1f5f9;
-  color: #64748b;
+  background-color: var(--color-surface-muted);
+  color: var(--color-muted);
 }
 
 .statusPaused {
@@ -273,8 +273,8 @@
 }
 
 .statusScheduled {
-  background-color: #eff6ff;
-  color: #2563eb;
+  background-color: var(--color-info-soft);
+  color: var(--color-primary);
 }
 
 .statusPending {
@@ -283,16 +283,92 @@
 }
 
 .statusApproved {
-  background-color: #ecfdf5;
+  background-color: var(--color-success-soft);
   color: #059669;
 }
 
 .statusRejected {
-  background-color: #fef2f2;
-  color: #dc2626;
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .statusDefault {
-  background-color: #f1f5f9;
-  color: #64748b;
+  background-color: var(--color-surface-muted);
+  color: var(--color-muted);
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-heading);
+}
+
+@media (min-width: 640px) {
+  .title {
+    font-size: var(--text-3xl);
+  }
+}
+
+.th {
+  background-color: var(--color-surface-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-primary);
+  padding: var(--space-3) var(--space-4);
+}
+
+.statusChip {
+  border-radius: var(--radius-pill);
+  padding: 0.2rem 0.625rem;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── Search / filter bar: one row (search grows, filters 12rem each), same as every
+   other search screen; stacked on phones. ── */
+.filterRow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .filterRow {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filterRow > :not(.searchBox) {
+    flex: 0 0 var(--filter-select-width);
+    width: var(--filter-select-width);
+    min-width: 0;
+  }
+}
+
+.searchBox {
+  display: flex;
+  flex: 1 1 16rem;
+  min-width: 12rem;
+  min-height: var(--filter-height);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-input-border);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  box-shadow: none;
+}
+
+.searchBox:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
 }

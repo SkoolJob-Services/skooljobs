@@ -1,8 +1,8 @@
 .section {
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: var(--color-bg);
   padding: 1.25rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -31,40 +31,40 @@
 }
 
 .title {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--color-primary);
 }
 
 @media (min-width: 640px) {
   .title {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
 .subtitle {
   margin-top: 0.25rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--text-base);
+  color: var(--color-muted);
 }
 
 .tabSwitcher {
   display: flex;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-light);
   padding: 0.25rem;
   align-self: flex-start;
 }
 
 .tabButton {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   padding: 0.5rem 1rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   transition-property: all;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .tabButton:hover {
@@ -72,23 +72,23 @@
 }
 
 .tabButtonActive {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   padding: 0.5rem 1rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   transition-property: all;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   background-color: var(--color-bg);
   color: var(--color-primary);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 .emptyState {
   padding: 3rem 0;
   text-align: center;
-  font-size: 0.875rem;
-  color: #94a3b8;
+  font-size: var(--text-base);
+  color: var(--color-hint);
 }
 
 .listWrap {
@@ -98,11 +98,11 @@
 }
 
 .card {
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 1.25rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
   transition-property: all;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -112,7 +112,7 @@
 }
 
 .card:hover {
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .cardTopRow {
@@ -136,15 +136,15 @@
 .jobTitle {
   word-break: break-word;
   overflow-wrap: break-word;
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .schoolName {
   word-break: break-word;
   overflow-wrap: break-word;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--color-primary);
 }
@@ -154,8 +154,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
-  font-size: 0.75rem;
-  color: #64748b;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
 
 .metaItem {
@@ -166,7 +166,7 @@
 }
 
 .metaIconMuted {
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .metaIconOnline {
@@ -179,8 +179,8 @@
 
 .modeBadgeOnline {
   font-weight: 700;
-  color: #2563eb;
-  background-color: #eff6ff;
+  color: var(--color-primary);
+  background-color: var(--color-info-soft);
   padding: 0.125rem 0.5rem;
   border-radius: 0.375rem;
 }
@@ -206,9 +206,9 @@
 }
 
 .statusBadge {
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   padding: 0.25rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   align-self: flex-start;
 }
@@ -220,39 +220,39 @@
 }
 
 .statusScheduled {
-  background-color: #eff6ff;
-  color: #2563eb;
+  background-color: var(--color-info-soft);
+  color: var(--color-primary);
 }
 
 .statusCompleted {
-  background-color: #f0fdf4;
-  color: #16a34a;
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .statusCancelled {
-  background-color: #fef2f2;
-  color: #dc2626;
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .roundLabel {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .notesBox {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-light);
   padding: 1rem;
-  font-size: 0.75rem;
-  color: #475569;
+  font-size: var(--text-xs);
+  color: var(--color-body);
   line-height: 1.625;
   border: 1px solid rgba(219, 228, 240, 0.6);
 }
 
 .notesTitle {
   font-weight: 700;
-  color: #334155;
+  color: var(--color-body);
   margin-bottom: 0.25rem;
 }
 
@@ -269,13 +269,13 @@
 
 .locationRow {
   margin-top: 0.5rem;
-  color: #334155;
+  color: var(--color-body);
   font-weight: 700;
 }
 
 .locationValue {
   font-weight: 600;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .actionsRow {
@@ -290,17 +290,46 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   padding: 0.5rem 1rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
   transition-property: all;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .copyButton:hover {
-  background-color: #f8fafc;
+  background-color: var(--color-surface-muted);
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-heading);
+}
+
+@media (min-width: 640px) {
+  .title {
+    font-size: var(--text-3xl);
+  }
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+
+.statusBadge {
+  border-radius: var(--radius-pill);
+  padding: 0.2rem 0.625rem;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
 }

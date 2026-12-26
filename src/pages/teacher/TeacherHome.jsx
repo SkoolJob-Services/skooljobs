@@ -10,7 +10,7 @@ import {
   Bell,
 } from "lucide-react";
 import { formatRelativeTime } from "../../lib/teacherdata";
-import { withoutDemoInterviews } from "../../lib/schooldata";
+import { buildInterviewCards, isUpcomingInterview } from "../../lib/teacherInterviews";
 import styles from "./styles/TeacherHome.module.css";
 
 const TeacherHome = () => {
@@ -23,30 +23,23 @@ const TeacherHome = () => {
     recommendedJobs,
     handleApply,
     handleSave,
-    currentUser,
     profileCompletion,
     profileStatus,
     refreshTeacherProfile,
     jobsLoading,
+    myInterviews = [],
+    allJobs = [],
   } = useOutletContext();
 
-  // Same interviews and filter as the Interviews page (stored by the school side).
-  const upcomingInterviews = useMemo(() => {
-    let all;
-    try {
-      all = JSON.parse(localStorage.getItem("skooljobs_interviews") || "[]");
-    } catch {
-      all = [];
-    }
-    return withoutDemoInterviews(all)
-      .filter(
-        (iv) =>
-          String(iv.candidateId) === String(currentUser?.id) ||
-          iv.candidateName?.toLowerCase() === displayName.toLowerCase(),
-      )
-      .filter((iv) => iv.status !== "Completed" && iv.status !== "Cancelled")
-      .sort((a, b) => String(`${a.date} ${a.time}`).localeCompare(String(`${b.date} ${b.time}`)));
-  }, [currentUser, displayName]);
+  // Same interviews as the Interviews page: scheduled by the school, from the
+  // application service (TeacherLayout's myInterviews).
+  const upcomingInterviews = useMemo(
+    () =>
+      buildInterviewCards(myInterviews, [...(allJobs || []), ...(appliedJobs || [])]).filter(
+        isUpcomingInterview,
+      ),
+    [myInterviews, allJobs, appliedJobs],
+  );
   const nextInterview = upcomingInterviews[0];
 
   // "This week" counted from when the dashboard opened (render must not read the clock).
@@ -270,6 +263,8 @@ const TeacherHome = () => {
                       <Button
                         variant="filled"
                         onClick={() => handleApply(job)}
+                        disabled={isApplied}
+                        title={isApplied ? "You have already applied for this job" : undefined}
                       >
                         {isApplied ? "Applied" : "Apply"}
                       </Button>
@@ -415,7 +410,31 @@ const TeacherHome = () => {
                   </p>
                   <p className={styles.interviewDetailsTime}>
                     {nextInterview.date}, {nextInterview.time}
+                    {nextInterview.duration ? ` · ${nextInterview.duration}` : ""}
                   </p>
+                  <p className={styles.interviewDetailsTime}>
+                    {nextInterview.mode === "Online"
+                      ? `Online${nextInterview.platform ? ` · ${nextInterview.platform}` : ""}`
+                      : nextInterview.mode === "In-Person"
+                        ? `In-Person${nextInterview.location ? ` · ${nextInterview.location}` : ""}`
+                        : "Telephonic"}
+                    {nextInterview.round ? ` · ${nextInterview.round}` : ""}
+                  </p>
+                  {nextInterview.mode === "Online" && nextInterview.link && (
+                    <a
+                      href={nextInterview.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.interviewDetailsLink}
+                    >
+                      Join meeting
+                    </a>
+                  )}
+                  {upcomingInterviews.length > 1 && (
+                    <p className={styles.interviewDetailsTime}>
+                      +{upcomingInterviews.length - 1} more upcoming
+                    </p>
+                  )}
                 </>
               ) : (
                 <p className={styles.interviewDetailsTime}>

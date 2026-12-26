@@ -145,7 +145,7 @@ const SchoolManageJobs = () => {
                               alert(`Public sharing link copied to clipboard!\n${shareLink}`);
                             }}
                             className={styles.shareButton}
-                            title="Copy Share Link"
+                            title="Copy Link"
                           >
                             <Share2 size={15} />
                           </button>

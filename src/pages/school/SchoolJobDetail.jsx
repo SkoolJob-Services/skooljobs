@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import {
   ArrowLeft, PauseCircle, Pencil, PlayCircle,
-  Send, Trash2, X, XCircle, Share2,
+  Send, Trash2, X, XCircle, Link2, Check,
 } from "lucide-react";
 import postjob from "../../../dropdown/School_module/postjob.json";
 import { inputClass, labelClass } from "../../lib/formStyles";
@@ -13,16 +13,48 @@ import { updateJob, deleteJob, changeJobStatus } from "../../services/jobService
 import styles from "./styles/SchoolJobDetail.module.css";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
+import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
 const {
   Subject: subjectsRaw,
-  Experience_required: experienceOptionsRaw,
+  // Same lists as Post a New Job, so a saved job's values match the options.
+  Experience: experienceOptionsRaw,
   Employment_type: employmentTypes,
-  Salary_range: salaryRangesRaw,
+  Role_category: roleCategories,
 } = postjob;
 
 const subjects = toOptions(subjectsRaw);
 const experienceOptions = toOptions(experienceOptionsRaw);
-const salaryRanges = toOptions(salaryRangesRaw);
+
+// Older jobs were saved with the Edit form's former labels.
+const LEGACY_ROLE = {
+  teaching: "Teacher",
+  administrative: "Administrator",
+  "teaching & administrative": "Teacher & Administrator",
+};
+
+// The option from `list` that matches `value` (ignoring case and spaces),
+// or the value itself when nothing matches, so saved data is never lost.
+const matchOption = (value, list) => {
+  if (value === undefined || value === null || value === "") return "";
+  const norm = (v) => String(v).toLowerCase().replace(/\s+/g, "");
+  const hit = list.find((o) => norm(o) === norm(value));
+  return hit ?? String(value);
+};
+
+// Select options plus the saved value when it isn't one of them.
+const withCurrent = (options, value) =>
+  value && !options.some((o) => o.value === value)
+    ? [{ label: value, value }, ...options]
+    : options;
+
+// "2026-12-31T00:00:00Z" or "2026-12-31" → "2026-12-31" for <input type="date">.
+const toDateInput = (v) => {
+  if (!v) return "";
+  const m = String(v).match(/^\d{4}-\d{2}-\d{2}/);
+  if (m) return m[0];
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+};
 
 const jobStatusChipStyle = {
   Active: { backgroundColor: "#f0fdf4", color: "#16a34a" },
@@ -49,6 +81,21 @@ const SchoolJobDetail = () => {
   const { jobs, setJobs, applicants, interviews } = useOutletContext();
 
   const [statusSaving, setStatusSaving] = useState(false);
+  // Shared Candidate Profile panel, opened by clicking an applicant.
+  const [profileId, setProfileId] = useState(null);
+  // "Copy Link": shows "Copied" on the button for a moment instead of an alert.
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyJobLink = async () => {
+    const link = `${window.location.origin}/public-job/${job.id}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      // Clipboard blocked (e.g. not https): let the person copy it by hand.
+      window.prompt("Copy this link to the job:", link);
+    }
+  };
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [savingEdit, setSavingEdit] = useState(false);
@@ -89,6 +136,15 @@ const SchoolJobDetail = () => {
   const setJobStatus = async (status) => {
     const apiStatus = STATUS_API[status];
     if (!apiStatus || statusSaving) return;
+    // Drafts saved before drafts went to the job service exist only in this browser (a
+    // numeric id, not the service's UUID): the service can't find them (JOB_002).
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(job.id))) {
+      alert(
+        "This draft was only saved on this device, not on SkoolJobs, so it can't be sent for approval. " +
+          "Please create it again from Post a New Job: drafts are now saved on SkoolJobs.",
+      );
+      return;
+    }
     if (status === "Closed" && !window.confirm("Close this job? Teachers won't be able to apply any more.")) return;
     const previous = job.status;
     setStatusSaving(true);
@@ -121,14 +177,17 @@ const SchoolJobDetail = () => {
   const openEdit = () => {
     setEditForm({
       title: job.title || "",
-      roleType: job.roleType || "Teaching",
-      subject: job.subject || "",
-      experience: job.experience || "",
-      vacancies: job.vacancies || "1",
+      roleType:
+        LEGACY_ROLE[String(job.roleType || "").toLowerCase()] ||
+        matchOption(job.roleType, roleCategories) ||
+        roleCategories[0],
+      subject: matchOption(job.subject, subjectsRaw),
+      experience: matchOption(job.experience, experienceOptionsRaw),
+      vacancies: job.vacancies ? String(job.vacancies) : "1",
       salaryRange: job.salaryRange || "",
       location: job.location || "",
-      employmentType: job.employmentType || "",
-      expiryDate: job.expiryDate || "",
+      employmentType: matchOption(job.employmentType, employmentTypes),
+      expiryDate: toDateInput(job.expiryDate),
       description: job.description || "",
       requirements: job.requirements || "",
       qualifications: job.qualifications || "",
@@ -224,13 +283,11 @@ const SchoolJobDetail = () => {
           {/* Quick actions */}
           <div className={styles.quickActions}>
             <button type="button"
-              onClick={() => {
-                const shareLink = window.location.origin + "/public-job/" + job.id;
-                navigator.clipboard.writeText(shareLink);
-                alert(`Public sharing link copied to clipboard!\n${shareLink}`);
-              }}
-              className={styles.actionBtn}>
-              <Share2 size={14} /> Share Link
+              onClick={copyJobLink}
+              className={styles.actionBtn}
+              title="Copy the public link to this job"
+              aria-live="polite">
+              {linkCopied ? <Check size={14} /> : <Link2 size={14} />} {linkCopied ? "Link Copied" : "Copy Link"}
             </button>
             <button type="button" onClick={openEdit}
               className={styles.actionBtn}>
@@ -271,7 +328,13 @@ const SchoolJobDetail = () => {
           ) : (
             <div className={styles.candidatesList}>
               {candidates.map((a) => (
-                <div key={a.id} className={styles.candidateRow}>
+                <button
+                  key={a.id}
+                  type="button"
+                  className={`${styles.candidateRow} ${styles.candidateRowLink}`}
+                  onClick={() => setProfileId(a.id)}
+                  title={`View ${a.name}'s profile`}
+                >
                   <PersonAvatar src={a.avatar} name={a.name} className={styles.candidateAvatar} />
                   <div className={styles.candidateInfo}>
                     <p className={styles.candidateName}>{a.name}</p>
@@ -283,7 +346,7 @@ const SchoolJobDetail = () => {
                   >
                     {a.status}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -371,7 +434,7 @@ const SchoolJobDetail = () => {
               <div className={styles.colSpan2}>
                 <label className={labelClass}>Role Type</label>
                 <div className={styles.pillRow}>
-                  {["Teaching", "Administrative", "Teaching & Administrative"].map((t) => (
+                  {roleCategories.map((t) => (
                     <button key={t} type="button" onClick={() => setField("roleType", t)}
                       className={editForm.roleType === t ? styles.pillBtnActive : styles.pillBtn}>
                       {t}
@@ -380,16 +443,16 @@ const SchoolJobDetail = () => {
                 </div>
               </div>
 
-              {(editForm.roleType === "Teaching" || editForm.roleType === "Teaching & Administrative") && (
+              {editForm.roleType !== "Administrator" && (
                 <div>
                   <label className={labelClass}>Subject</label>
-                  <Select value={editForm.subject} onChange={(v) => setField("subject", v)} placeholder="Select Subject" options={subjects} />
+                  <Select value={editForm.subject} onChange={(v) => setField("subject", v)} placeholder="Select Subject" options={withCurrent(subjects, editForm.subject)} />
                 </div>
               )}
 
               <div>
                 <label className={labelClass}>Experience Required</label>
-                <Select value={editForm.experience} onChange={(v) => setField("experience", v)} placeholder="Select" options={experienceOptions} />
+                <Select value={editForm.experience} onChange={(v) => setField("experience", v)} placeholder="Select" options={withCurrent(experienceOptions, editForm.experience)} />
               </div>
 
               <div>
@@ -399,7 +462,12 @@ const SchoolJobDetail = () => {
 
               <div>
                 <label className={labelClass}>Salary Range</label>
-                <Select value={editForm.salaryRange} onChange={(v) => setField("salaryRange", v)} placeholder="Select" options={salaryRanges} />
+                {/* Free text: Post a New Job saves the pay as e.g. "₹350000 – ₹450000 per annum". */}
+                <Input
+                  value={editForm.salaryRange}
+                  onChange={(value) => setField("salaryRange", value)}
+                  placeholder="e.g. ₹350000 – ₹450000 per annum"
+                />
               </div>
 
               <div>
@@ -407,7 +475,8 @@ const SchoolJobDetail = () => {
                 <Input
                   value={editForm.location}
                   onChange={(value) => setField("location", value)}
-                />              </div>
+                />
+              </div>
 
               <div>
                 <label className={labelClass}>Expiry Date</label>
@@ -456,6 +525,7 @@ const SchoolJobDetail = () => {
           </div>
         </div>
       )}
+      <CandidateProfileDrawer applicantId={profileId} onClose={() => setProfileId(null)} />
     </div>
   );
 };

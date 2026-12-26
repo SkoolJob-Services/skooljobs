@@ -111,7 +111,7 @@ const SharedJobDetail = ({
                 <button
                   onClick={handleCopyLink}
                   className={styles.shareButton}
-                  title="Copy Share Link"
+                  title="Copy Link"
                 >
                   <Share2 size={16} />
                   <span className={styles.shareLabel}>{copied ? "Copied!" : "Share"}</span>

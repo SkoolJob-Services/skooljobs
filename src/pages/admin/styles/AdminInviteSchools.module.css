@@ -19,7 +19,7 @@
 .legend {
   margin-bottom: 1rem;
   padding: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -41,7 +41,7 @@
 
 .fieldNote {
   margin-top: 1.25rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--admin-muted);
 }
@@ -58,7 +58,7 @@
   gap: 0.875rem;
   padding: 1rem;
   border: 1px dashed var(--admin-border);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background-color: var(--admin-subtle);
 }
 
@@ -70,7 +70,7 @@
 
 .linkEmptyText {
   margin-top: 0.125rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
   color: var(--admin-muted);
 }
@@ -81,7 +81,7 @@
   gap: 0.375rem;
   padding-left: 1.25rem;
   list-style: decimal;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--admin-text-soft);
 }
@@ -134,21 +134,21 @@
 
 .progressTitle {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--admin-text);
 }
 
 .progressDetail {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--admin-muted);
   overflow-wrap: anywhere;
 }
 
 .progress_done {
-  color: #065f46;
+  color: var(--color-success);
 }
 
 .progress_failed {

@@ -1,4 +1,4 @@
 .required {
   margin-left: 0.25rem;
-  color: #ef4444;
+  color: var(--color-danger);
 }

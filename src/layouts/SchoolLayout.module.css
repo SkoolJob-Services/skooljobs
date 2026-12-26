@@ -10,7 +10,7 @@
 
 .sidebar {
   display: none;
-  width: 16rem;
+  width: var(--sidebar-width);
   flex-shrink: 0;
   flex-direction: column;
   background-color: var(--color-primary);
@@ -42,10 +42,10 @@
   align-items: center;
   gap: 0.5rem;
   align-self: flex-start;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px dashed rgba(255, 255, 255, 0.3);
   padding: 0.5rem 1rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: rgba(255, 255, 255, 0.85);
 }
@@ -56,7 +56,7 @@
 
 .uploadError {
   margin: -0.75rem 0 1rem;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   color: #fca5a5;
 }
 
@@ -75,7 +75,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-light);
 }
@@ -98,13 +98,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
 }
 
 .schoolAccountLabel {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -122,10 +122,10 @@
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   transition-property: all;
   transition-duration: 150ms;
@@ -158,11 +158,11 @@
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 1rem;
-  background-color: #ef4444;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-danger);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
   transition-property: all;
@@ -170,19 +170,19 @@
 }
 
 .logoutButton:hover {
-  background-color: #dc2626;
+  background-color: var(--color-danger);
 }
 
 .main {
   min-width: 0;
   flex: 1 1 0%;
   overflow-x: hidden;
-  padding: 1.25rem;
+  padding: var(--page-padding);
 }
 
 @media (min-width: 1024px) {
   .main {
-    padding: 2rem;
+    padding: var(--page-padding-lg);
   }
 }
 
@@ -201,21 +201,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: var(--color-bg);
   padding: 0.75rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .mobileNavTitle {
   padding: 0 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: var(--color-primary);
 }
 
 .mobileNavToggle {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   padding: 0.5rem;
   color: var(--color-primary);
 }
@@ -234,10 +234,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: var(--color-bg);
   padding: 0.75rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .mobileNavButton {
@@ -245,14 +245,14 @@
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   transition-property: all;
   transition-duration: 150ms;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .mobileNavButton:hover {
@@ -280,10 +280,10 @@
   top: 3rem;
   z-index: 50;
   width: 20rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-lg);
 }
 
 .notifHeader {
@@ -297,12 +297,12 @@
 .notifHeaderTitle {
   text-align: left;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .notifHeaderBadge {
   margin-left: 0.25rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--color-primary);
 }
 
@@ -313,7 +313,7 @@
 }
 
 .notifMarkAllRead {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--color-primary);
 }
@@ -323,14 +323,14 @@
 }
 
 .notifCloseButton {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   padding: 0.25rem;
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .notifCloseButton:hover {
   background-color: var(--color-light);
-  color: #475569;
+  color: var(--color-body);
 }
 
 .notifList {
@@ -341,8 +341,8 @@
 .notifEmpty {
   padding: 1.5rem 1rem;
   text-align: center;
-  font-size: 0.875rem;
-  color: #94a3b8;
+  font-size: var(--text-base);
+  color: var(--color-hint);
 }
 
 .notifItem {
@@ -352,7 +352,7 @@
   border-bottom: 1px solid rgba(219, 228, 240, 0.5);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   transition-property: all;
   transition-duration: 150ms;
   background-color: var(--color-bg);
@@ -375,8 +375,8 @@
   height: 0.5rem;
   width: 0.5rem;
   flex-shrink: 0;
-  border-radius: 9999px;
-  background-color: #cbd5e1;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-border);
 }
 
 .notifDotUnread {
@@ -389,13 +389,13 @@
 }
 
 .notifMessage {
-  color: #334155;
+  color: var(--color-body);
 }
 
 .notifTime {
   margin-top: 0.25rem;
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--text-xs);
+  color: var(--color-hint);
 }
 
 .notifDeleteButton {
@@ -403,11 +403,11 @@
   flex-shrink: 0;
   border-radius: 0.375rem;
   padding: 0.125rem;
-  color: #cbd5e1;
+  color: var(--color-border);
 }
 
 .notifDeleteButton:hover {
-  background-color: #fef2f2;
+  background-color: var(--color-danger-soft);
   color: #f87171;
 }
 

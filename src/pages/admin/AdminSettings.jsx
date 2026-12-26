@@ -2,7 +2,7 @@ import { useOutletContext } from "react-router-dom";
 import { Info } from "lucide-react";
 import { LoginContactSection } from "../../features/account/LoginContactSection";
 import { PinSection } from "../../features/pin/PinSection";
-import ui from "./styles/AdminUi.module.css";
+import ui from "../../styles/common.module.css";
 
 /*
  * Admin → Settings: the admin's own login, like the teacher and school Settings pages.

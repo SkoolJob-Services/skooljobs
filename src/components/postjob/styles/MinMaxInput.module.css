@@ -1,8 +1,8 @@
 .label {
   margin-bottom: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .row {
@@ -25,13 +25,13 @@
   flex: 1 1 0%;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   padding: 0.625rem 0.75rem;
 }
 
 .boxReadOnly {
-  background-color: #f8fafc;
+  background-color: var(--color-surface-muted);
 }
 
 .boxEditable {
@@ -44,35 +44,35 @@
 }
 
 .currencySymbol {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .input {
   width: 100%;
   min-width: 0;
   background-color: transparent;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   outline: none;
 }
 
 .input::placeholder {
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .inputReadOnly {
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .inputEditable {
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .separator {
   display: none;
-  font-size: 0.875rem;
-  color: #94a3b8;
+  font-size: var(--text-base);
+  color: var(--color-hint);
 }
 
 @media (min-width: 640px) {
@@ -83,6 +83,15 @@
 
 .suffix {
   flex-shrink: 0;
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--text-xs);
+  color: var(--color-hint);
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--color-primary);
 }

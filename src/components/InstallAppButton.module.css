@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -14,21 +14,21 @@
 }
 
 .button:focus-visible {
-  outline: 3px solid var(--color-secondary, #669aca);
+  outline: 3px solid var(--color-secondary);
   outline-offset: 2px;
 }
 
 /* Website header: outlined, next to Sign Up / Login. */
 .header {
   padding: 0.55rem 1.1rem;
-  border: 2px solid var(--color-primary, #044890);
+  border: 2px solid var(--color-primary);
   background: #fff;
-  color: var(--color-primary, #044890);
-  font-size: 0.9rem;
+  color: var(--color-primary);
+  font-size: var(--text-base);
 }
 
 .header:hover {
-  background: var(--color-primary, #044890);
+  background: var(--color-primary);
   color: #fff;
 }
 
@@ -38,10 +38,10 @@
   margin-bottom: 0.5rem;
   padding: 0.6rem 1rem;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   justify-content: flex-start;
 }
 
@@ -68,7 +68,7 @@
   padding: 22px 20px 18px;
   border-radius: 18px;
   background: #fff;
-  color: var(--color-primary-text, #15293f);
+  color: var(--color-primary-text, var(--color-heading));
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
 }
 
@@ -79,9 +79,9 @@
   display: inline-flex;
   padding: 6px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
-  color: #64748b;
+  color: var(--color-muted);
   cursor: pointer;
 }
 
@@ -103,15 +103,15 @@
 
 .inlineIcon {
   vertical-align: -3px;
-  color: var(--color-primary, #044890);
+  color: var(--color-primary);
 }
 
 .done {
   width: 100%;
   padding: 0.7rem 1rem;
   border: 0;
-  border-radius: 999px;
-  background: var(--color-primary, #044890);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -120,14 +120,14 @@
 
 .note {
   margin: 0 0 16px;
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   line-height: 1.5;
-  color: #334155;
+  color: var(--color-body);
 }
 
 .note code {
   padding: 0 4px;
   border-radius: 4px;
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   font-size: 0.85em;
 }

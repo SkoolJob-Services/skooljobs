@@ -45,7 +45,9 @@ const TeacherJobCard = ({ job, appliedJobs, savedJobs, onApply, onSave }) => {
           variant="filled"
           onClick={() => onApply(job)}
           className={isApplied ? styles.applyButtonApplied : styles.applyButton}
-          startIcon="sendIcon"
+          startIcon={isApplied ? "checkCircleIcon" : "sendIcon"}
+          disabled={isApplied}
+          title={isApplied ? "You have already applied for this job" : undefined}
         >
           {isApplied ? "Applied" : "Apply"}
         </Button>

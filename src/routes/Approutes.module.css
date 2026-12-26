@@ -1,4 +1,4 @@
 .loading {
   padding: 2rem;
-  color: #64748b;
+  color: var(--color-muted);
 }

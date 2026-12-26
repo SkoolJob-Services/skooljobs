@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
 import { Button, Input, Select } from "@cloudstrytech/ui-components";
 
 import {
@@ -82,6 +83,11 @@ const SchoolInterviews = () => {
   // Interviews live on the application (application service): the teacher sees them on their
   // Interviews page.
   const { applicants, interviews, saveInterview, setInterviewStatus } = useOutletContext();
+  // Clicking a candidate opens the shared Candidate Profile panel on this page.
+  const [profileId, setProfileId] = useState(null);
+  const openCandidate = (id) => {
+    if (id !== undefined && id !== null) setProfileId(id);
+  };
   const [saving, setSaving] = useState(false);
 
   const shortlisted = applicants.filter((a) => a.status === "Shortlisted");
@@ -203,10 +209,15 @@ const SchoolInterviews = () => {
                   return (
                     <tr key={a.id} className={styles.tr}>
                       <td className={styles.td}>
-                        <div className={styles.candidateCell}>
+                        <button
+                          type="button"
+                          className={`${styles.candidateCell} ${styles.candidateLink}`}
+                          onClick={() => openCandidate(a.id)}
+                          title={`View ${a.name}'s profile`}
+                        >
                           <PersonAvatar src={a.avatar} name={a.name} className={styles.candidateAvatar} />
                           <span className={styles.candidateName}>{a.name}</span>
-                        </div>
+                        </button>
                       </td>
                       <td className={styles.tdMuted}>{a.jobTitle}</td>
                       <td className={styles.tdMuted}>{a.subject}</td>
@@ -256,7 +267,16 @@ const SchoolInterviews = () => {
               <tbody className={styles.tableBody}>
                 {interviews.map((iv) => (
                   <tr key={iv.id} className={styles.tr}>
-                    <td className={styles.tdBold}>{iv.candidateName}</td>
+                    <td className={styles.tdBold}>
+                      <button
+                        type="button"
+                        className={`${styles.candidateLink} ${styles.candidateLinkText}`}
+                        onClick={() => openCandidate(iv.candidateId)}
+                        title={`View ${iv.candidateName}'s profile`}
+                      >
+                        {iv.candidateName}
+                      </button>
+                    </td>
                     <td className={styles.tdMuted}>{iv.jobTitle}</td>
                     <td className={styles.td}>
                       <div className={styles.dateTimeCell}>
@@ -427,13 +447,15 @@ const SchoolInterviews = () => {
                     const { icon, color } = MODE_META[val] || {};
                     return (
                       <label key={val} className={`${styles.modeOption} ${form.mode === val ? styles.modeOptionActive : ""}`}>
-                        <Input
+                        <input
+                          className="choice-input"
                           type="radio"
                           name="mode"
                           value={val}
                           checked={form.mode === val}
                           onChange={() => set("mode", val)}
-                        />                      <span className={color}>{icon}</span>
+                        />
+                        <span className={`${styles.modeIcon} ${color || ""}`}>{icon}</span>
                         <span className={styles.modeLabel}>{val}</span>
                       </label>
                     );
@@ -533,11 +555,12 @@ const SchoolInterviews = () => {
                         { key: "remind1h", label: "1 Hour Reminder", sub: "Before interview" },
                       ].map(({ key, label, sub }) => (
                         <label key={key} className={styles.reminderOption}>
-                          <Input
+                          <input
+                            className="choice-input"
                             type="checkbox"
                             checked={remindersEnabled && form[key]}
                             disabled={!remindersEnabled}
-                            onChange={(checked) => set(key, checked)}
+                            onChange={(e) => set(key, e.target.checked)}
                           />
                           <div>
                             <p className={styles.reminderLabel}>{label}</p>
@@ -603,6 +626,13 @@ const SchoolInterviews = () => {
           </div>
         </div>
       )}
+      <CandidateProfileDrawer
+        applicantId={profileId}
+        onClose={() => setProfileId(null)}
+        onScheduleInterview={(applicant) => {
+          if (applicant?.status === "Shortlisted" && !scheduledIds.has(applicant.id)) openSchedule(applicant);
+        }}
+      />
     </div>
   );
 };

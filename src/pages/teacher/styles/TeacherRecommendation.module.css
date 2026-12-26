@@ -1,8 +1,8 @@
 .section {
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: var(--color-bg);
   padding: 1.25rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 @media (min-width: 640px) {
@@ -12,14 +12,14 @@
 }
 
 .heading {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--color-primary);
 }
 
 @media (min-width: 640px) {
   .heading {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
@@ -37,9 +37,9 @@
 }
 
 .emptyMessage {
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background-color: var(--color-light);
   padding: 1.25rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--text-base);
+  color: var(--color-muted);
 }

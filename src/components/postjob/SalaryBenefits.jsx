@@ -124,7 +124,8 @@ const ContractSalary = ({ form, setField }) => (
               key={type}
               className={styles.radioLabel}
             >
-              <Input
+              <input
+                className="choice-input"
                 type="radio"
                 name="contractPaymentType"
                 value={type}

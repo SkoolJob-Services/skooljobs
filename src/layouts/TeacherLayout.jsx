@@ -310,6 +310,53 @@ const TeacherLayout = () => {
       .filter(Boolean);
   }, [localSavedJobs, allJobs, teacherProfile]);
 
+  // Recent Activity: built from what the server knows (applications, their status
+  // changes, interviews the school scheduled, saved jobs), plus actions taken in
+  // this browser. Before, it showed only actions taken in this browser, so it was
+  // empty on a new device, after clearing the browser, or for school-side events.
+  const mergedActivities = useMemo(() => {
+    const byId = new Map([...allJobs, ...Object.values(extraJobs)].map((j) => [String(j.id), j]));
+    const jobName = (jobId) => {
+      const job = byId.get(String(jobId));
+      if (!job) return "a job";
+      return job.school ? `${job.role} at ${job.school}` : job.role || "a job";
+    };
+    const out = [];
+    const push = (message, date, type) => {
+      if (date) out.push({ message, date: String(date), type });
+    };
+    for (const a of applications) {
+      push(`Applied for ${jobName(a.job_id)}`, a.applied_date, "apply");
+      const changedAt = a.updated_at || a.reviewed_at;
+      if (a.status === "shortlisted") push(`Shortlisted for ${jobName(a.job_id)}`, changedAt, "shortlisted");
+      if (a.status === "rejected_by_school") push(`Not selected for ${jobName(a.job_id)}`, changedAt, "rejected");
+      if (a.status === "hired") push(`Hired for ${jobName(a.job_id)}`, changedAt, "hired");
+      if (a.status === "withdrawn") push(`Withdrew application for ${jobName(a.job_id)}`, changedAt, "withdraw");
+    }
+    for (const summary of myInterviews || []) {
+      const iv = summary.interview;
+      if (!iv) continue;
+      const when = [iv.scheduled_date, iv.scheduled_time].filter(Boolean).join(" at ");
+      push(
+        `Interview scheduled for ${jobName(summary.job_id)}${when ? ` on ${when}` : ""}`,
+        iv.created_at || iv.updated_at,
+        "interview",
+      );
+      if (iv.status === "Cancelled") push(`Interview cancelled for ${jobName(summary.job_id)}`, iv.updated_at, "interview");
+    }
+    for (const job of savedJobs) {
+      push(`Saved ${job.role}${job.school ? ` at ${job.school}` : ""}`, job.savedAt, "save");
+    }
+    // Local entries not already covered by the server ones (same message).
+    const seen = new Set(out.map((x) => x.message));
+    for (const local of activities) {
+      if (!seen.has(local.message)) out.push(local);
+    }
+    return out
+      .filter((x) => !Number.isNaN(new Date(x.date).getTime()))
+      .sort((x, y) => new Date(y.date) - new Date(x.date));
+  }, [applications, myInterviews, savedJobs, activities, allJobs, extraJobs]);
+
   useEffect(() => {
     localStorage.setItem("skooljobs_teacher_activities", JSON.stringify(activities));
   }, [activities]);
@@ -639,7 +686,7 @@ const TeacherLayout = () => {
     myInterviews,
     savedJobs,
     setSavedJobs,
-    activities,
+    activities: mergedActivities,
     setActivities,
     addActivity,
     resumes,
@@ -666,7 +713,6 @@ const TeacherLayout = () => {
     <div className={styles.page}>
       <div className={styles.shell}>
         <aside className={styles.sidebar}>
-          <BrandLogo onDark height={44} className={styles.brandLogo} />
           <div className={styles.profileCard}>
             <div className={styles.profileRow}>
               {avatarUrl ? (
@@ -684,22 +730,23 @@ const TeacherLayout = () => {
           </div>
 
           <div className={styles.scoreCard}>
+            {/* Same layout as the Profile Score card on the Teacher Profile page. */}
             <div className={styles.scoreHeader}>
               <span>Profile Score</span>
-              <div className={styles.scoreActions}>
-                <span>{completion}%</span>
-                <button
-                  type="button"
-                  onClick={() => navigate("/teacher/profile")}
-                  className={styles.completeButton}
-                >
-                  <UserRound size={11} /> Complete
-                </button>
-              </div>
+              <span>{completion}%</span>
             </div>
             <div className={styles.scoreTrack}>
               <div className={styles.scoreFill} style={{ width: `${completion}%` }} />
             </div>
+            {completion < 100 && (
+              <button
+                type="button"
+                onClick={() => navigate("/teacher/profile")}
+                className={styles.completeButton}
+              >
+                <UserRound size={12} /> Complete your profile
+              </button>
+            )}
           </div>
 
           <nav className={styles.nav}>

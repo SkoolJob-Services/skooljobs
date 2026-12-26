@@ -1,8 +1,8 @@
 .topbar {
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: var(--color-bg);
   padding: 1rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 @media (min-width: 640px) {
@@ -30,7 +30,7 @@
 }
 
 .welcomeText {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 2px;
@@ -39,21 +39,21 @@
 
 .title {
   margin-top: 0.25rem;
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--color-primary);
 }
 
 @media (min-width: 640px) {
   .title {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
 .subtitle {
   margin-top: 0.25rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--text-base);
+  color: var(--color-muted);
 }
 
 .actionsRow {
@@ -75,7 +75,7 @@
 
 .iconButton {
   position: relative;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   padding: 0.75rem;
   color: var(--color-primary);
@@ -94,9 +94,9 @@
   width: 1.25rem;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
-  background-color: #ef4444;
-  font-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-danger);
+  font-size: var(--text-xs);
   font-weight: 700;
   color: #fff;
 }
@@ -104,7 +104,7 @@
 .profilePhoto {
   height: 2.75rem;
   width: 2.75rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   object-fit: cover;
 }
 
@@ -116,7 +116,7 @@
 .avatarButton {
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   cursor: pointer;
 }
@@ -148,8 +148,8 @@
 
 .userMenuMeta {
   margin: 2px 8px 8px;
-  font-size: 0.8rem;
-  color: #64748b;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
   word-break: break-all;
 }
 
@@ -175,4 +175,107 @@
 
 .userMenuLogout {
   color: #b42318;
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-heading);
+}
+
+@media (min-width: 640px) {
+  .title {
+    font-size: var(--text-3xl);
+  }
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+
+/* ── Header icon buttons: same size, shape and colours on every page (index.css tokens) ── */
+.iconButton {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--header-button-size);
+  height: var(--header-button-size);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--header-button-radius);
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.iconButton:hover,
+.avatarButton:hover {
+  border-color: var(--color-secondary);
+  background-color: var(--color-light);
+}
+
+.iconButton:focus-visible,
+.avatarButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.iconButton svg {
+  width: var(--header-button-icon);
+  height: var(--header-button-icon);
+}
+
+.unreadBadge {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  display: flex;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.3rem;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-danger);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+}
+
+.profilePhoto {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--header-button-size);
+  height: var(--header-button-size);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--header-button-radius);
+  background-color: var(--color-light);
+  object-fit: cover;
+  color: var(--color-primary);
+}
+
+.avatarButton {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--header-button-radius);
+  background: none;
+}
+
+.actionsRow {
+  gap: 0.625rem;
 }

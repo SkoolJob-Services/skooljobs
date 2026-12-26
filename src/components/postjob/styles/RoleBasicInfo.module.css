@@ -31,31 +31,31 @@
 .label {
   display: block;
   margin-bottom: 0.375rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .labelMb2 {
   display: block;
   margin-bottom: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .required {
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .input {
   width: 100%;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  color: #1e293b;
+  font-size: var(--text-base);
+  color: var(--color-heading);
   outline: none;
   transition-property: all;
   transition-duration: 150ms;
@@ -82,12 +82,12 @@
 }
 
 .employmentTypeButton {
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   padding: 0.5rem 1.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
   background-color: transparent;
   transition-property: all;
   transition-duration: 150ms;
@@ -113,3 +113,12 @@
   position: relative;
 }
 
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}

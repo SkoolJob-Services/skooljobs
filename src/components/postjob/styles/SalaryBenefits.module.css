@@ -1,6 +1,6 @@
 .subLabel {
   margin-bottom: 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.025em;
@@ -24,8 +24,8 @@
   cursor: pointer;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #334155;
+  font-size: var(--text-base);
+  color: var(--color-body);
 }
 
 .checkbox {
@@ -47,7 +47,7 @@
 }
 
 .panelBox {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-light);
   padding: 1rem;
@@ -58,9 +58,9 @@
 
 .fieldLabel {
   margin-bottom: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .percentField {
@@ -68,7 +68,7 @@
   width: 100%;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   padding: 0.625rem 0.75rem;
 }
@@ -87,26 +87,26 @@
 .percentInput {
   width: 100%;
   background-color: transparent;
-  font-size: 0.875rem;
-  color: #1e293b;
+  font-size: var(--text-base);
+  color: var(--color-heading);
   outline: none;
   border: none;
 }
 
 .percentInput::placeholder {
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .percentSign {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .helperText {
   margin-top: 0.25rem;
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--text-xs);
+  color: var(--color-hint);
 }
 
 .radioRow {
@@ -127,8 +127,8 @@
   cursor: pointer;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #334155;
+  font-size: var(--text-base);
+  color: var(--color-body);
 }
 
 .radio {
@@ -139,7 +139,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   padding: 0.625rem 0.75rem;
 }
@@ -150,21 +150,21 @@
 }
 
 .amountPrefix {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .amountInput {
   width: 100%;
   background-color: transparent;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   outline: none;
   border: none;
 }
 
 .amountInput::placeholder {
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .twoColGrid {
@@ -190,12 +190,12 @@
 }
 
 .compButton {
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   padding: 0.375rem 1rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
   background-color: transparent;
   transition-property: all;
   transition-duration: 150ms;
@@ -210,6 +210,8 @@
 .compButtonActive {
   border-color: var(--color-primary);
   background-color: var(--color-primary);
+  /* White text on the dark selected background. */
+  color: #fff;
 }
 
 .compButtonActive:hover {
@@ -217,16 +219,16 @@
 }
 
 .emptyState {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-light);
   padding: 1.25rem 1rem;
   text-align: center;
-  font-size: 0.875rem;
-  color: #94a3b8;
+  font-size: var(--text-base);
+  color: var(--color-hint);
 }
 
 .panelOuter {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   padding: 1rem;
 }
@@ -248,7 +250,7 @@
 }
 
 .panelIcon {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 
 .panelHeaderText {
@@ -257,32 +259,32 @@
 
 .panelTitle {
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .panelSubtitle {
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--text-xs);
+  color: var(--color-hint);
 }
 
 .panelTypeBadge {
   margin-left: auto;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   padding: 0.25rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .selectFieldWrap {
   width: 100%;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  color: #1e293b;
+  font-size: var(--text-base);
+  color: var(--color-heading);
   outline: none;
   transition-property: all;
   transition-duration: 150ms;
@@ -292,4 +294,13 @@
 .selectFieldWrap:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 4px rgba(21, 41, 63, 0.1);
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.subLabel {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--color-primary);
 }

@@ -13,7 +13,7 @@ import {
   UserPlus,
   XCircle,
 } from "lucide-react";
-import ui from "./styles/AdminUi.module.css";
+import ui from "../../styles/common.module.css";
 import styles from "./styles/AdminDashboard.module.css";
 import { LIVE_STATUSES, PENDING, REJECTED } from "./jobStatus";
 

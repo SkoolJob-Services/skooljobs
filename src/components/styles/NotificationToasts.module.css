@@ -17,11 +17,11 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 0.875rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   border-left-width: 4px;
   background-color: #ffffff;
-  color: var(--color-primary-text, #15293f);
+  color: var(--color-primary-text, var(--color-heading));
   box-shadow: var(--shadow-soft, 0 18px 45px rgba(21, 41, 63, 0.12));
   font-family: var(--font-body);
   animation: toastIn 0.2s ease-out;
@@ -29,7 +29,7 @@
 
 .message {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 600;
   line-height: 1.4;
   word-break: break-word;
@@ -54,31 +54,31 @@
 }
 
 .success {
-  background-color: #f0fdf4;
-  border-color: #dcfce7;
-  border-left-color: #16a34a;
-  color: #166534;
+  background-color: var(--color-success-soft);
+  border-color: var(--color-success-soft);
+  border-left-color: var(--color-success);
+  color: var(--color-success);
 }
 
 .error {
-  background-color: #fef2f2;
-  border-color: #fee2e2;
-  border-left-color: #dc2626;
-  color: #991b1b;
+  background-color: var(--color-danger-soft);
+  border-color: var(--color-danger-soft);
+  border-left-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .warning {
-  background-color: #fffbeb;
-  border-color: #fef3c7;
-  border-left-color: #d97706;
-  color: #92400e;
+  background-color: var(--color-warning-soft);
+  border-color: var(--color-warning-soft);
+  border-left-color: var(--color-warning);
+  color: var(--color-warning);
 }
 
 .info {
   background-color: #ffffff;
   border-color: rgba(21, 41, 63, 0.12);
-  border-left-color: var(--color-primary, #15293f);
-  color: var(--color-primary-text, #15293f);
+  border-left-color: var(--color-primary, var(--color-heading));
+  color: var(--color-primary-text, var(--color-heading));
 }
 
 @keyframes toastIn {

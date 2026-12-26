@@ -5,23 +5,23 @@
 }
 
 .pageTitle {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 @media (min-width: 640px) {
   .pageTitle {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
 .card {
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 1.25rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 @media (min-width: 640px) {
@@ -40,16 +40,16 @@
 }
 
 .cardIcon {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: rgba(21, 41, 63, 0.1);
   padding: 0.5rem;
   color: var(--color-primary);
 }
 
 .cardTitle {
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .toggleRow {
@@ -74,13 +74,13 @@
 
 .toggleTitle {
   font-weight: 700;
-  color: #334155;
+  color: var(--color-body);
 }
 
 .toggleDescription {
   margin-top: 0.25rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--text-base);
+  color: var(--color-muted);
 }
 
 .notificationList {
@@ -112,8 +112,8 @@
 .switchTrack {
   height: 1.5rem;
   width: 2.75rem;
-  border-radius: 9999px;
-  background-color: #e2e8f0;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-border-soft);
   transition: background-color 0.2s ease-in-out;
   position: relative;
 }
@@ -125,7 +125,7 @@
   left: 2px;
   height: 1.25rem;
   width: 1.25rem;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   border: 1px solid #d1d5db;
   background-color: var(--color-bg);
   transition: all 0.2s ease-in-out;
@@ -166,10 +166,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-primary);
   padding: 0.75rem 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
 }
@@ -191,31 +191,31 @@
 }
 
 .faqCard {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-light);
   padding: 1rem;
 }
 
 .faqQuestion {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .faqAnswer {
   margin-top: 0.25rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.625;
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .helpBanner {
   margin-top: 1.25rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid rgba(21, 41, 63, 0.2);
   background-color: rgba(21, 41, 63, 0.05);
   padding: 1rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
 }
 
 .helpBannerTitle {
@@ -225,7 +225,7 @@
 
 .helpBannerText {
   margin-top: 0.25rem;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .helpBannerEmail {
@@ -234,11 +234,11 @@
 }
 
 .dangerCard {
-  border-radius: 1rem;
-  border: 1px solid #fecaca;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-danger-border);
   background-color: var(--color-bg);
   padding: 1.25rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 @media (min-width: 640px) {
@@ -252,52 +252,52 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  border-bottom: 1px solid #fee2e2;
+  border-bottom: 1px solid var(--color-danger-soft);
   padding-bottom: 1rem;
 }
 
 .dangerIcon {
-  border-radius: 0.75rem;
-  background-color: #fee2e2;
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger-soft);
   padding: 0.5rem;
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .dangerTitle {
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 700;
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 .dangerDescription {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   line-height: 1.625;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .requestDeleteButton {
   margin-top: 1.25rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid #fca5a5;
   font-weight: 700;
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .requestDeleteButton:hover {
-  background-color: #fef2f2;
+  background-color: var(--color-danger-soft);
 }
 
 .primaryDangerButton {
-  border-radius: 0.75rem;
-  background-color: #ef4444;
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger);
   padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
 }
 
 .primaryDangerButton:hover {
-  background-color: #dc2626;
+  background-color: var(--color-danger);
 }
 
 .primaryDangerButton:disabled {
@@ -306,10 +306,10 @@
 }
 
 .secondaryButton {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   font-weight: 700;
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .secondaryButton:hover {
@@ -321,16 +321,16 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid #fecaca;
-  background-color: #fef2f2;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-danger-border);
+  background-color: var(--color-danger-soft);
   padding: 1.25rem;
 }
 
 .dangerStepTitle {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
 .dangerCheckLabel {
@@ -344,12 +344,12 @@
   margin-top: 0.25rem;
   height: 1rem;
   width: 1rem;
-  accent-color: #ef4444;
+  accent-color: var(--color-danger);
 }
 
 .dangerCheckText {
-  font-size: 0.875rem;
-  color: #334155;
+  font-size: var(--text-base);
+  color: var(--color-body);
 }
 
 .dangerStepActions {
@@ -378,11 +378,26 @@
 }
 
 .otpHint {
-  font-size: 0.75rem;
-  color: #475569;
+  font-size: var(--text-xs);
+  color: var(--color-body);
 }
 
 .otpNote {
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--text-xs);
+  color: var(--color-hint);
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.cardTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }

@@ -92,7 +92,7 @@ const blankForm = {
 
 const SchoolPostJob = () => {
   const navigate = useNavigate();
-  const { setJobs } = useOutletContext();
+  const { refreshJobs } = useOutletContext();
 
   const storedUser = useMemo(() => {
     try {
@@ -150,49 +150,65 @@ const SchoolPostJob = () => {
     }, 1500);
   };
 
-  const buildJob = (status, requestedStatus) => ({
-    id: Date.now(),
-    title: form.jobTitle,
-    subject: form.subject || "",
-    roleType: form.roleCategory,
-    employmentType: form.employmentType,
-    location: form.location,
-    experience: form.experience,
-    shortDescription: form.shortDescription,
-    description: form.description,
-    jobImage: form.jobLogoImage || form.aiGeneratedImage || "",
-    status,
-    requestedStatus: requestedStatus || "",
-    schoolName: storedUser.companyName || storedUser.name || "School",
-    schoolEmail: storedUser.email || "",
-    rejectionReason: "",
-    applicants: 0,
-    vacancies: 1,
-    salaryRange: form.minAnnualCTC
-      ? `₹${form.minAnnualCTC} – ₹${form.maxAnnualCTC}`
-      : "",
-    date: new Date().toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }),
-    expiryDate: "",
-  });
+  // The caller's own school, from the server (never localStorage). A School Member has
+  // no /school-profiles/me (404): the job service then uses the school they belong to.
+  // Resolves to { ok, schoolProfileId }.
+  const loadOwnSchoolId = async () => {
+    try {
+      const { data } = await getMySchoolProfile();
+      return { ok: true, schoolProfileId: data?.schoolProfileId };
+    } catch (error) {
+      if (error?.response?.status === 404) return { ok: true, schoolProfileId: undefined };
+      console.error("Failed to load school profile:", error);
+      alert("Couldn't load your school. Please try again.");
+      return { ok: false };
+    }
+  };
 
-  const handleSaveDraft = () => {
+  // POST /jobs (CREATE). publishOption "DRAFT" stores a draft on the job service (status
+  // DRAFT, kept with the school); anything else goes to SkoolJobs for approval
+  // (PENDING_APPROVAL). Drafts used to be kept only in this browser with a made-up id, so
+  // "Send for approval" later failed with JOB_002 "Job … not found" and the draft never
+  // reached the dashboard.
+  const saveToJobService = async (publishOption) => {
+    const school = await loadOwnSchoolId();
+    if (!school.ok) return false;
+    const payload = buildJobApiPayload(
+      { ...form, ...(publishOption ? { publishOption } : {}) },
+      { schoolProfileId: school.schoolProfileId, postedByUserId: storedUser.id },
+    );
+    setIsPosting(true);
+    try {
+      await createJob(payload);
+      setForm(blankForm);
+      // The job is stored a moment after the 202; read the list again (twice, to be safe).
+      setTimeout(() => refreshJobs?.(), 1500);
+      setTimeout(() => refreshJobs?.(), 4000);
+      return true;
+    } catch (error) {
+      console.error("Job API error:", error);
+      // ErrorResponse { code, message } from the job service, when present.
+      const serverMessage = error?.response?.data?.message;
+      alert(serverMessage ? `Failed to save the job: ${serverMessage}` : "Failed to save the job to SkoolJobs. Please try again.");
+      return false;
+    } finally {
+      setIsPosting(false);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    if (isPosting) return;
     if (!form.jobTitle) {
       alert("Enter a Job Title before saving as draft.");
       return;
     }
     if (!checkContent()) return;
-    setJobs((p) => [buildJob("Draft"), ...p]);
-    setForm(blankForm);
-    alert("Job saved as draft!");
-    navigate("/school/manage-jobs");
+    if (await saveToJobService("DRAFT")) {
+      alert("Job saved as draft. Open it from Manage Jobs to send it for approval.");
+      navigate("/school/manage-jobs");
+    }
   };
 
-  // Existing per-employment-type salary fields (SalaryBenefits.jsx) flattened
-  // into the single free-text string the Job SDK's `compensation` field expects.
   const handlePublish = async () => {
     if (isPosting) return;
     if (!form.jobTitle || !form.location || !form.employmentType) {
@@ -205,41 +221,9 @@ const SchoolPostJob = () => {
       return;
     }
     if (!checkContent()) return;
-
-    // The caller's own school, from the server (never localStorage). A School Member has
-    // no /school-profiles/me (404): the job service then uses the school they belong to.
-    let schoolProfileId;
-    try {
-      ({ data: { schoolProfileId } } = await getMySchoolProfile());
-    } catch (error) {
-      if (error?.response?.status !== 404) {
-        console.error("Failed to load school profile:", error);
-        alert("Couldn't load your school. Please try again.");
-        return;
-      }
-    }
-
-    const payload = buildJobApiPayload(form, { schoolProfileId, postedByUserId: storedUser.id });
-
-    setIsPosting(true);
-    try {
-      await createJob(payload);
-      setJobs((p) => [
-        buildJob("Pending Approval", scheduled ? "Scheduled" : "Active"),
-        ...p,
-      ]);
-      setForm(blankForm);
-      alert(
-        "Job sent to SkoolJobs for approval. Once approved, you can publish it from Manage Jobs.",
-      );
+    if (await saveToJobService()) {
+      alert("Job sent to SkoolJobs for approval. Once approved, you can publish it from Manage Jobs.");
       navigate("/school/manage-jobs");
-    } catch (error) {
-      console.error("Job API error:", error);
-      // ErrorResponse { code, message } from the job service, when present.
-      const serverMessage = error?.response?.data?.message;
-      alert(serverMessage ? `Failed to submit the job: ${serverMessage}` : "Failed to submit job to SkoolJobs. Please try again.");
-    } finally {
-      setIsPosting(false);
     }
   };
 
@@ -290,6 +274,7 @@ const SchoolPostJob = () => {
             variant="outlined"
             type="button"
             onClick={handleSaveDraft}
+            disabled={isPosting}
           >
             <Save size={15} /> Save as Draft
           </Button>

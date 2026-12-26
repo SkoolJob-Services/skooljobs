@@ -443,7 +443,8 @@ const SchoolSettings = () => {
               </p>
               <div className={styles.otpDestGrid}>
                 <label className={styles.otpDestOption}>
-                  <Input
+                  <input
+                    className="choice-input"
                     type="radio"
                     name="otpDest"
                     checked={otpState.selectedPhone === (currentUser.phone || "9999999999")}
@@ -453,7 +454,8 @@ const SchoolSettings = () => {
                         selectedPhone: currentUser.phone || "9999999999",
                       }))
                     }
-                  /><div>
+                  />
+                  <div>
                     <p className={styles.otpDestLabel}>Admin's Number (You)</p>
                     <p className={styles.otpDestValue}>{currentUser.phone || "+91 99999 99999"}</p>
                   </div>
@@ -462,7 +464,8 @@ const SchoolSettings = () => {
                 {/* If adding/editing, show the member phone inputted */}
                 {otpState.formData?.phone && (
                   <label className={styles.otpDestOption}>
-                    <Input
+                    <input
+                      className="choice-input"
                       type="radio"
                       name="otpDest"
                       checked={otpState.selectedPhone === otpState.formData.phone}

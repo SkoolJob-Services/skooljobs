@@ -3,21 +3,22 @@
    below are only shorthands for the admin page modules; they don't change the
    global tokens. */
 .page {
+  /* Aliases of the shared design tokens (index.css), kept for the admin page modules. */
   --admin-primary: var(--color-primary);
   --admin-primary-hover: var(--color-primary-dark);
-  --admin-primary-soft: rgba(21, 41, 63, 0.08);
+  --admin-primary-soft: var(--color-primary-soft);
   --admin-bg: var(--color-light);
-  --admin-surface: var(--color-bg);
-  --admin-subtle: rgba(21, 41, 63, 0.05);
-  --admin-hover: rgba(21, 41, 63, 0.06);
+  --admin-surface: var(--color-surface);
+  --admin-subtle: var(--color-surface-muted);
+  --admin-hover: var(--color-hover);
   --admin-border: var(--color-border);
-  --admin-text: var(--color-primary-text);
-  --admin-text-soft: var(--color-text);
-  --admin-muted: #6b6b5f;
-  --admin-muted-soft: #8a8a78;
-  --admin-danger: #dc2626;
-  --admin-radius: 1rem;
-  --admin-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  --admin-text: var(--color-heading);
+  --admin-text-soft: var(--color-body);
+  --admin-muted: var(--color-muted);
+  --admin-muted-soft: var(--color-hint);
+  --admin-danger: var(--color-danger);
+  --admin-radius: var(--radius-md);
+  --admin-shadow: var(--shadow-sm);
 
   display: flex;
   min-height: 100vh;
@@ -31,7 +32,7 @@
   inset: 0 auto 0 0;
   z-index: 50;
   display: flex;
-  width: 16rem;
+  width: var(--sidebar-width);
   flex-direction: column;
   background-color: var(--color-primary);
   padding: 1.25rem;
@@ -42,7 +43,7 @@
 
 .sidebarOpen {
   transform: translateX(0);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 @media (min-width: 1024px) {
@@ -95,7 +96,7 @@
 
 .brandSub {
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: rgba(255, 255, 255, 0.6);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -103,7 +104,7 @@
 
 .sidebarClose {
   display: flex;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   padding: 0.375rem;
   color: rgba(255, 255, 255, 0.8);
 }
@@ -132,10 +133,10 @@
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   transition-property: all;
   transition-duration: 150ms;
@@ -175,11 +176,11 @@
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 1rem;
-  background-color: #ef4444;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-danger);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
   transition-property: all;
@@ -187,7 +188,7 @@
 }
 
 .logoutButton:hover {
-  background-color: #dc2626;
+  background-color: var(--color-danger);
 }
 
 /* ---------- Main ---------- */
@@ -229,7 +230,7 @@
 
 .menuToggle {
   display: flex;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   padding: 0.5rem;
   color: var(--color-primary);
 }
@@ -254,18 +255,18 @@
 }
 
 .headerContext {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #8a8a78;
+  color: var(--color-hint);
 }
 
 .headerTitle {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   color: var(--color-primary-text);
 }
@@ -293,7 +294,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: var(--color-primary-text);
 }
@@ -302,8 +303,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.75rem;
-  color: #6b6b5f;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
 
 .avatar {
@@ -313,24 +314,24 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   object-fit: cover;
   background-color: var(--color-primary);
   color: var(--color-bg);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
 .content {
   min-width: 0;
   flex: 1 1 0%;
-  padding: 1.25rem;
+  padding: var(--page-padding);
 }
 
 @media (min-width: 1024px) {
   .content {
-    padding: 2rem;
+    padding: var(--page-padding-lg);
   }
 }
 
@@ -370,5 +371,39 @@
 
   .logoutButton {
     padding: 0.5rem 1rem;
+  }
+}
+
+/* ── Header: same profile picture and icon-button look as the School / Teacher pages ── */
+.avatar {
+  width: var(--header-button-size);
+  height: var(--header-button-size);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--header-button-radius);
+  background-color: var(--color-light);
+  color: var(--color-primary);
+  object-fit: cover;
+}
+
+.menuToggle {
+  align-items: center;
+  justify-content: center;
+  width: var(--header-button-size);
+  height: var(--header-button-size);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--header-button-radius);
+  background-color: var(--color-surface);
+}
+
+.menuToggle:hover {
+  border-color: var(--color-secondary);
+  background-color: var(--color-light);
+}
+
+@media (min-width: 1024px) {
+  .menuToggle {
+    display: none;
   }
 }

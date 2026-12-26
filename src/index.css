@@ -10,6 +10,31 @@
   --cst-button-font-size: 0.8125rem;
   --cst-button-icon-size: 16px;
   --cst-button-gap: 4px;
+
+  /* Disabled buttons: a faded version of the enabled one with readable text
+     (Material's default is grey text on a grey/blue tint, hard to read). */
+  --md-filled-button-disabled-container-color: var(--color-primary);
+  --md-filled-button-disabled-container-opacity: 0.45;
+  --md-filled-button-disabled-label-text-color: #ffffff;
+  --md-filled-button-disabled-label-text-opacity: 1;
+  --md-filled-button-disabled-icon-color: #ffffff;
+  --md-filled-button-disabled-icon-opacity: 1;
+  --md-filled-tonal-button-disabled-container-color: var(--color-primary);
+  --md-filled-tonal-button-disabled-container-opacity: 0.12;
+  --md-filled-tonal-button-disabled-label-text-color: var(--color-primary);
+  --md-filled-tonal-button-disabled-label-text-opacity: 0.6;
+  --md-filled-tonal-button-disabled-icon-color: var(--color-primary);
+  --md-filled-tonal-button-disabled-icon-opacity: 0.6;
+  --md-outlined-button-disabled-label-text-color: var(--color-primary);
+  --md-outlined-button-disabled-label-text-opacity: 0.5;
+  --md-outlined-button-disabled-icon-color: var(--color-primary);
+  --md-outlined-button-disabled-icon-opacity: 0.5;
+  --md-outlined-button-disabled-outline-color: var(--color-primary);
+  --md-outlined-button-disabled-outline-opacity: 0.3;
+  --md-text-button-disabled-label-text-color: var(--color-primary);
+  --md-text-button-disabled-label-text-opacity: 0.5;
+  --md-text-button-disabled-icon-color: var(--color-primary);
+  --md-text-button-disabled-icon-opacity: 0.5;
 }
 
 /* Tailwind CSS Preflight (Essential Resets) */
@@ -124,6 +149,92 @@ ul, ol {
   --cst-menu-bg: #ffffff;
 }
 
+/* ==========================================================================
+   Design tokens — one set of values for every page (Teacher, School, Admin,
+   Post a Job, shared components). Use these instead of fixed values; the
+   shared building blocks are in src/styles/common.module.css.
+   ========================================================================== */
+:root {
+  /* Text */
+  --color-heading: var(--color-primary-text); /* titles, strong labels */
+  --color-body: var(--color-text);            /* paragraphs, table cells */
+  --color-hint: #94a3b8;                      /* placeholders, small hints */
+  /* (--color-muted: secondary text, defined above) */
+
+  /* Surfaces & borders */
+  --color-surface: var(--color-bg);           /* cards */
+  --color-surface-muted: #f5f8fc;             /* table heads, subtle panels */
+  --color-border-soft: #e2e8f0;               /* dividers inside cards */
+  --color-hover: rgba(4, 72, 144, 0.06);      /* row / item hover */
+  --color-primary-soft: rgba(4, 72, 144, 0.08);
+
+  /* Status (text / soft background / border) */
+  --color-success: #15803d;
+  --color-success-soft: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-info: var(--color-primary);
+  --color-info-soft: #eff6ff;
+  --color-info-border: #bfdbfe;
+
+  /* Corners */
+  --radius-sm: 0.5rem;   /*  8px: inputs, small buttons */
+  --radius-md: 0.75rem;  /* 12px: boxes inside a card, tables, icon boxes */
+  --radius-lg: 1rem;     /* 16px: cards, side-menu items */
+  --radius-xl: 1.5rem;   /* 24px: page panels, dialogs */
+  --radius-pill: 9999px; /* pills, badges, round buttons */
+
+  /* Type scale */
+  --text-xs: 0.75rem;    /* 12px: badges, table heads, hints */
+  --text-sm: 0.8125rem;  /* 13px: secondary text */
+  --text-base: 0.875rem; /* 14px: body text in the dashboards */
+  --text-md: 1rem;       /* 16px: card titles */
+  --text-lg: 1.125rem;   /* 18px: section titles */
+  --text-xl: 1.25rem;    /* 20px */
+  --text-2xl: 1.5rem;    /* 24px: page titles (mobile), big numbers */
+  --text-3xl: 1.875rem;  /* 30px: page titles (desktop) */
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(21, 41, 63, 0.06), 0 1px 3px rgba(21, 41, 63, 0.04);
+  --shadow-md: 0 4px 12px rgba(21, 41, 63, 0.08);
+  --shadow-lg: 0 18px 40px rgba(21, 41, 63, 0.16);
+
+  /* Spacing (4px scale) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Search / filter bars (All Applicants, Manage Jobs …): same height and outline as the
+     library's Select, so a search box and its filters line up. */
+  --filter-height: 2.75rem;
+  --filter-select-width: 12rem;
+  --color-input-border: #79747e;          /* the library's input outline colour */
+
+  /* The library's inputs / selects are Material web components: give them the app's
+     font (they otherwise fall back to the browser's default serif in some fields). */
+  --md-ref-typeface-plain: var(--font-body);
+  --md-ref-typeface-brand: var(--font-body);
+
+  /* Header icon buttons (notifications, settings, profile) on every page */
+  --header-button-size: 2.75rem;          /* 44px square, also the profile picture */
+  --header-button-radius: var(--radius-md);
+  --header-button-icon: 1.125rem;
+
+  /* Dashboard frame (Teacher, School, Admin) */
+  --sidebar-width: 16rem;
+  --page-padding: 1.25rem;
+  --page-padding-lg: 2rem;
+}
+
 html, body {
   font-family: var(--font-body);
   color: var(--color-text);
@@ -141,3 +252,27 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   color: var(--color-primary-text);
 }
+
+/* Disabled library buttons (every page): a page's own background / opacity for a button
+   must not paint over Material's disabled look, which the tokens above set to a faded
+   version of the button with readable text. */
+.cst-btn.cst-btn[disabled] {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* Native radio buttons and checkboxes (the UI library's Input renders a
+   text field, so choices use the native control in the brand colour). */
+.choice-input {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.choice-input:disabled { cursor: not-allowed; }
+.choice-input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }

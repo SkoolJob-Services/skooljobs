@@ -10,7 +10,7 @@
 
 .sidebar {
   display: none;
-  width: 18rem;
+  width: var(--sidebar-width);
   background-color: var(--color-primary);
   padding: 1.25rem;
   color: #fff;
@@ -23,7 +23,7 @@
 }
 
 .profileCard {
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: rgba(255, 255, 255, 0.1);
   padding: 1.25rem;
 }
@@ -37,7 +37,7 @@
 .profileAvatar {
   height: 3.5rem;
   width: 3.5rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 2px solid rgba(255, 255, 255, 0.4);
   object-fit: cover;
 }
@@ -47,13 +47,13 @@
 }
 
 .profileSubtitle {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: rgba(255, 255, 255, 0.7);
 }
 
 .scoreCard {
   margin-top: 1.5rem;
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   padding: 1.25rem;
 }
 
@@ -62,7 +62,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
 }
@@ -77,10 +77,10 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   background-color: rgba(255, 255, 255, 0.2);
   padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: #fff;
   transition-property: all;
@@ -94,13 +94,13 @@
 .scoreTrack {
   height: 0.5rem;
   overflow: hidden;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   background-color: rgba(255, 255, 255, 0.2);
 }
 
 .scoreFill {
   height: 100%;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   background-color: #fff;
 }
 
@@ -116,10 +116,10 @@
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   transition-property: all;
   transition-duration: 150ms;
@@ -168,10 +168,10 @@
 }
 
 .subNavButton {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   padding: 0.5rem 0.75rem;
   text-align: left;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: rgba(255, 255, 255, 0.65);
   transition-property: all;
@@ -202,10 +202,10 @@
 }
 
 .mobileSubNavButton {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   padding: 0.5rem 0.75rem;
   text-align: left;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-primary);
   opacity: 0.7;
@@ -233,11 +233,11 @@
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 1rem;
-  background-color: #ef4444;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-danger);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
   transition-property: all;
@@ -245,19 +245,19 @@
 }
 
 .logoutButton:hover {
-  background-color: #dc2626;
+  background-color: var(--color-danger);
 }
 
 .main {
   min-width: 0;
   flex: 1 1 0%;
   overflow-x: hidden;
-  padding: 1rem;
+  padding: var(--page-padding);
 }
 
 @media (min-width: 1024px) {
   .main {
-    padding: 2rem;
+    padding: var(--page-padding-lg);
   }
 }
 
@@ -275,21 +275,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: var(--color-bg);
   padding: 0.75rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .mobileNavTitle {
   padding: 0 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: var(--color-primary);
 }
 
 .mobileNavToggle {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   padding: 0.5rem;
   color: var(--color-primary);
 }
@@ -308,10 +308,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: var(--color-bg);
   padding: 0.75rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .mobileNavButton {
@@ -319,10 +319,10 @@
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   padding: 0.75rem 1rem;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   transition-property: all;
   transition-duration: 150ms;
@@ -355,7 +355,7 @@
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
   font-weight: 800;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 
 /* SkoolJobs logo at the top of the sidebar (BrandLogo onDark). */
@@ -370,4 +370,98 @@
 }
 .mobileNavBar .mobileNavTitle {
   flex: 1;
+}
+
+/* Same side-menu spacing as the School and Admin menus. */
+.nav {
+  gap: 0.125rem;
+}
+
+.navButton {
+  padding: 0.55rem 1rem;
+}
+
+.logoutButton {
+  padding: 0.6rem 1rem;
+}
+
+@media (max-height: 760px) {
+  .navButton {
+    padding: 0.4rem 1rem;
+  }
+}
+
+/* ── Fixed side menu (desktop) ─────────────────────────────────────────────
+   The menu stays in place at screen height and only the page content on the
+   right scrolls. The menu is compacted so every item and Logout fit on one
+   screen; if a sub-menu is opened on a short screen, the item list scrolls
+   inside the menu (scrollbar hidden) while Logout stays at the bottom. */
+@media (min-width: 1024px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    align-self: flex-start;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 1rem 1.25rem;
+  }
+}
+
+.brandLogo { margin-bottom: 0.75rem; flex-shrink: 0; }
+
+.profileCard { padding: 0.75rem 1rem; flex-shrink: 0; }
+.profileRow { gap: 0.75rem; }
+.profileAvatar { height: 2.75rem; width: 2.75rem; flex-shrink: 0; }
+.profileRow > div { min-width: 0; }
+.profileName {
+  margin: 0;
+  color: #fff;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profileSubtitle { margin: 0; }
+
+.scoreCard { margin-top: 0.75rem; padding: 0.5rem 1rem; flex-shrink: 0; }
+.scoreHeader { margin-bottom: 0.5rem; font-size: var(--text-sm); white-space: nowrap; gap: 0.5rem; }
+
+.nav {
+  margin-top: 1rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.nav::-webkit-scrollbar { display: none; }
+
+.bottomNav { margin-top: 0.75rem; flex-shrink: 0; }
+
+@media (max-height: 760px) {
+  .brandLogo { margin-bottom: 0.5rem; }
+  .scoreCard { margin-top: 0.5rem; }
+  .nav { margin-top: 0.5rem; }
+}
+
+/* Same look as the side menu of the Teacher Profile page: no logo at the top,
+   profile card first, then a Profile Score card on the same translucent panel. */
+.sidebar > .profileCard:first-child { margin-top: 0; }
+.scoreCard {
+  border-radius: var(--radius-xl);
+  background-color: rgba(255, 255, 255, 0.1);
+  padding: 0.75rem 1rem;
+}
+.scoreHeader { justify-content: space-between; margin-bottom: 0.5rem; }
+.completeButton {
+  margin-top: 0.625rem;
+  width: 100%;
+  justify-content: center;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
 }

@@ -1,11 +1,11 @@
 .input {
   width: 100%;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  color: #1e293b;
+  font-size: var(--text-base);
+  color: var(--color-heading);
   outline: none;
   transition-property: all;
   transition-duration: 150ms;
@@ -19,9 +19,9 @@
 
 .pillGroupLabel {
   margin-bottom: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .pillRow {
@@ -31,12 +31,12 @@
 }
 
 .pill {
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   padding: 0.5rem 1rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
   transition-property: all;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -79,13 +79,13 @@
 
 .publishLabel {
   margin-bottom: 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .requiredMark {
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .publishOptionsGrid {
@@ -104,7 +104,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   padding: 1rem;
   text-align: left;
@@ -150,9 +150,9 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   background-color: var(--color-light);
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .publishIconActive {
@@ -162,15 +162,15 @@
 
 .publishOptionTitle {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .publishOptionSub {
   display: block;
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--text-xs);
+  color: var(--color-hint);
 }
 
 .scheduleGrid {
@@ -178,7 +178,7 @@
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
   gap: 1rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid rgba(21, 41, 63, 0.2);
   background-color: rgba(21, 41, 63, 0.05);
   padding: 1rem;
@@ -192,9 +192,9 @@
 
 .scheduleLabel {
   margin-bottom: 0.375rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #475569;
+  color: var(--color-body);
 }
 
 /* Publish option cards: same size, theme colours. */
@@ -206,9 +206,9 @@
   min-height: 72px;
   padding: 0.875rem 1rem;
   border: 1.5px solid var(--color-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background: #fff;
-  color: var(--color-primary-text, #15293f);
+  color: var(--color-primary-text, var(--color-heading));
   text-align: left;
   font: inherit;
   cursor: pointer;
@@ -219,19 +219,19 @@
 }
 
 .publishCard:hover {
-  border-color: var(--color-secondary, #669aca);
+  border-color: var(--color-secondary);
 }
 
 .publishCard:focus-visible {
-  outline: 3px solid var(--color-secondary, #669aca);
+  outline: 3px solid var(--color-secondary);
   outline-offset: 2px;
 }
 
 .publishCardActive,
 .publishCardActive:hover {
-  border-color: var(--color-primary, #044890);
+  border-color: var(--color-primary);
   background: rgba(4, 72, 144, 0.06);
-  box-shadow: 0 0 0 1px var(--color-primary, #044890);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 .publishText {
@@ -242,16 +242,27 @@
 }
 
 .publishCard .publishOptionTitle {
-  color: var(--color-primary-text, #15293f);
+  color: var(--color-primary-text, var(--color-heading));
   font-size: 0.9375rem;
   font-weight: 700;
 }
 
 .publishCardActive .publishOptionTitle {
-  color: var(--color-primary, #044890);
+  color: var(--color-primary);
 }
 
 .publishCard .publishOptionSub {
-  color: #64748b;
-  font-size: 0.8125rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.pillGroupLabel,
+.scheduleLabel,
+.publishLabel {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--color-primary);
 }

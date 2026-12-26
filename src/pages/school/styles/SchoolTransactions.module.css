@@ -1,9 +1,9 @@
 .wrap {
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background-color: var(--color-bg);
   padding: 1.25rem;
   text-align: center;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 @media (min-width: 640px) {
@@ -20,19 +20,40 @@
 }
 
 .title {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--color-primary);
 }
 
 @media (min-width: 640px) {
   .title {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
 .text {
   margin-top: 0.5rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--text-base);
+  color: var(--color-muted);
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-heading);
+}
+
+@media (min-width: 640px) {
+  .title {
+    font-size: var(--text-3xl);
+  }
+}
+
+.text {
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--color-muted);
 }

@@ -14,7 +14,7 @@ import { refreshUntil } from "../../lib/profileRefresh";
 import { PersonAvatar } from "../../components/PersonAvatar";
 import { isTenDigitNumber } from "../../lib/contact";
 import { PhoneNumberInput } from "../../components/PhoneNumberInput";
-import ui from "./styles/AdminUi.module.css";
+import ui from "../../styles/common.module.css";
 import styles from "./styles/AdminTeachers.module.css";
 
 /*

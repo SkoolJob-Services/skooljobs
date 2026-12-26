@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 0.6rem 0.9rem;
@@ -40,7 +40,7 @@
 }
 
 .templateName {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--color-text);
 }
@@ -50,12 +50,12 @@
   align-items: center;
   justify-content: center;
   margin-left: 0.25rem;
-  color: #94a3b8;
+  color: var(--color-hint);
   cursor: pointer;
 }
 
 .templateDelete:hover {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 .customizeToggle {
@@ -63,7 +63,7 @@
   border: none;
   background: none;
   padding: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-primary);
   cursor: pointer;
@@ -73,7 +73,7 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.25rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 1rem;
@@ -105,18 +105,18 @@
 
 .fieldVisibilityGroupTitle {
   margin: 0;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .colLabel {
   margin-bottom: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .sectionList {
@@ -133,7 +133,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   padding: 0.4rem 0.6rem;
 }
@@ -142,7 +142,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--color-text);
 }
 
@@ -180,16 +180,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--color-text);
 }
 
 .controlRow select {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 0.35rem 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .controlRow input[type="color"] {
@@ -204,12 +204,12 @@
 .saveTemplateBtn {
   align-self: flex-start;
   margin-top: 0.25rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--color-primary);
   background-color: var(--color-bg);
   color: var(--color-primary);
   padding: 0.4rem 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -226,7 +226,7 @@
 .previewFrame {
   width: 100%;
   min-height: 420px;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: #fff;
 }

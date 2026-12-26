@@ -20,8 +20,8 @@
 }
 
 .box:focus-within {
-  border-color: var(--cst-input-focus, var(--color-primary, #044890));
-  box-shadow: inset 0 0 0 1px var(--cst-input-focus, var(--color-primary, #044890));
+  border-color: var(--cst-input-focus, var(--color-primary));
+  box-shadow: inset 0 0 0 1px var(--cst-input-focus, var(--color-primary));
 }
 
 .boxError,
@@ -74,7 +74,7 @@
   outline: none;
   background: transparent;
   color: #1d1b20;
-  caret-color: var(--cst-input-focus, var(--color-primary, #044890));
+  caret-color: var(--cst-input-focus, var(--color-primary));
 }
 
 .input:disabled {
@@ -84,11 +84,11 @@
 .hint,
 .error {
   margin: 4px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .hint {
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .error {

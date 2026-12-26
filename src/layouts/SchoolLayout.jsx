@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
 import {
@@ -110,6 +110,9 @@ const SchoolLayout = () => {
   });
   const [jobsLoading, setJobsLoading] = useState(true);
   const [jobsError, setJobsError] = useState(null);
+  // Bumped to read the jobs again from the job service (after posting / saving a draft).
+  const [jobsReloadKey, setJobsReloadKey] = useState(0);
+  const refreshJobs = useCallback(() => setJobsReloadKey((key) => key + 1), []);
 
 
   useEffect(() => {
@@ -161,7 +164,7 @@ const SchoolLayout = () => {
     return () => {
       cancelled = true;
     };
-  }, [ownSchoolId, currentUser.id]);
+  }, [ownSchoolId, currentUser.id, jobsReloadKey]);
 
   // Applicants and interviews of the school's jobs (application service). A School Member has no
   // own school profile: their jobs say which school they post for.
@@ -289,6 +292,7 @@ const SchoolLayout = () => {
   const outletCtx = {
     jobs,
     setJobs,
+    refreshJobs,
     jobsLoading,
     jobsError,
     applicants,

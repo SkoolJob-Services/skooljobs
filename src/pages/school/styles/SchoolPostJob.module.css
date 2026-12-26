@@ -5,11 +5,11 @@
 }
 
 .headerCard {
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 1.25rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 @media (min-width: 640px) {
@@ -19,32 +19,32 @@
 }
 
 .headerTitle {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 @media (min-width: 640px) {
   .headerTitle {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
 .headerSubtitle {
   margin-top: 0.25rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--text-base);
+  color: var(--color-muted);
 }
 
 .footer {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   padding: 1rem 1.25rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 @media (min-width: 640px) {
@@ -66,4 +66,25 @@
   .footerActions {
     flex-direction: row;
   }
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.headerTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-heading);
+}
+
+@media (min-width: 640px) {
+  .headerTitle {
+    font-size: var(--text-3xl);
+  }
+}
+
+.headerSubtitle {
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--color-muted);
 }

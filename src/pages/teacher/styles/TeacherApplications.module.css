@@ -1,8 +1,8 @@
 .section {
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   background-color: var(--color-bg);
   padding: 1.25rem;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -20,29 +20,29 @@
 }
 
 .heading {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--color-primary);
 }
 
 @media (min-width: 640px) {
   .heading {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
 .subtext {
   margin-top: 0.25rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--text-base);
+  color: var(--color-muted);
 }
 
 .emptyState {
   padding-top: 3rem;
   padding-bottom: 3rem;
   text-align: center;
-  font-size: 0.875rem;
-  color: #94a3b8;
+  font-size: var(--text-base);
+  color: var(--color-hint);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -52,7 +52,7 @@
   margin-left: auto;
   margin-right: auto;
   display: block;
-  color: #cbd5e1;
+  color: var(--color-border);
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
@@ -66,13 +66,13 @@
 }
 
 .findJobsButton {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-primary);
   padding: 0.5rem 1rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: #fff;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
   transition-property: all;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -103,16 +103,16 @@
   min-width: 760px;
   width: 100%;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   border-collapse: collapse;
 }
 
 .tableHeadRow {
   border-bottom: 1px solid var(--color-border);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--color-hint);
   background-color: rgba(248, 250, 252, 0.5);
 }
 
@@ -143,28 +143,28 @@
 .tdRole {
   padding: 1rem 1.25rem;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .typeTag {
   margin-left: 0.5rem;
   display: inline-flex;
   border-radius: 0.375rem;
-  background-color: #f1f5f9;
+  background-color: var(--color-surface-muted);
   padding: 0.125rem 0.5rem;
-  font-size: 0.625rem;
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .tdSchool {
   padding: 1rem 1.25rem;
-  color: #475569;
+  color: var(--color-body);
 }
 
 .tdDate {
   padding: 1rem 1.25rem;
-  color: #64748b;
+  color: var(--color-muted);
   display: flex;
   align-items: center;
   gap: 0.375rem;
@@ -172,7 +172,7 @@
 }
 
 .dateIcon {
-  color: #94a3b8;
+  color: var(--color-hint);
 }
 
 .tdStatus {
@@ -183,25 +183,25 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   padding: 0.25rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
 .statusShortlisted {
-  background-color: #f0fdf4;
-  color: #16a34a;
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .statusRejected {
-  background-color: #fef2f2;
-  color: #ef4444;
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .statusDefault {
-  background-color: #eff6ff;
-  color: #2563eb;
+  background-color: var(--color-info-soft);
+  color: var(--color-primary);
 }
 
 .statusIcon {
@@ -225,32 +225,44 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   padding: 0.375rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: #475569;
+  color: var(--color-body);
   transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .viewJobButton:hover {
-  background-color: #f8fafc;
+  background-color: var(--color-surface-muted);
 }
 
 .withdrawButton {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  border-radius: 0.5rem;
-  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-danger-border);
   padding: 0.375rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: #ef4444;
+  color: var(--color-danger);
   transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .withdrawButton:hover {
-  background-color: #fef2f2;
+  background-color: var(--color-danger-soft);
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.th {
+  background-color: var(--color-surface-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-primary);
+  padding: var(--space-3) var(--space-4);
 }

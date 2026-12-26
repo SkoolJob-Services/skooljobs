@@ -11,19 +11,19 @@
 }
 
 .pageTitle {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--color-primary-text);
 }
 
 .pageSubtitle {
-  font-size: 0.875rem;
-  color: #6b6b5f;
+  font-size: var(--text-base);
+  color: var(--color-muted);
 }
 
 @media (min-width: 640px) {
   .pageTitle {
-    font-size: 1.875rem;
+    font-size: var(--text-3xl);
   }
 }
 
@@ -32,12 +32,12 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 1rem 1.25rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   /* Dark on the left, where the text is, fading to the light blue on the right. */
-  background: linear-gradient(90deg, var(--color-primary, #044890) 0%, var(--color-secondary, #669aca) 100%);
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-secondary) 100%);
   color: white;
-  font-size: 0.875rem;
-  box-shadow: var(--shadow-soft);
+  font-size: var(--text-base);
+  box-shadow: var(--shadow-md);
 }
 
 .alertIcon {
@@ -73,8 +73,8 @@
   padding: 1.25rem;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   transition: all 0.2s ease;
 }
 
@@ -102,15 +102,15 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
 }
 
 .statLabel {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #8a8a78;
+  color: var(--color-hint);
 }
 
 .statValue {
@@ -122,7 +122,7 @@
 
 .statSub {
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: #9a9a89;
 }
 
@@ -141,8 +141,8 @@
   padding: 1.5rem;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .chart {
@@ -165,9 +165,9 @@
 }
 
 .chartValue {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #8a8a78;
+  color: var(--color-hint);
 }
 
 .chartBar {
@@ -178,7 +178,7 @@
 
 .chartLabel {
   text-align: center;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.2;
   color: #9a9a89;
   word-break: break-word;
@@ -187,7 +187,7 @@
 .chartSummary {
   margin-top: 0.75rem;
   text-align: center;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: #9a9a89;
 }
 
@@ -208,7 +208,7 @@
 }
 
 .emptyText {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   color: #9a9a89;
 }
 
@@ -222,25 +222,25 @@
   padding: 0.75rem;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
 }
 
 .candidateName {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #26261f;
 }
 
 .interviewInfo {
-  font-size: 0.75rem;
-  color: #6b6b5f;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
 
 .interviewMeta {
   display: flex;
   gap: 0.75rem;
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: #9a9a89;
 }
 
@@ -254,26 +254,26 @@
   display: inline-block;
   margin-top: 0.5rem;
   padding: 0.125rem 0.625rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
 .statusConfirmed {
-  background: #dcfce7;
-  color: #16a34a;
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .statusPending {
-  background: #fef3c7;
-  color: #d97706;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
 }
 
 .scheduleButton {
   width: 100%;
   margin-top: 1rem;
   padding: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -284,7 +284,7 @@
 }
 
 .colorGreen {
-  color: #16a34a;
+  color: var(--color-success);
 }
 
 .colorOrange {
@@ -332,7 +332,7 @@
 }
 
 .barBgGreen {
-  background: #16a34a;
+  background: var(--color-success);
 }
 
 .barBgOrange {
@@ -349,4 +349,33 @@
 
 .barBgTeal {
   background: #0f766e;
+}
+
+/* ── Shared look (design tokens in index.css; same as every other page) ── */
+.pageTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-heading);
+}
+
+@media (min-width: 640px) {
+  .pageTitle {
+    font-size: var(--text-3xl);
+  }
+}
+
+.pageSubtitle {
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+
+.statCard,
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }

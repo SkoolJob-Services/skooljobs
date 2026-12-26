@@ -5272,10 +5272,18 @@ const TeacherProfile = () => {
                 className={styles.viewProfileAvatar}
               />
               <div className={styles.viewProfileNameBlock}>
-                <h2 className={styles.viewProfileName}>
-                  {teacherData.title} {teacherData.firstName?.charAt(0)}.{" "}
-                  {teacherData.lastName?.charAt(0)}.
-                </h2>
+                {(() => {
+                  // Full name: title, first, middle and last name.
+                  const fullName = [teacherData.title, teacherData.firstName, teacherData.middleName, teacherData.lastName]
+                    .map((part) => (part || "").trim())
+                    .filter(Boolean)
+                    .join(" ");
+                  return (
+                    <h2 className={styles.viewProfileName} title={fullName}>
+                      {fullName}
+                    </h2>
+                  );
+                })()}
                 <p className={styles.viewProfileJobTitle}>
                   {subjectTeacherLabel}
                 </p>

@@ -18,22 +18,22 @@
 }
 
 .notFoundIcon {
-  color: #cbd5e1;
+  color: var(--color-border);
   margin-bottom: 1rem;
 }
 
 .notFoundTitle {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-heading);
 }
 
 .backButton {
   margin-top: 1rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-primary);
   padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: #fff;
 }

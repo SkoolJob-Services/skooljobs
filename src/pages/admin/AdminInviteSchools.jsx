@@ -9,7 +9,7 @@ import { DEFAULT_COUNTRY_CODE, isEmail, isValidLocalNumber } from "../../lib/con
 import { createSchoolProfile, getSchoolProfile, linkSchoolAdminInvite } from "../../services/schoolProfileService";
 import { errorMessage, serviceErrorMessage } from "../../lib/errorMessages";
 import { STEP, checkInvitationStatus, normalizeEmail, runInvitationSteps } from "./inviteSchoolWorkflow";
-import ui from "./styles/AdminUi.module.css";
+import ui from "../../styles/common.module.css";
 import styles from "./styles/AdminInviteSchools.module.css";
 
 // The calls each workflow step makes (see inviteSchoolWorkflow.js).
