@@ -960,3 +960,6 @@
 @media (max-height: 760px) {
   .navItem, .footerNavItem { padding: 0.4rem 1rem; }
 }
+
+/* Selected menu item keeps its white background on hover (light tint only). */
+.navItem.navItemActive:hover { background-color: var(--color-light); color: var(--color-primary); }

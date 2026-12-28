@@ -348,3 +348,51 @@ export function validateAddress(value) {
   if (!/\d/.test(text)) return "Include your house / flat number in the address.";
   return "";
 }
+
+/**
+ * What a percentage field accepts while typing: digits and one decimal point, at most
+ * two decimals, no leading zeros ("007" → "7"), and never above 100.
+ * Returns null when the keystroke must be rejected.
+ */
+export function sanitizePercentageInput(raw) {
+  let text = String(raw ?? "").replace(/[^0-9.]/g, "");
+  const dot = text.indexOf(".");
+  if (dot !== -1) text = text.slice(0, dot + 1) + text.slice(dot + 1).replace(/\./g, "");
+  let [whole, fraction] = text.split(".");
+  whole = whole.replace(/^0+(?=\d)/, "");
+  if (fraction !== undefined) {
+    if (whole === "") whole = "0";
+    fraction = fraction.slice(0, 2);
+  }
+  const result = fraction === undefined ? whole : `${whole}.${fraction}`;
+  if (result !== "" && Number(result) > PERCENTAGE_MAX) return null;
+  return result;
+}
+
+/** A stored percentage shown consistently: "000001" → "1", "76.50" → "76.5", "76." → "76". */
+export function formatPercentage(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  const n = Number(text);
+  if (!Number.isFinite(n)) return text;
+  return String(Math.round(n * 100) / 100);
+}
+
+/**
+ * Year of an award or course (optional): when given, 4 digits from MIN_PASSING_YEAR to
+ * this year, and not before the year of birth.
+ */
+export function validateAchievementYear(value, { birthYear, today = new Date(), label = "Year" } = {}) {
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  if (!/^\d{4}$/.test(text)) return `${label}: enter a 4-digit year, e.g. 2019.`;
+  const year = Number(text);
+  const currentYear = today.getFullYear();
+  if (year < MIN_PASSING_YEAR || year > currentYear) {
+    return `${label} must be between ${MIN_PASSING_YEAR} and ${currentYear}.`;
+  }
+  if (/^\d{4}$/.test(String(birthYear || "")) && year < Number(birthYear)) {
+    return `${label} can't be before your year of birth.`;
+  }
+  return "";
+}

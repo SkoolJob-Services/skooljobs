@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronUp, Eye, Trash2, X } from "lucide-react";
 import {
   FIELD_TOGGLES,
   FONT_OPTIONS,
@@ -26,6 +26,28 @@ const FIELD_TOGGLE_GROUPS = Array.from(new Set(FIELD_TOGGLES.map((f) => f.group)
 
 const ResumeBuilderStudio = ({ style, onStyleChange, templates, onSaveTemplate, onDeleteTemplate, previewResume }) => {
   const [expanded, setExpanded] = useState(false);
+  // Full-size preview in a window over the page (Esc, × or a click outside closes it).
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const closeBtnRef = useRef(null);
+  const openerRef = useRef(null);
+
+  useEffect(() => {
+    if (!previewOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setPreviewOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    // No page scroll behind the window: only the resume scrolls.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeBtnRef.current?.focus();
+    const opener = openerRef.current;
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      opener?.focus();
+    };
+  }, [previewOpen]);
 
   const previewHtml = useMemo(() => buildResumeHtmlDocument(previewResume, style), [previewResume, style]);
 
@@ -189,10 +211,97 @@ const ResumeBuilderStudio = ({ style, onStyleChange, templates, onSaveTemplate, 
         </div>
       )}
 
+      {/* A small, non-scrolling thumbnail of the first page (updates as you change
+          the template or style); the full resume opens in a preview window. */}
       <div className={styles.previewCol}>
         <p className={styles.colLabel}>Live Preview</p>
-        <iframe title="Resume preview" srcDoc={previewHtml} className={styles.previewFrame} />
+        <div className={styles.previewRow}>
+          <button
+            type="button"
+            ref={openerRef}
+            className={styles.thumbButton}
+            onClick={() => setPreviewOpen(true)}
+            aria-label="Open the full resume preview"
+            title="Open the full preview"
+          >
+            <span className={styles.thumbViewport}>
+              <iframe
+                title="Resume thumbnail"
+                srcDoc={previewHtml}
+                className={styles.thumbFrame}
+                scrolling="no"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
+            </span>
+            <span className={styles.thumbOverlay}>
+              <Eye size={18} aria-hidden="true" /> Preview
+            </span>
+          </button>
+          <div className={styles.previewHelp}>
+            <p>The thumbnail shows the first page and updates as you change the template and style.</p>
+            <button type="button" className={styles.previewOpenBtn} onClick={() => setPreviewOpen(true)}>
+              <Eye size={16} aria-hidden="true" /> Preview full resume
+            </button>
+            <p className={styles.previewHint}>Press Esc to close the preview.</p>
+          </div>
+        </div>
       </div>
+
+      {previewOpen && (
+        <div
+          className={styles.modalBackdrop}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviewOpen(false);
+          }}
+        >
+          <div className={styles.modal} role="dialog" aria-modal="true" aria-label="Resume preview">
+            <div className={styles.modalHeader}>
+              <div className={styles.modalTemplates} role="group" aria-label="Template">
+                {templates.map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    className={`${styles.modalTemplateBtn} ${
+                      style.templateId === template.id ? styles.modalTemplateBtnActive : ""
+                    }`}
+                    onClick={() => applyTemplate(template)}
+                  >
+                    <span className={styles.modalTemplateDot} style={{ background: template.accentColor }} />
+                    {template.name}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                ref={closeBtnRef}
+                className={styles.modalClose}
+                onClick={() => setPreviewOpen(false)}
+                aria-label="Close preview (Esc)"
+                title="Close (Esc)"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <iframe
+              title="Resume preview"
+              srcDoc={previewHtml}
+              className={styles.modalFrame}
+              // Esc also works after clicking into the resume (key presses inside the
+              // preview don't reach the page by themselves).
+              onLoad={(event) => {
+                try {
+                  event.currentTarget.contentWindow?.addEventListener("keydown", (e) => {
+                    if (e.key === "Escape") setPreviewOpen(false);
+                  });
+                } catch {
+                  /* not reachable: the × button and the page's Esc still work */
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

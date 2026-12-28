@@ -171,3 +171,6 @@
   font-size: var(--text-xs);
   color: var(--color-danger);
 }
+
+/* AI Generate JD + Undo AI text, side by side. */
+.aiActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

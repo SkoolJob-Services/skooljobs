@@ -467,3 +467,15 @@
 .schoolInfoRow {
   margin-bottom: 1rem;
 }
+
+/* The selected menu item keeps its white background (and blue text) on hover;
+   only a light tint shows it is under the pointer. */
+.navButton.navButtonActive,
+.navButton.navButtonActive:hover,
+.navButton.navButtonActive:focus-visible {
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+}
+.navButton.navButtonActive:hover {
+  background-color: var(--color-light);
+}

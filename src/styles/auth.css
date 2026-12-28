@@ -463,3 +463,32 @@
   cursor: pointer;
   padding: 0 4px;
 }
+
+/* "Enter the code" button: `.auth-panel a` (blue link text) was winning over the
+   button's white text, so the label was invisible on the blue button. */
+.auth-panel a.resume-code__btn,
+a.resume-code__btn {
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  background: var(--color-primary, #044890);
+  border-color: var(--color-primary, #044890);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+  transition: background-color 150ms, border-color 150ms, box-shadow 150ms;
+}
+.auth-panel a.resume-code__btn:hover,
+a.resume-code__btn:hover {
+  background: var(--color-primary-dark, #03366c);
+  border-color: var(--color-primary-dark, #03366c);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.18);
+}
+a.resume-code__btn:focus-visible {
+  outline: 2px solid var(--color-primary, #044890);
+  outline-offset: 2px;
+}
+.resume-code__btn svg { flex-shrink: 0; }

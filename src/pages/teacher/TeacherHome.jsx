@@ -256,9 +256,11 @@ const TeacherHome = () => {
                   </div>
 
                   <div className={styles.jobRowRight}>
-                    <span className={styles.matchBadge}>
-                      {job.match || "95"}% Match
-                    </span>
+                    {job.match != null && (
+                      <span className={styles.matchBadge}>
+                        {job.match}% Match
+                      </span>
+                    )}
                     <div className={styles.jobActionsRow}>
                       <Button
                         variant="filled"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
 import {
@@ -47,6 +47,7 @@ import { ApplyDialog } from "../features/teacher/ApplyDialog";
 import { DOCUMENT_TYPES, uploadDocumentRef } from "../services/documentService";
 import { InstallAppButton } from "../components/InstallAppButton";
 
+import { formatSalaryText } from "../lib/formatMoney";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -57,7 +58,7 @@ const toTeacherJob = (j) => ({
   school: j.school || "",
   location: j.location || "",
   type: j.employmentType || "",
-  salary: j.salary || "",
+  salary: formatSalaryText(j.salary || ""),
   skill: j.subject || "",
   description: j.description,
   qualifications: (j.qualifications || []).join(", "),
@@ -159,13 +160,21 @@ const TeacherLayout = () => {
   });
 
   // Live, approved jobs from the Job Posting service, scored against the teacher's profile.
-  const allJobs = useMemo(() => {
-    const matchProfile = toMatchProfile(teacherProfile) || loadTeacherMatchProfile();
-    return liveJobs.map((j) => {
-      const job = toTeacherJob(j);
-      return { ...job, match: computeJobMatch(job, matchProfile) };
-    });
-  }, [liveJobs, teacherProfile]);
+  // Job match %: ONE formula (lib/jobMatch.js) against the teacher's current profile,
+  // applied to every job the teacher sees (live, applied, saved, recommended), so the
+  // same job shows the same % everywhere. Never a stored or made-up number.
+  const matchProfile = useMemo(
+    () => toMatchProfile(teacherProfile) || loadTeacherMatchProfile(),
+    [teacherProfile],
+  );
+  const withMatch = useCallback(
+    (job) => (job ? { ...job, match: computeJobMatch(job, matchProfile) } : job),
+    [matchProfile],
+  );
+  const allJobs = useMemo(
+    () => liveJobs.map((j) => withMatch(toTeacherJob(j))),
+    [liveJobs, withMatch],
+  );
 
   const [localResumes, setResumes] = useState(() => {
     try {
@@ -278,7 +287,7 @@ const TeacherLayout = () => {
       .filter((a) => a.status !== "withdrawn")
       .map((a) => {
         const jobId = String(a.job_id);
-        const job = byId.get(jobId) || extraJobs[jobId] || { id: jobId, role: "Job", school: "" };
+        const job = byId.get(jobId) || withMatch(extraJobs[jobId]) || { id: jobId, role: "Job", school: "" };
         return {
           ...job,
           id: jobId,
@@ -290,7 +299,7 @@ const TeacherLayout = () => {
         };
       })
       .sort((x, y) => String(y.appliedDate || "").localeCompare(String(x.appliedDate || "")));
-  }, [applications, allJobs, extraJobs]);
+  }, [applications, allJobs, extraJobs, withMatch]);
 
   // Persist candidate states
 
@@ -300,15 +309,22 @@ const TeacherLayout = () => {
 
   // Bookmarks kept on the teacher profile (saved_jobs), shown when this browser has none yet.
   const savedJobs = useMemo(() => {
-    if (localSavedJobs.length > 0) return localSavedJobs;
     const byId = new Map(allJobs.map((j) => [String(j.id), j]));
+    // Saved on this device: use the live job (current details and match) when there is
+    // one, else re-score the stored copy, whose match was frozen when it was saved.
+    if (localSavedJobs.length > 0) {
+      return localSavedJobs.map((sj) => {
+        const live = byId.get(String(sj.id));
+        return live ? { ...sj, ...live } : withMatch(sj);
+      });
+    }
     return (teacherProfile?.savedJobs || [])
       .map((sj) => {
         const job = byId.get(String(sj.job_id || sj.jobId));
         return job ? { ...job, savedAt: sj.saved_at || sj.savedAt } : null;
       })
       .filter(Boolean);
-  }, [localSavedJobs, allJobs, teacherProfile]);
+  }, [localSavedJobs, allJobs, teacherProfile, withMatch]);
 
   // Recent Activity: built from what the server knows (applications, their status
   // changes, interviews the school scheduled, saved jobs), plus actions taken in

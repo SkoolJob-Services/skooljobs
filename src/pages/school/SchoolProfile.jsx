@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { schoolProfileCompletion } from "../../lib/schoolProfileCompletion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../features/auth/AuthContext";
 import { profileSections } from "../../lib/schooldata";
@@ -530,25 +531,9 @@ const SchoolProfile = () => {
     navigate("/school/view-profile");
   };
 
-  // Profile completion calculation
-  const completionFields = [
-    formData.companyName,
-    formData.email,
-    formData.phone,
-    formData.website,
-    formData.aboutInstitute,
-    formData.level,
-    formData.board,
-    formData.medium,
-    formData.establishedYear,
-    formData.city,
-    formData.postalCode,
-    formData.totalStudents,
-    formData.schoolTimings,
-  ];
-  const completionPct = Math.round(
-    (completionFields.filter(Boolean).length / completionFields.length) * 100,
-  );
+  // Profile completion: one shared calculation from the saved profile, so it
+  // matches on every school screen (and doesn't jump while editing).
+  const completionPct = schoolProfileCompletion(loadedProfile);
 
   // ─── Render Basic Info ─────────────────────────────────────────────────────
 
@@ -594,7 +579,7 @@ const SchoolProfile = () => {
         <div className={styles.coverCol}>
           <label className={styles.uploadCoverLabel}>
             <ImageIcon size={16} />{" "}
-            {coverImageValidating ? "Checking..." : imageUploading.cover ? "Uploading..." : "Upload Cover Photo"}
+            {coverImageValidating ? "Checking..." : imageUploading.cover ? "Uploading..." : coverImage ? "Change Cover Photo" : "Upload Cover Photo"}
             <input
               type="file"
               hidden

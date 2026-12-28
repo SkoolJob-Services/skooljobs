@@ -1,6 +1,11 @@
 import { useMemo, useRef, useState, useEffect } from "react";
+import { EmptyValue, EMPTY_TEXT } from "../../components/EmptyValue";
 import { refreshAfterSave, saveStartedAt } from "../../lib/profileRefresh";
-import { fetchOwnTeacherProfile } from "../../features/teacher/ownTeacherProfile";
+import {
+  fetchOwnTeacherProfile,
+  profileCompletion,
+  useOwnTeacherProfile,
+} from "../../features/teacher/ownTeacherProfile";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "@cloudstrytech/ui-components/styles.css";
 import { Button, Input, Select } from "@cloudstrytech/ui-components";
@@ -25,6 +30,10 @@ import {
   UserRound,
 } from "lucide-react";
 import SelectOrOther from "../../components/ui/SelectOrOther";
+import { UndoAiButton } from "../../components/UndoAiButton";
+import { NumericInput } from "../../components/NumericInput";
+import { PercentageInput } from "../../components/PercentageInput";
+import { editedSinceGenerated, useUndoHistory } from "../../lib/useUndoHistory";
 import { pinStateMap } from "../../lib/teacherdata";
 import qualificationOptionsRaw from "../../../dropdown/Teacher_module/qualifications.json";
 import experienceOptionsRaw from "../../../dropdown/Teacher_module/experience.json";
@@ -47,10 +56,12 @@ import {
   QUALIFICATION_HIGHER,
   QUALIFICATION_SCHOOL,
   formatDisplayDate,
+  formatPercentage,
   highestQualification,
   rankedQualifications,
   pinLookupFrom,
   qualificationLevel,
+  validateAchievementYear,
   validateAddress,
   validateDob,
   validateExperience,
@@ -69,6 +80,7 @@ import { buildResumeHtmlDocument, generateResumeText } from "../../features/teac
 import { useResumeBuilderStorage } from "../../features/teacher/resumeBuilder/useResumeBuilderStorage";
 import ResumeBuilderStudio from "../../features/teacher/resumeBuilder/ResumeBuilderStudio";
 
+import { formatIndianNumber } from "../../lib/formatMoney";
 const { coursesByDegree: coursesByDegreeRaw, ...qualificationOptionsFlatRaw } =
   qualificationOptionsRaw;
 const qualificationOptions = {
@@ -112,6 +124,12 @@ const BIRTH_YEARS = Array.from({ length: 83 }, (_, i) =>
 const birthYearOptions = toOptions(BIRTH_YEARS);
 
 const OTHER_VALUE = "Other";
+// Classes Taught: one row per class, up to this many.
+const MAX_CLASSES_TAUGHT = 6;
+// Brief Professional Write-up length, in words.
+const WRITE_UP_MIN_WORDS = 50;
+const WRITE_UP_MAX_WORDS = 100;
+const countWords = (text) => String(text || "").split(/\s+/).filter(Boolean).length;
 
 // UI dropdown labels (dropdown/Teacher_module/*.json) -> generated SDK enum literals
 // (@teacherprofile/teacher-api). The backend rejects unrecognized enum values, so
@@ -145,11 +163,11 @@ const QUALIFICATION_MODE_REVERSE_MAP = reverseMap(QUALIFICATION_MODE_MAP);
 
 const navItems = [
   { id: "basic", label: "My Profile", icon: User },
-  { id: "viewProfile", label: "View Profile", icon: Eye },
   { id: "contact", label: "Contact Details", icon: Phone },
   { id: "qualification", label: "Qualification", icon: GraduationCap },
   { id: "experience", label: "Experience", icon: BriefcaseBusiness },
   { id: "achievements", label: "Achievements", icon: Award },
+  { id: "viewProfile", label: "View Profile", icon: Eye },
   { id: "resume", label: "Resume", icon: FileText },
 ];
 
@@ -348,6 +366,10 @@ const TeacherProfile = () => {
     }
   }
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { profile: sharedTeacherProfile } = useOwnTeacherProfile();
+  // Text replaced by "AI Generate" (write-up, cover letter), so it can be restored.
+  const writeUpHistory = useUndoHistory();
+  const coverLetterHistory = useUndoHistory();
   const [saving, setSaving] = useState(false);
   // Ref guard: blocks a second submit before the `saving` re-render lands.
   const savingRef = useRef(false);
@@ -364,6 +386,10 @@ const TeacherProfile = () => {
   } = useImageUpload("photo");
   // Photo and uploaded resumes are stored in document-management ("document:<id>" refs).
   const [photoUploading, setPhotoUploading] = useState(false);
+  // The photo just uploaded in this session. The profile is updated asynchronously, so a
+  // read right after the save can still return the old photo: until the server returns this
+  // one, the old one must not replace it on screen.
+  const pendingPhotoRef = useRef(null);
   const [photoUploadError, setPhotoUploadError] = useState(null);
   const resumeFileRef = useRef(null);
   const [resumeUploading, setResumeUploading] = useState(false);
@@ -371,7 +397,15 @@ const TeacherProfile = () => {
     const saved = localStorage.getItem("skooljobs_teacher_data");
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const data = JSON.parse(saved);
+        if (!Array.isArray(data.classesTaught)) {
+          const rows = [
+            { value: data.classTaughtOne || "", other: data.classTaughtOneOther || "" },
+            { value: data.classTaughtTwo || "", other: data.classTaughtTwoOther || "" },
+          ].filter((row) => row.value);
+          data.classesTaught = rows.length ? rows : [{ value: "", other: "" }];
+        }
+        return data;
       } catch {
         /* fall through to defaults below */
       }
@@ -392,10 +426,7 @@ const TeacherProfile = () => {
       mainSubject: "",
       mainSubjectOther: "",
       additionalSubjects: "",
-      classTaughtOne: "",
-      classTaughtOneOther: "",
-      classTaughtTwo: "",
-      classTaughtTwoOther: "",
+      classesTaught: [{ value: "", other: "" }],
       languageOne: "",
       languageStatusOne: "",
       languageTwo: "",
@@ -607,7 +638,21 @@ const TeacherProfile = () => {
       });
       return next;
     });
-    if (has(data.profile_photo_url)) setProfileImage(data.profile_photo_url);
+    if (Array.isArray(data.classes_taught)) {
+      const known = new Set(CLASSES_TAUGHT.map((o) => o.value));
+      const rows = data.classes_taught
+        .filter(Boolean)
+        .slice(0, MAX_CLASSES_TAUGHT)
+        .map((c) => (known.has(c) ? { value: c, other: "" } : { value: OTHER_VALUE, other: c }));
+      setTeacherData((prev) => ({ ...prev, classesTaught: rows.length ? rows : [{ value: "", other: "" }] }));
+    }
+    if (has(data.profile_photo_url)) {
+      const pending = pendingPhotoRef.current;
+      if (!pending || data.profile_photo_url === pending) {
+        pendingPhotoRef.current = null;
+        setProfileImage(data.profile_photo_url);
+      }
+    }
 
     if (Array.isArray(data.languages) && data.languages.length > 0) {
       setDynamicLanguages(
@@ -637,7 +682,7 @@ const TeacherProfile = () => {
           medium: q.medium || "",
           mediumOther: "",
           mode: QUALIFICATION_MODE_REVERSE_MAP[q.mode] || q.mode || "",
-          percentage: q.percentage || "",
+          percentage: formatPercentage(q.percentage),
           school: q.school_name || "",
           university: q.university || "",
           universityOther: "",
@@ -900,6 +945,16 @@ const TeacherProfile = () => {
 
   const [writeUpGenerating, setWriteUpGenerating] = useState(false);
   const handleGenerateWriteUp = () => {
+    if (
+      String(teacherData.briefWriteUp || "").trim() &&
+      !window.confirm("Replace your current write-up with a newly generated one? Your current text will be lost.")
+    ) {
+      return;
+    }
+    clearProfileError("briefWriteUp");
+    if (String(teacherData.briefWriteUp || "").trim()) {
+      writeUpHistory.push({ before: teacherData.briefWriteUp });
+    }
     setWriteUpGenerating(true);
     setTimeout(() => {
       const subject = effectiveValue(teacherData.mainSubject, teacherData.mainSubjectOther) || "my subject";
@@ -924,12 +979,25 @@ const TeacherProfile = () => {
           : `a strong foundation in teaching ${subject}`;
       const qualPhrase = highestQual ? ` I hold a ${highestQual} and` : "";
 
-      setField(
-        "briefWriteUp",
-        `Dedicated ${role} with ${expPhrase}.${qualPhrase} am committed to creating an engaging, student-centered classroom that builds curiosity and strong fundamentals. I focus on clear communication, individualized attention, and measurable learning outcomes, and I continuously adapt my teaching methods to help every student reach their full potential.`,
-      );
+      const generatedWriteUp = `Dedicated ${role} with ${expPhrase}.${qualPhrase} am committed to creating an engaging, student-centered classroom that builds curiosity and strong fundamentals. I focus on clear communication, individualized attention, and measurable learning outcomes, and I continuously adapt my teaching methods to help every student reach their full potential.`;
+      setField("briefWriteUp", generatedWriteUp);
+      writeUpHistory.setGenerated(generatedWriteUp);
       setWriteUpGenerating(false);
     }, 1200);
+  };
+
+  const undoWriteUp = () => {
+    const entry = writeUpHistory.peek;
+    if (!entry) return;
+    if (
+      editedSinceGenerated(teacherData.briefWriteUp, entry.generated) &&
+      !window.confirm("Undo the AI text? Changes you made after generating will be lost too.")
+    ) {
+      return;
+    }
+    writeUpHistory.undo();
+    clearProfileError("briefWriteUp");
+    setField("briefWriteUp", entry.before);
   };
 
   const [pincodeLoading, setPincodeLoading] = useState(false);
@@ -1106,6 +1174,7 @@ const TeacherProfile = () => {
         documentType: DOCUMENT_TYPES.TEACHER_PROFILE_PHOTO,
         file,
       });
+      pendingPhotoRef.current = photoRef;
       setProfileImage(photoRef);
       rememberProfilePhoto(photoRef);
     } catch (error) {
@@ -1124,7 +1193,14 @@ const TeacherProfile = () => {
           ...buildTeacherPayload(["basicInfo"]),
           profile_photo_url: photoRef,
         });
-        await refreshProfileFromBackend({}, savedAt);
+        // Wait until the profile read returns the new photo (the save is processed
+        // asynchronously), so every screen sharing the profile gets the new photo.
+        const { result, done } = await refreshAfterSave(
+          () => fetchOwnTeacherProfile({ fresh: true }),
+          (data) => Boolean(data) && data.profile_photo_url === photoRef,
+          { since: savedAt },
+        );
+        if (done) applyBackendProfile(result);
       } catch (error) {
         console.error("Failed to save profile photo:", error);
         setPhotoUploadError("The photo was uploaded but couldn't be saved to your profile. Please try again.");
@@ -1248,7 +1324,7 @@ const TeacherProfile = () => {
       ...qualificationDraft,
       ...(level === QUALIFICATION_SCHOOL ? HIGHER_FIELDS : SCHOOL_FIELDS),
       level,
-      percentage: String(qualificationDraft.percentage || "").trim(),
+      percentage: formatPercentage(qualificationDraft.percentage),
     };
   };
 
@@ -1348,6 +1424,17 @@ const TeacherProfile = () => {
   };
 
   const removeQualification = async (index) => {
+    const q = savedQualifications[index];
+    const name = q
+      ? effectiveValue(q.degree, q.degreeOther) || q.classLevel || "this qualification"
+      : "this qualification";
+    if (
+      !window.confirm(
+        `Delete "${name}" from your qualifications?\n\nOnly this entry is removed, and it can't be undone. Choose Cancel to keep it.`,
+      )
+    ) {
+      return;
+    }
     const updated = savedQualifications.filter(
       (_, itemIndex) => itemIndex !== index,
     );
@@ -1453,6 +1540,15 @@ const TeacherProfile = () => {
   };
 
   const removeExperience = async (index) => {
+    const e = savedExperiences[index];
+    const name = e ? [effectiveValue(e.post, e.postOther), e.school].filter(Boolean).join(" at ") || "this experience" : "this experience";
+    if (
+      !window.confirm(
+        `Delete "${name}" from your teaching experience?\n\nOnly this entry is removed, and it can't be undone. Choose Cancel to keep it.`,
+      )
+    ) {
+      return;
+    }
     const updated = savedExperiences.filter(
       (_, itemIndex) => itemIndex !== index,
     );
@@ -1580,7 +1676,7 @@ const TeacherProfile = () => {
     if (fieldVisibility["experience_salary"]) {
       const compensation = [
         e.monthlyTakeHome ? `₹${e.monthlyTakeHome}/month take-home` : null,
-        e.salary ? `₹${e.salary}/year CTC` : null,
+        e.salary ? `₹${formatIndianNumber(e.salary)}/year CTC` : null,
       ].filter(Boolean);
       if (compensation.length) parts.push(compensation.join(", "));
     }
@@ -1912,6 +2008,14 @@ const TeacherProfile = () => {
       alert(Object.values(awardCheck.errors)[0]);
       return;
     }
+    const awardYearError = validateAchievementYear(award.year, {
+      birthYear: teacherData.dobYear,
+      label: "Award year",
+    });
+    if (awardYearError) {
+      alert(awardYearError);
+      return;
+    }
 
     const editing = editingAwardIndex;
     const updatedAwards =
@@ -1988,6 +2092,14 @@ const TeacherProfile = () => {
     const courseCheck = validateFields({ name: course.name, by: course.by });
     if (!courseCheck.valid) {
       alert(Object.values(courseCheck.errors)[0]);
+      return;
+    }
+    const courseYearError = validateAchievementYear(course.year, {
+      birthYear: teacherData.dobYear,
+      label: "Course year",
+    });
+    if (courseYearError) {
+      alert(courseYearError);
       return;
     }
 
@@ -2181,9 +2293,12 @@ const TeacherProfile = () => {
         : undefined;
 
     const classesTaught = [
-      effectiveValue(teacherData.classTaughtOne, teacherData.classTaughtOneOther),
-      effectiveValue(teacherData.classTaughtTwo, teacherData.classTaughtTwoOther),
-    ].filter(Boolean);
+      ...new Set(
+        (teacherData.classesTaught || [])
+          .map((row) => effectiveValue(row.value, row.other))
+          .filter((c) => c && c !== OTHER_VALUE),
+      ),
+    ];
 
     const languages = dynamicLanguages
       .filter((lang) => effectiveLanguage(lang))
@@ -2289,6 +2404,12 @@ const TeacherProfile = () => {
       errors.age = "Age must be between 18 and 100.";
     }
     put("languages", validateLanguages(dynamicLanguages));
+    const writeUpWords = countWords(teacherData.briefWriteUp);
+    if (writeUpWords > 0 && writeUpWords < WRITE_UP_MIN_WORDS) {
+      errors.briefWriteUp = `The professional write-up needs at least ${WRITE_UP_MIN_WORDS} words (now ${writeUpWords}).`;
+    } else if (writeUpWords > WRITE_UP_MAX_WORDS) {
+      errors.briefWriteUp = `The professional write-up can have at most ${WRITE_UP_MAX_WORDS} words (now ${writeUpWords}).`;
+    }
     return errors;
   };
 
@@ -2398,19 +2519,9 @@ const TeacherProfile = () => {
     }
   };
 
-  const completionItems = [
-    teacherData.firstName,
-    teacherData.primaryEmail,
-    teacherData.mobile,
-    teacherData.mainSubject,
-    savedQualifications[0]?.degree ||
-      savedQualifications[0]?.classLevel ||
-      qualificationDraft.degree,
-    savedExperiences[0]?.school || experienceDraft.school,
-  ];
-  const completion = Math.round(
-    (completionItems.filter(Boolean).length / completionItems.length) * 100,
-  );
+  // Same score as the dashboard and side menu: calculated from the saved profile
+  // (GET /teachers/me, shared), so every teacher screen shows the same number.
+  const completion = profileCompletion(sharedTeacherProfile);
   const renderBasicInfo = () => (
     <>
       <SectionHeader
@@ -2471,19 +2582,24 @@ const TeacherProfile = () => {
         <div className={styles.flexColStart}>
           <label className={labelClass}>DOB</label>
           <div className={styles.dobInputGrid}>
-            <Input
+            {/* Digits only: day 01–31, month 01–12, two digits at most. */}
+            <NumericInput
               value={teacherData.dobDay}
               placeholder="DD"
-              onChange={(value) =>
-                handleDobFieldChange("dobDay", value.replace(/\D/g, "").slice(0, 2))
-              }
+              aria-label="Day of birth (01–31)"
+              min={1}
+              max={31}
+              padOnBlur
+              onChange={(value) => handleDobFieldChange("dobDay", value)}
             />
-            <Input
+            <NumericInput
               value={teacherData.dobMonth}
               placeholder="MM"
-              onChange={(value) =>
-                handleDobFieldChange("dobMonth", value.replace(/\D/g, "").slice(0, 2))
-              }
+              aria-label="Month of birth (01–12)"
+              min={1}
+              max={12}
+              padOnBlur
+              onChange={(value) => handleDobFieldChange("dobMonth", value)}
             />
 
             <Select
@@ -2501,14 +2617,17 @@ const TeacherProfile = () => {
         </div>
         <div className={styles.flexColStart}>
           <label className={labelClass}>Age (Years Only)</label>
-          <Input
+          <NumericInput
             value={teacherData.age}
             placeholder="Auto calculated"
+            aria-label="Age in years"
             disabled={dobComplete}
+            maxLength={3}
+            max={100}
             onChange={(value) =>
               setTeacherData((prev) => ({
                 ...prev,
-                age: value.replace(/\D/g, "").slice(0, 3),
+                age: value,
               }))
             }
           />
@@ -2649,29 +2768,66 @@ const TeacherProfile = () => {
           </p>
         </div>
         <div className={styles.lgColSpan3}>
-          <label className={labelClass}>Classes Taught</label>
-          <div className={styles.classesTaughtRow}>
-            <span className={styles.classIndexLabel}>(1)</span>
-            <div className={styles.classSelectWrap}>
-              <SelectOrOther
-                value={teacherData.classTaughtOne}
-                onChange={(v) => setField("classTaughtOne", v)}
-                otherValue={teacherData.classTaughtOneOther}
-                onOtherChange={(v) => setField("classTaughtOneOther", v)}
-                options={CLASSES_TAUGHT}
-              />
-            </div>
-            <span className={styles.classIndexLabel}>(2)</span>
-            <div className={styles.classSelectWrap}>
-              <SelectOrOther
-                value={teacherData.classTaughtTwo}
-                onChange={(v) => setField("classTaughtTwo", v)}
-                otherValue={teacherData.classTaughtTwoOther}
-                onOtherChange={(v) => setField("classTaughtTwoOther", v)}
-                options={CLASSES_TAUGHT}
-              />
-            </div>
+          <div className={styles.languageHeaderRow}>
+            <label className={labelClass}>Classes Taught</label>
+            {(teacherData.classesTaught || []).length < MAX_CLASSES_TAUGHT && (
+              <Button
+                type="button"
+                variant="outlined"
+                startIcon="plusIcon"
+                onClick={() =>
+                  setTeacherData((prev) => ({
+                    ...prev,
+                    classesTaught: [...(prev.classesTaught || []), { value: "", other: "" }],
+                  }))
+                }
+              >
+                Add Class
+              </Button>
+            )}
           </div>
+          <div className={styles.classesTaughtRow}>
+            {(teacherData.classesTaught || [{ value: "", other: "" }]).map((row, idx, rows) => {
+              const updateRow = (patch) =>
+                setTeacherData((prev) => ({
+                  ...prev,
+                  classesTaught: (prev.classesTaught || []).map((r, i) => (i === idx ? { ...r, ...patch } : r)),
+                }));
+              return (
+                <div key={idx} className={styles.classEntry}>
+                  <span className={styles.classIndexLabel}>({idx + 1})</span>
+                  <div className={styles.classSelectWrap}>
+                    <SelectOrOther
+                      value={row.value}
+                      onChange={(v) => updateRow({ value: v })}
+                      otherValue={row.other}
+                      onOtherChange={(v) => updateRow({ other: v })}
+                      options={CLASSES_TAUGHT}
+                    />
+                  </div>
+                  {rows.length > 1 && (
+                    <button
+                      type="button"
+                      className={styles.languageRemoveBtn}
+                      aria-label={`Remove class ${idx + 1}`}
+                      title="Remove this class"
+                      onClick={() =>
+                        setTeacherData((prev) => ({
+                          ...prev,
+                          classesTaught: (prev.classesTaught || []).filter((_, i) => i !== idx),
+                        }))
+                      }
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className={styles.helperTextTight}>
+            Add each class you teach, up to {MAX_CLASSES_TAUGHT}. Use "Add Class" for more, or × to remove one.
+          </p>
         </div>
         <div className={styles.lgColSpan3}>
           <div className={styles.languageHeaderRow}>
@@ -2753,8 +2909,9 @@ const TeacherProfile = () => {
                     }}
                     className={styles.languageRemoveBtn}
                     aria-label="Remove language"
+                    title="Remove this language"
                   >
-                    <X size={16} />
+                    <X size={18} />
                   </button>
                 )}
               </div>
@@ -2797,31 +2954,60 @@ const TeacherProfile = () => {
         <div className={styles.lgColSpan3}>
           <div className={styles.writeUpHeaderRow}>
             <label className={labelClass}>
-              Brief Professional Write-up (50–100 words)
+              Brief Professional Write-up ({WRITE_UP_MIN_WORDS}–{WRITE_UP_MAX_WORDS} words)
             </label>
-            <Button
-              type="button"
-              variant="filled"
-              size="sm"
-              startIcon={<Wand2 size={13} />}
-              loading={writeUpGenerating}
-              onClick={handleGenerateWriteUp}
-            >
-              {writeUpGenerating ? "Generating…" : "AI Generate Write-up"}
-            </Button>
+            <div className={styles.aiActionsRow}>
+              {writeUpHistory.canUndo && !writeUpGenerating && (
+                <UndoAiButton onClick={undoWriteUp} count={writeUpHistory.count} />
+              )}
+              <Button
+                type="button"
+                variant="filled"
+                size="sm"
+                startIcon={<Wand2 size={13} />}
+                loading={writeUpGenerating}
+                onClick={handleGenerateWriteUp}
+              >
+                {writeUpGenerating ? "Generating…" : "AI Generate Write-up"}
+              </Button>
+            </div>
           </div>
           <textarea
             name="briefWriteUp"
             value={teacherData.briefWriteUp}
-            onChange={handleChange}
-            maxLength={600}
+            onChange={(e) => {
+              clearProfileError("briefWriteUp");
+              handleChange(e);
+            }}
+            maxLength={900}
             rows={4}
+            aria-invalid={profileErrors.briefWriteUp ? true : undefined}
             className={`${inputClass} ${styles.inputTextarea}`}
             placeholder="Write a short professional summary about yourself — your teaching philosophy, key strengths, and what makes you stand out as an educator... or click 'AI Generate Write-up' and edit the result."
           />
-          <p className={styles.wordCountText}>
-            {teacherData.briefWriteUp.split(/\s+/).filter(Boolean).length} /
-            100 words
+          {(() => {
+            const words = countWords(teacherData.briefWriteUp);
+            const inRange = words >= WRITE_UP_MIN_WORDS && words <= WRITE_UP_MAX_WORDS;
+            return (
+              <p
+                className={`${styles.wordCountText} ${
+                  words === 0 ? "" : inRange ? styles.wordCountOk : styles.wordCountBad
+                }`}
+                aria-live="polite"
+              >
+                {words} words · minimum {WRITE_UP_MIN_WORDS}, maximum {WRITE_UP_MAX_WORDS}
+                {words > 0 && words < WRITE_UP_MIN_WORDS && ` · ${WRITE_UP_MIN_WORDS - words} more needed`}
+                {words > WRITE_UP_MAX_WORDS && ` · ${words - WRITE_UP_MAX_WORDS} too many`}
+              </p>
+            );
+          })()}
+          {profileErrors.briefWriteUp && (
+            <p className={styles.errorTextSm} role="alert">
+              {profileErrors.briefWriteUp}
+            </p>
+          )}
+          <p className={styles.helperTextTight}>
+            "AI Generate Write-up" drafts a summary from your profile; you can edit it freely before saving, or use "Undo AI text" to bring back what you had before.
           </p>
         </div>
       </div>
@@ -3279,17 +3465,11 @@ const TeacherProfile = () => {
                 />
               </Field>
               <Field label="Percentage %" error={qualificationErrors.percentage}>
-                <Input
+                <PercentageInput
                   value={qualificationDraft.percentage}
-                  inputMode="decimal"
-                  maxLength={6}
-                  onChange={(value) =>
-                    updateQualification(
-                      "percentage",
-                      value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"),
-                    )
-                  }
-                  placeholder="0 – 100, e.g. 76.2"
+                  aria-label="Percentage (0 to 100)"
+                  onChange={(value) => updateQualification("percentage", value)}
+                  placeholder="0 – 100, e.g. 76.25"
                 />
               </Field>
             </div>
@@ -3320,7 +3500,7 @@ const TeacherProfile = () => {
             item.classLevel,
             item.school,
             item.year,
-            item.percentage,
+            item.percentage ? `${formatPercentage(item.percentage)}%` : "",
             effectiveValue(item.medium, item.mediumOther),
             item.mode,
           ],
@@ -3335,7 +3515,7 @@ const TeacherProfile = () => {
             effectiveValue(item.university, item.universityOther),
             effectiveValue(item.college, item.collegeOther),
             item.year,
-            item.percentage,
+            item.percentage ? `${formatPercentage(item.percentage)}%` : "",
             effectiveValue(item.medium, item.mediumOther),
             item.mode,
           ],
@@ -3775,7 +3955,10 @@ const TeacherProfile = () => {
               />
             </Field>
             <Field label="Year">
-              <Input
+              <NumericInput
+                maxLength={4}
+                max={new Date().getFullYear()}
+                aria-label="Year (4 digits)"
                 value={resumeData.awardYear}
                 onChange={(value) =>
                   setResumeData((prev) => ({
@@ -3821,21 +4004,21 @@ const TeacherProfile = () => {
                     <div className={styles.savedEntryGrid}>
                       <p>
                         <span className={styles.savedEntryFieldLabel}>Type:</span>{" "}
-                        {award.type || "Not added"}
+                        {award.type || EMPTY_TEXT}
                       </p>
                       <p>
                         <span className={styles.savedEntryFieldLabel}>Name:</span>{" "}
-                        {award.name || "Not added"}
+                        {award.name || EMPTY_TEXT}
                       </p>
                       <p>
                         <span className={styles.savedEntryFieldLabel}>
                           Presented By:
                         </span>{" "}
-                        {award.by || "Not added"}
+                        {award.by || EMPTY_TEXT}
                       </p>
                       <p>
                         <span className={styles.savedEntryFieldLabel}>Year:</span>{" "}
-                        {award.year || "Not added"}
+                        {award.year || EMPTY_TEXT}
                       </p>
                     </div>
                     <div className={styles.tableActionsRow}>
@@ -3897,7 +4080,10 @@ const TeacherProfile = () => {
               />
             </Field>
             <Field label="Year">
-              <Input
+              <NumericInput
+                maxLength={4}
+                max={new Date().getFullYear()}
+                aria-label="Year (4 digits)"
                 value={resumeData.courseYear}
                 onChange={(value) =>
                   setResumeData((prev) => ({
@@ -3942,21 +4128,21 @@ const TeacherProfile = () => {
                     <div className={styles.savedEntryGrid}>
                       <p>
                         <span className={styles.savedEntryFieldLabel}>Type:</span>{" "}
-                        {course.type || "Not added"}
+                        {course.type || EMPTY_TEXT}
                       </p>
                       <p>
                         <span className={styles.savedEntryFieldLabel}>Name:</span>{" "}
-                        {course.name || "Not added"}
+                        {course.name || EMPTY_TEXT}
                       </p>
                       <p>
                         <span className={styles.savedEntryFieldLabel}>
                           Conducted By:
                         </span>{" "}
-                        {course.by || "Not added"}
+                        {course.by || EMPTY_TEXT}
                       </p>
                       <p>
                         <span className={styles.savedEntryFieldLabel}>Year:</span>{" "}
-                        {course.year || "Not added"}
+                        {course.year || EMPTY_TEXT}
                       </p>
                     </div>
                     <div className={styles.tableActionsRow}>
@@ -4361,12 +4547,11 @@ const TeacherProfile = () => {
                         />
                       </Field>
                       <Field label="Percentage %">
-                        <Input
+                        <PercentageInput
                           value={qualificationDraft.percentage}
-                          onChange={(value) =>
-                            updateQualification("percentage", value)
-                          }
-                          placeholder="e.g. 76.2"
+                          aria-label="Percentage (0 to 100)"
+                          onChange={(value) => updateQualification("percentage", value)}
+                          placeholder="0 – 100, e.g. 76.25"
                         />
                       </Field>
                     </div>
@@ -4412,7 +4597,7 @@ const TeacherProfile = () => {
                           <p className={styles.compactSavedSubtext}>
                             {effectiveValue(q.college, q.collegeOther) || q.school} ·
                             Passed in {q.year} · Marks:{" "}
-                            {q.percentage ? `${q.percentage}%` : "—"}
+                            {q.percentage ? `${formatPercentage(q.percentage)}%` : "—"}
                           </p>
                         </div>
                         <div className={styles.compactSavedActions}>
@@ -4692,7 +4877,10 @@ const TeacherProfile = () => {
                     </Field>
 
                     <Field label="Year">
-                      <Input
+                      <NumericInput
+                        maxLength={4}
+                        max={new Date().getFullYear()}
+                        aria-label="Year (4 digits)"
                         value={resumeData.awardYear}
                         placeholder="Year"
                         onChange={(value) =>
@@ -4781,7 +4969,10 @@ const TeacherProfile = () => {
                     </Field>
 
                     <Field label="Year">
-                      <Input
+                      <NumericInput
+                        maxLength={4}
+                        max={new Date().getFullYear()}
+                        aria-label="Year (4 digits)"
                         value={resumeData.courseYear}
                         placeholder="Year"
                         onChange={(value) =>
@@ -4938,6 +5129,9 @@ const TeacherProfile = () => {
                   coverLetterState.loading
                 }
                 onClick={() => {
+                  if (coverLetterState.generated) {
+                    coverLetterHistory.push({ before: coverLetterState.generated });
+                  }
                   setCoverLetterState((p) => ({
                     ...p,
                     loading: true,
@@ -4966,6 +5160,16 @@ const TeacherProfile = () => {
                       AI Generated Cover Letter
                     </p>
                     <div className={styles.coverLetterActionsRow}>
+                      {coverLetterHistory.canUndo && (
+                        <UndoAiButton
+                          label="Undo"
+                          count={coverLetterHistory.count}
+                          onClick={() => {
+                            const entry = coverLetterHistory.undo();
+                            if (entry) setCoverLetterState((p) => ({ ...p, generated: entry.before }));
+                          }}
+                        />
+                      )}
                       <Button
                         type="button"
                         variant="filled"
@@ -5006,7 +5210,7 @@ const TeacherProfile = () => {
                             );
                           }
                         }}
-                        className={styles.smallSaveBtnSolid}
+                        startIcon="saveIcon"
                       >
                         Save
                       </Button>
@@ -5020,15 +5224,22 @@ const TeacherProfile = () => {
                           );
                           alert("Copied to clipboard!");
                         }}
-                        className={styles.smallCopyBtn}
+                        startIcon="copyIcon"
                       >
                         Copy
                       </Button>
                     </div>
                   </div>
-                  <pre className={styles.coverLetterPre}>
-                    {coverLetterState.generated}
-                  </pre>
+                  {/* Editable: the generated letter can be changed before saving. */}
+                  <textarea
+                    className={`${styles.coverLetterPre} ${styles.coverLetterEditor}`}
+                    value={coverLetterState.generated}
+                    onChange={(e) =>
+                      setCoverLetterState((p) => ({ ...p, generated: e.target.value }))
+                    }
+                    rows={12}
+                    aria-label="Generated cover letter"
+                  />
                 </div>
               )}
 
@@ -5171,7 +5382,7 @@ const TeacherProfile = () => {
                           onClick={() =>
                             setStylingResumeId((prev) => (prev === resume.id ? null : resume.id))
                           }
-                          className={styles.downloadBtn}
+                          startIcon={stylingResumeId === resume.id ? "closeIcon" : "editIcon"}
                         >
                           {stylingResumeId === resume.id ? "Close" : "Customize"}
                         </Button>
@@ -5182,7 +5393,7 @@ const TeacherProfile = () => {
                           variant="outlined"
                           size="sm"
                           onClick={() => downloadResume(resume)}
-                          className={styles.downloadBtn}
+                          startIcon="downloadIcon"
                         >
                           Download
                         </Button>
@@ -5192,7 +5403,7 @@ const TeacherProfile = () => {
                         variant="outlined"
                         size="sm"
                         onClick={() => handleDeleteResume(index)}
-                        className={styles.deleteBtn}
+                        startIcon="deleteIcon"
                       >
                         Delete
                       </Button>
@@ -5231,7 +5442,11 @@ const TeacherProfile = () => {
       return sum + Math.max(0, (end - start) / (1000 * 60 * 60 * 24 * 365));
     }, 0);
     const expDisplay =
-      totalExpYears > 0 ? `${totalExpYears.toFixed(1)} years` : "Not added";
+      totalExpYears > 0 ? `${totalExpYears.toFixed(1)} years` : "";
+    // Missing values: "Not provided" + a prompt that opens the section to fill it in.
+    const missing = (section, label) => (
+      <EmptyValue actionLabel={`Add in ${label}`} onAction={() => setActiveSection(section)} />
+    );
     // Highest saved level (PhD over Master's over Bachelor's ... over Class 10),
     // not simply the first row of the table.
     const highest = highestQualification(savedQualifications);
@@ -5242,11 +5457,11 @@ const TeacherProfile = () => {
         teacherData.highestQualificationOne,
         teacherData.highestQualificationOneOther,
       ) ||
-      "Not added";
+      "";
     const university =
       (highest &&
         (effectiveValue(highest.university, highest.universityOther) || highest.school)) ||
-      "Not added";
+      "";
     const mainSubjectDisplay = effectiveValue(
       teacherData.mainSubject,
       teacherData.mainSubjectOther,
@@ -5288,9 +5503,7 @@ const TeacherProfile = () => {
                   {subjectTeacherLabel}
                 </p>
                 <p className={styles.viewProfileLocation}>
-                  {teacherData.city
-                    ? `${teacherData.city}`
-                    : "Location not added"}
+                  {teacherData.city ? `${teacherData.city}` : missing("contact", "Contact Details")}
                 </p>
               </div>
             </div>
@@ -5301,7 +5514,7 @@ const TeacherProfile = () => {
                   Age
                 </p>
                 <p className={styles.viewProfileStatValue}>
-                  {teacherData.age || "Not added"}
+                  {teacherData.age || missing("basic", "My Profile")}
                 </p>
               </div>
               <div className={styles.viewProfileStatCard}>
@@ -5309,7 +5522,7 @@ const TeacherProfile = () => {
                   Main Subject
                 </p>
                 <p className={styles.viewProfileStatValue}>
-                  {mainSubjectDisplay || "Not added"}
+                  {mainSubjectDisplay || missing("basic", "My Profile")}
                 </p>
               </div>
               <div className={styles.viewProfileStatCard}>
@@ -5317,7 +5530,7 @@ const TeacherProfile = () => {
                   Total Experience
                 </p>
                 <p className={styles.viewProfileStatValue}>
-                  {expDisplay}
+                  {expDisplay || missing("experience", "Experience")}
                 </p>
               </div>
               <div className={styles.viewProfileStatCard}>
@@ -5325,7 +5538,7 @@ const TeacherProfile = () => {
                   Highest Qualification
                 </p>
                 <p className={styles.viewProfileStatValue}>
-                  {highestDeg}
+                  {highestDeg || missing("qualification", "Qualification")}
                 </p>
               </div>
               <div className={styles.viewProfileStatCard}>
@@ -5333,7 +5546,7 @@ const TeacherProfile = () => {
                   University
                 </p>
                 <p className={styles.viewProfileStatValue}>
-                  {university}
+                  {university || missing("qualification", "Qualification")}
                 </p>
               </div>
               <div className={styles.viewProfileStatCard}>
@@ -5341,7 +5554,7 @@ const TeacherProfile = () => {
                   Area / City
                 </p>
                 <p className={styles.viewProfileStatValue}>
-                  {teacherData.city || "Not added"}
+                  {teacherData.city || missing("contact", "Contact Details")}
                 </p>
               </div>
             </div>
@@ -5444,7 +5657,9 @@ const TeacherProfile = () => {
                   ? "Checking Photo..."
                   : photoUploading
                     ? "Uploading Photo..."
-                    : "Upload Photo"}
+                    : profileImage
+                      ? "Change Photo"
+                      : "Upload Photo"}
                 <input
                   type="file"
                   hidden
@@ -5590,7 +5805,7 @@ const TeacherProfile = () => {
               </div>
             )}
             <div
-              className={sectionLocked ? styles.lockedSection : undefined}
+              className={sectionLocked ? `${styles.lockedSection} view-mode` : undefined}
               inert={sectionLocked}
               aria-disabled={sectionLocked || undefined}
             >

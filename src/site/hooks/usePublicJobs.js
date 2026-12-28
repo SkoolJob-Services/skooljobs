@@ -6,6 +6,7 @@ import { config } from "../../config/env";
 import { SAMPLE_JOBS } from "../data/sampleJobs";
 import { sessionStore } from "../../features/auth/sessionStore";
 
+import { formatSalaryText } from "../../lib/formatMoney";
 // Only jobs that are live and approved are shown on the public website.
 // Job statuses (job-contracts): ACTIVE, or SCHEDULED once its publishAt has passed.
 const isPublished = (job) =>
@@ -25,7 +26,7 @@ export const mapPublicJob = (job) => ({
   location: job.location || "",
   employmentType: job.employmentType || "",
   experience: job.experienceRequired || "",
-  salary: job.compensation || "",
+  salary: formatSalaryText(job.compensation || ""),
   description: job.description || "",
   qualifications: Array.isArray(job.qualificationsRequired)
     ? job.qualificationsRequired

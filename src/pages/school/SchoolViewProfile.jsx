@@ -3,6 +3,7 @@ import { Building2 } from "lucide-react";
 import styles from "./styles/SchoolViewProfile.module.css";
 import { Button } from "@cloudstrytech/ui-components";
 import { DocumentImage } from "../../components/DocumentImage";
+import { EmptyValue } from "../../components/EmptyValue";
 
 const SchoolViewProfile = () => {
   const navigate = useNavigate();
@@ -11,23 +12,26 @@ const SchoolViewProfile = () => {
   const p = schoolProfile || {};
   const address = [p.address?.city, p.address?.state].filter(Boolean).join(", ");
 
+  // Missing values: "Not provided" + a prompt to the School Profile tab where it is filled in.
+  const SECTION_LABELS = { basic: "Basic Information", other: "Other Information", address: "Address / Location" };
   const details = [
-    { label: "Email", value: p.contact?.email || currentUser.email || "Not added" },
-    { label: "Phone", value: p.contact?.phone || currentUser.phone || "Not added" },
-    { label: "City", value: address || currentUser.city || "Not added" },
-    { label: "Institute Name", value: schoolName },
-    { label: "Board", value: p.board || "Not added" },
-    { label: "Level", value: p.level || "Not added" },
-    { label: "Medium", value: p.medium || "Not added" },
-    { label: "Established", value: p.establishedYear || "Not added" },
-    { label: "Website", value: p.contact?.website || "Not added" },
+    { label: "Email", value: p.contact?.email || currentUser.email, section: "basic" },
+    { label: "Phone", value: p.contact?.phone || currentUser.phone, section: "basic" },
+    { label: "City", value: address || currentUser.city, section: "address" },
+    { label: "Institute Name", value: schoolName, section: "basic" },
+    { label: "Board", value: p.board, section: "other" },
+    { label: "Level", value: p.level, section: "other" },
+    { label: "Medium", value: p.medium, section: "other" },
+    { label: "Established", value: p.establishedYear, section: "other" },
+    { label: "Website", value: p.contact?.website, section: "basic" },
     {
       label: "Total Teachers",
       value: p.totalTeachers || currentUser.totalTeachers
         ? `${p.totalTeachers || currentUser.totalTeachers} Teachers`
-        : "Not added",
+        : "",
     },
   ];
+
 
   return (
     <div className={styles.wrap}>
@@ -70,7 +74,18 @@ const SchoolViewProfile = () => {
             {details.map((detail) => (
               <div key={detail.label} className={styles.detailCard}>
                 <p className={styles.detailLabel}>{detail.label}</p>
-                <p className={styles.detailValue}>{detail.value}</p>
+                <p className={styles.detailValue}>
+                  {detail.value || (
+                    <EmptyValue
+                      actionLabel={detail.section ? `Add in ${SECTION_LABELS[detail.section]}` : undefined}
+                      onAction={
+                        detail.section
+                          ? () => navigate(`/school/profile?section=${detail.section}`)
+                          : undefined
+                      }
+                    />
+                  )}
+                </p>
               </div>
             ))}
           </div>

@@ -32,6 +32,7 @@ import styles from "./SchoolLayout.module.css";
 import { InstallAppButton } from "../components/InstallAppButton";
 
 
+import { formatSalaryText } from "../lib/formatMoney";
 // Real JobResponse (job service) -> the shape SchoolManageJobs/SchoolJobDetail
 // already render. Status-transition fields (Active/Paused/Closed/Draft as a
 // user action) have no backend equivalent today - UpdateJobRequest carries no
@@ -57,7 +58,7 @@ const mapJobResponse = (job) => ({
   location: job.location,
   experience: job.experienceRequired,
   vacancies: job.vacancies,
-  salaryRange: job.compensation,
+  salaryRange: formatSalaryText(job.compensation),
   description: job.description,
   requirements: job.requirements,
   qualifications: Array.isArray(job.qualificationsRequired)
@@ -323,7 +324,7 @@ const SchoolLayout = () => {
             {schoolProfile?.schoolProfileId && (
               <label className={styles.logoUploadLabel}>
                 <Upload size={13} />
-                {logoImageValidating ? "Checking..." : logoUploading ? "Uploading..." : "Upload Institute Logo"}
+                {logoImageValidating ? "Checking..." : logoUploading ? "Uploading..." : logoImage ? "Change Institute Logo" : "Upload Institute Logo"}
                 <input
                   type="file"
                   hidden

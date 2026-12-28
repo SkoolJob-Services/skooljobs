@@ -3,6 +3,13 @@ import SectionCard from "./SectionCard";
 import styles from "./styles/JobDescriptionSection.module.css";
 import { Button } from "@cloudstrytech/ui-components";
 import { useImageUpload } from "../../lib/useImageUpload";
+import { useEffect } from "react";
+import { UndoAiButton } from "../UndoAiButton";
+import { editedSinceGenerated, useUndoHistory } from "../../lib/useUndoHistory";
+
+// The fields "AI Generate JD" writes.
+const JD_FIELDS = ["shortDescription", "description", "aiGeneratedImage"];
+const jdSnapshot = (form) => Object.fromEntries(JD_FIELDS.map((k) => [k, form[k] || ""]));
 
 const JobDescriptionSection = ({
   form,
@@ -24,6 +31,46 @@ const JobDescriptionSection = ({
     if (url) setField("jobLogoImage", url);
   };
 
+  // What "AI Generate JD" replaced, so "Undo AI text" can bring it back.
+  const history = useUndoHistory();
+  const hasText = Boolean(String(form.shortDescription || "").trim() || String(form.description || "").trim());
+
+  const handleGenerate = () => {
+    // Without a job title nothing is generated (the page says so): nothing to undo.
+    if (!form.jobTitle) {
+      onGenerateJD();
+      return;
+    }
+    if (
+      hasText &&
+      !window.confirm("Replace the current job descriptions with newly generated ones? You can undo this afterwards.")
+    ) {
+      return;
+    }
+    if (hasText || form.aiGeneratedImage) history.push({ before: jdSnapshot(form) });
+    onGenerateJD();
+  };
+
+  // Once the generated text arrives, remember it (to warn about later edits on undo).
+  const { setGenerated, peek } = history;
+  useEffect(() => {
+    if (!generating && peek && peek.generated === undefined) setGenerated(jdSnapshot(form));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generating]);
+
+  const handleUndo = () => {
+    const entry = history.peek;
+    if (!entry) return;
+    if (
+      editedSinceGenerated(jdSnapshot(form), entry.generated) &&
+      !window.confirm("Undo the AI text? Changes you made after generating will be lost too.")
+    ) {
+      return;
+    }
+    history.undo();
+    JD_FIELDS.forEach((key) => setField(key, entry.before[key]));
+  };
+
   const displayImage = form.jobLogoImage || form.aiGeneratedImage;
 
   return (
@@ -34,15 +81,20 @@ const JobDescriptionSection = ({
             Describe the role, responsibilities, and what you're looking for in an
             ideal candidate.
           </p>
-          <Button
-            variant="filled"
-            onClick={onGenerateJD}
-            disabled={generating}
-            className={styles.generateButton}
-            startIcon={<Wand2 size={13} />}
-          >
-            {generating ? "Generating…" : "AI Generate JD"}
-          </Button>
+          <div className={styles.aiActions}>
+            {history.canUndo && !generating && (
+              <UndoAiButton onClick={handleUndo} count={history.count} />
+            )}
+            <Button
+              variant="filled"
+              onClick={handleGenerate}
+              disabled={generating}
+              className={styles.generateButton}
+              startIcon={<Wand2 size={13} />}
+            >
+              {generating ? "Generating…" : "AI Generate JD"}
+            </Button>
+          </div>
         </div>
 
         <div>

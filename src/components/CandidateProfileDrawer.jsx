@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EmptyValue } from "./EmptyValue";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import {
   Bookmark, Calendar, FileText, X, CheckCircle2, XCircle, User, MapPin,
@@ -413,7 +414,7 @@ export function CandidateProfileDrawer({ applicantId, onClose, onScheduleIntervi
                       {publicProfileData.currentJob || "Teacher"}
                     </p>
                     <p className={styles.profileModalLocation}>
-                      <MapPin size={14} /> {publicProfileData.city || "Location not added"}
+                      <MapPin size={14} /> {publicProfileData.city || <EmptyValue />}
                     </p>
                   </div>
                 </div>
@@ -432,7 +433,7 @@ export function CandidateProfileDrawer({ applicantId, onClose, onScheduleIntervi
               ].map((s) => (
                 <div key={s.label} className={styles.statCard}>
                   <p className={styles.statLabel}>{s.label}</p>
-                  <p className={styles.statValue}>{s.value || "Not added"}</p>
+                  <p className={styles.statValue}>{s.value || <EmptyValue />}</p>
                 </div>
               ))}
             </div>

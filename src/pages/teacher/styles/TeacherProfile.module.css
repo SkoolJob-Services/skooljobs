@@ -2360,11 +2360,7 @@ span.viewProfileAvatar {
   cursor: default;
 }
 
-.lockedSection input,
-.lockedSection textarea,
-.lockedSection select {
-  background-color: var(--color-surface-muted);
-}
+/* View-only fields: plain values without a border (see .view-mode in index.css). */
 
 /* Teaching experience: Edit above Delete, both the same width. */
 .experienceTable .actionCell .tableActionsRow {
@@ -2570,3 +2566,64 @@ span.viewProfileAvatar {
   .sidebarNavBtn { padding: 0.4rem 1rem; }
   .sidebarScoreCard, .sidebarNav { margin-top: 0.5rem; }
 }
+
+/* Selected section keeps its white background on hover (light tint only). */
+.sidebarNavBtn.sidebarNavBtnActive:hover { background-color: var(--color-light); color: var(--color-primary); }
+
+/* ── Classes Taught: one entry per class, wrapping, with add/remove ─────── */
+.classesTaughtRow { flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+.classEntry { display: flex; align-items: center; gap: 0.5rem; }
+@media (min-width: 640px) {
+  .classEntry .classSelectWrap { width: 11rem; flex: 0 0 11rem; }
+}
+
+/* ── Remove (×) buttons for languages and classes: visible and easy to hit ─ */
+.languageRemoveBtn {
+  flex-shrink: 0;
+  height: var(--filter-height);
+  width: var(--filter-height);
+  border: 1.5px solid #f87171;
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+.languageRemoveBtn:hover {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
+}
+.languageRemoveBtn:focus-visible { outline: 2px solid var(--color-danger); outline-offset: 2px; }
+
+/* ── Write-up word counter: green inside 50–100 words, red outside ──────── */
+.wordCountText { font-size: var(--text-sm); }
+.wordCountOk { color: var(--color-success); font-weight: 600; }
+.wordCountBad { color: var(--color-danger); font-weight: 600; }
+
+/* AI Generate + Undo AI text, side by side. */
+.aiActionsRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.coverLetterEditor {
+  display: block;
+  width: 100%;
+  min-height: 16rem;
+  resize: vertical;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.875rem 1rem;
+  font: inherit;
+  line-height: 1.6;
+}
+.coverLetterEditor:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+
+/* Long values (e.g. a long "Conducted By" or award name) wrap inside the saved
+   award / course cards and table cells instead of running past the card. */
+.savedEntryCard { min-width: 0; overflow: hidden; }
+.savedEntryGrid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.tableCell { overflow-wrap: anywhere; word-break: break-word; }
+
+/* Resume row actions: standard outlined buttons, wrapping on small screens. */
+.compactSavedActions { flex-wrap: wrap; align-items: center; justify-content: flex-end; }

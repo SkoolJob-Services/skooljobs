@@ -10,6 +10,7 @@ import { BrandLogo } from "../components/BrandLogo";
 import { useTenant } from "../features/tenant/TenantContext";
 import { sessionStore } from "../features/auth/sessionStore";
 
+import { formatSalaryText } from "../lib/formatMoney";
 const PublicJobView = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
@@ -167,8 +168,8 @@ function fromJobResponse(j) {
     employmentType: j.employmentType,
     type: j.employmentType,
     experience: j.experienceRequired,
-    salaryRange: j.compensation,
-    salary: j.compensation,
+    salaryRange: formatSalaryText(j.compensation),
+    salary: formatSalaryText(j.compensation),
     description: j.description,
     requirements: j.requirements,
     qualifications,

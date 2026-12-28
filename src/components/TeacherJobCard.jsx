@@ -28,9 +28,11 @@ const TeacherJobCard = ({ job, appliedJobs, savedJobs, onApply, onSave }) => {
             <p className={styles.school}>{job.school}</p>
           </div>
         </div>
-        <span className={styles.matchBadge}>
-          {job.match}% Match
-        </span>
+        {job.match != null && (
+          <span className={styles.matchBadge}>
+            {job.match}% Match
+          </span>
+        )}
       </div>
 
       <div className={styles.infoGrid}>

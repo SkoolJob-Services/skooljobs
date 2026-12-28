@@ -465,3 +465,16 @@
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
 }
+
+/* The selected menu item keeps its white background (and blue text) on hover;
+   only a light tint shows it is under the pointer. */
+.navButton.navButtonActive,
+.navButton.navButtonActive:hover,
+.navButton.navButtonActive:focus-visible {
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+}
+.navButton.navButtonActive:hover {
+  background-color: var(--color-light);
+}
+.subNavButton.subNavButtonActive:hover { background-color: rgba(255, 255, 255, 0.2); }

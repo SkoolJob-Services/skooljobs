@@ -1,3 +1,4 @@
+import { formatSalaryText } from "./formatMoney";
 // Post-a-job form (components/postjob) → the job service's CreateJobRequest (POST /jobs, action
 // CREATE). Shared by the school's and the ADMIN's Post a New Job pages.
 
@@ -45,7 +46,7 @@ export function buildJobApiPayload(form, { schoolProfileId, postedByUserId } = {
       ? new Date(`${form.publishDate}T${form.publishTime}`).toISOString()
       : undefined;
 
-  const compensation = buildCompensationString(form);
+  const compensation = formatSalaryText(buildCompensationString(form));
 
   return {
     schoolProfileId: schoolProfileId || undefined,

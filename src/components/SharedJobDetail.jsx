@@ -3,7 +3,7 @@ import {
   Briefcase,
   Calendar,
   MapPin,
-  DollarSign,
+  IndianRupee,
   Users,
   Award,
   BookOpen,
@@ -37,7 +37,8 @@ const SharedJobDetail = ({
   const experience = useMemo(() => job?.experience || "Any Experience", [job]);
   const vacancies = useMemo(() => job?.vacancies || "1", [job]);
   const expiryDate = useMemo(() => job?.expiryDate || "30 Jun 2026", [job]);
-  const match = useMemo(() => job?.match || "95", [job]);
+  // Same formula as everywhere (TeacherLayout → lib/jobMatch.js); nothing made up.
+  const match = useMemo(() => job?.match, [job]);
 
   const description = useMemo(() => {
     return job?.description ||
@@ -97,13 +98,13 @@ const SharedJobDetail = ({
                     <Briefcase size={13} /> {employmentType}
                   </span>
                   <span className={styles.badgeSalary}>
-                    <DollarSign size={13} /> {salaryRange}
+                    <IndianRupee size={13} /> {salaryRange}
                   </span>
                 </div>
               </div>
 
               <div className={styles.headerActions}>
-                {showMatch && (
+                {showMatch && match != null && (
                   <span className={styles.matchBadge}>
                     {match}% Match
                   </span>

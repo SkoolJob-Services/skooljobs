@@ -1,3 +1,4 @@
+import { formatSalaryText } from "../../lib/formatMoney";
 // Job statuses as the school pages write them to the shared "skooljobs_jobs" list.
 export const PENDING = "Pending Approval";
 export const APPROVED_STATUSES = ["Approved", "Active", "Scheduled"];
@@ -51,7 +52,7 @@ export function fromJobResponse(job) {
     location: job.location,
     experience: job.experienceRequired,
     vacancies: job.vacancies,
-    salaryRange: job.compensation,
+    salaryRange: formatSalaryText(job.compensation),
     description: job.description,
     schoolName: job.schoolName,
     schoolProfileId: job.schoolProfileId,

@@ -26,7 +26,12 @@ export function SignupVerifyPage() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const signupPin = useSignupPin(submitting);
+  // Set when sign-up has completed: where to go and what to show on the login page.
+  // Clearing pendingSignup re-renders this page before the navigation to /login lands,
+  // and without this the "no pending sign-up" guard below sent the person back to /signup.
+  const [completed, setCompleted] = useState<{ identifier?: string; notice: string } | null>(null);
 
+  if (completed) return <Navigate to="/login" replace state={completed} />;
   if (!pendingSignup) return <Navigate to="/signup" replace />;
   const { request, channels, sessionId } = pendingSignup;
 
@@ -88,20 +93,18 @@ export function SignupVerifyPage() {
         [request.firstName, identifier ? maskIdentifier(identifier) : ""].filter(Boolean).join(" · "),
         identifier,
       );
-      setPendingSignup(null);
-      setSignupDraft(null);
       // Straight to login: the account is created in the background (202) and is usually
       // ready by the time the person has entered their login code. With a PIN saved on this
-      // device, login offers "Log in with your PIN" too.
-      navigate("/login", {
-        replace: true,
-        state: {
-          identifier,
-          notice: pinSaved
-            ? "Your details are verified. Log in with your PIN, or with a one-time code."
-            : "Your details are verified and your account is ready. Log in to continue.",
-        },
+      // device, login offers "Log in with your PIN" too. The <Navigate> above does the move,
+      // in the same render that clears the pending sign-up.
+      setCompleted({
+        identifier,
+        notice: pinSaved
+          ? "Your details are verified. Log in with your PIN, or with a one-time code."
+          : "Your details are verified and your account is ready. Log in to continue.",
       });
+      setPendingSignup(null);
+      setSignupDraft(null);
     } catch (error) {
       if (signupPin.showServerError(error)) return;
       const status = statusOf(error);
