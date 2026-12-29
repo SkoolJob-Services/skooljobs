@@ -209,6 +209,11 @@ export function rankedQualifications(list) {
     );
 }
 
+/** Sort order of the qualification tables: latest year first, the higher level first within a year, no year last. */
+export function byLatestYear(a, b) {
+  return Number(b?.year || 0) - Number(a?.year || 0) || qualificationRank(b) - qualificationRank(a);
+}
+
 /** The saved qualification of the highest level, or null. */
 export function highestQualification(list) {
   return rankedQualifications(list)[0] || null;
@@ -378,8 +383,19 @@ export function formatPercentage(value) {
   return String(Math.round(n * 100) / 100);
 }
 
+/** Field errors of an award or course: type, name, who gave it and year are all required. */
+export function validateAchievement({ type, name, by, year } = {}, { nameLabel, byLabel, ...yearOptions } = {}) {
+  const errors = {};
+  if (isBlank(type)) errors.type = "Select the type.";
+  if (isBlank(name)) errors.name = `${nameLabel || "Name"} is required.`;
+  if (isBlank(by)) errors.by = `${byLabel || "Organization"} is required.`;
+  const yearError = isBlank(year) ? "Year is required." : validateAchievementYear(year, yearOptions);
+  if (yearError) errors.year = yearError;
+  return errors;
+}
+
 /**
- * Year of an award or course (optional): when given, 4 digits from MIN_PASSING_YEAR to
+ * Year of an award or course: when given, 4 digits from MIN_PASSING_YEAR to
  * this year, and not before the year of birth.
  */
 export function validateAchievementYear(value, { birthYear, today = new Date(), label = "Year" } = {}) {

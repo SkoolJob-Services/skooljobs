@@ -9,6 +9,8 @@ import { Input } from "@cloudstrytech/ui-components";
  * web component that keeps showing what was typed even when React's value doesn't
  * change, so a rejected key is also removed from the field itself.
  * `padOnBlur` turns "3" into "03" when leaving the field (for day and month).
+ * `onComplete` is called when typing fills the last digit, e.g. to go on to the next field.
+ * The limit is applied here and not given to the Input, which would show a "2 / 2" counter.
  */
 export function NumericInput({
   value,
@@ -17,6 +19,7 @@ export function NumericInput({
   min,
   max,
   padOnBlur = false,
+  onComplete,
   inputMode = "numeric",
   ...rest
 }) {
@@ -41,7 +44,9 @@ export function NumericInput({
     const next = accept(raw);
     const shown = next === null ? current : next;
     if (ref.current && ref.current.value !== shown) ref.current.value = shown;
-    if (next !== null && next !== current) onChange(next);
+    if (next === null || next === current) return;
+    onChange(next);
+    if (next.length === maxLength) onComplete?.();
   };
 
   const handleKeyDown = (event) => {
@@ -50,10 +55,12 @@ export function NumericInput({
   };
 
   const handleBlur = () => {
-    if (!padOnBlur || current === "" || current.length >= maxLength) return;
-    const n = Number(current);
+    // What the field shows now: when onComplete moves on, `current` is still the value before.
+    const shown = String(ref.current?.value ?? current);
+    if (!padOnBlur || shown === "" || shown.length >= maxLength) return;
+    const n = Number(shown);
     if (min !== undefined && n < min) return;
-    onChange(current.padStart(maxLength, "0"));
+    onChange(shown.padStart(maxLength, "0"));
   };
 
   return (
@@ -63,7 +70,6 @@ export function NumericInput({
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
-      maxLength={maxLength}
       inputMode={inputMode}
       {...rest}
     />

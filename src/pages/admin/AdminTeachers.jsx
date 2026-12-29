@@ -413,7 +413,7 @@ const AdminTeachers = () => {
               {field("main_subject", "Main subject", { required: true })}
               {field("current_job_title", "Current job title")}
               {field("highest_qualification_1", "Highest qualification")}
-              {field("highest_qualification_2", "Second qualification")}
+              {field("highest_qualification_2", "Professional higher qualification")}
               {field("nationality", "Nationality")}
             </div>
             <label className={styles.field}>

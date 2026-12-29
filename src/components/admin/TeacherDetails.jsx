@@ -12,7 +12,8 @@ export const TeacherDetails = ({ teacher: t }) => {
     ["Additional subjects", (t.additional_subjects || []).join(", ")],
     ["Classes taught", (t.classes_taught || []).join(", ")],
     ["Languages", (t.languages || []).map((l) => `${l.language} (${l.proficiency})`).join(", ")],
-    ["Highest qualification", [t.highest_qualification_1, t.highest_qualification_2].filter(Boolean).join(", ")],
+    ["Highest qualification", t.highest_qualification_1],
+    ["Professional higher qualification", t.highest_qualification_2],
     ["WhatsApp", t.contact?.whatsapp],
     ["Secondary email", pick(t.contact, "secondary_email", "secondaryEmail")],
     [

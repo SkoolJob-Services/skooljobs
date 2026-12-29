@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  byLatestYear,
   cityMatchesPin,
   formatDisplayDate,
   highestQualification,
   pinLookupFrom,
   rankedQualifications,
+  validateAchievement,
   validateAddress,
   validateDob,
   validateExperience,
@@ -96,6 +98,23 @@ describe("qualifications", () => {
     expect(validateQualification({ ...higher, degree: "PhD / Doctorate" }, { today: TODAY, existing: saved })).toEqual({});
   });
 
+  it("lists the latest year first, the higher level first within a year, and no year last", () => {
+    const list = [
+      { degree: "Master's Degree", year: "2026" },
+      { degree: "Diploma" },
+      { degree: "Bachelor's Degree", year: "2024" },
+      { degree: "PhD / Doctorate", year: 2025 },
+      { degree: "Post Doctorate", year: "2026" },
+    ];
+    expect([...list].sort(byLatestYear).map((q) => q.degree)).toEqual([
+      "Post Doctorate",
+      "Master's Degree",
+      "PhD / Doctorate",
+      "Bachelor's Degree",
+      "Diploma",
+    ]);
+  });
+
   it("finds the highest qualification", () => {
     const list = [
       { degree: "Bachelor's Degree", year: "2010" },
@@ -139,6 +158,28 @@ describe("experience", () => {
   });
   it("formats dates", () => {
     expect(formatDisplayDate("2021-03-15")).toBe("15 Mar 2021");
+  });
+});
+
+describe("awards and courses", () => {
+  const full = { type: "Award", name: "Best Teacher", by: "DPS", year: "2020" };
+  const options = { today: new Date("2026-06-01"), birthYear: "1990", nameLabel: "Name of the award", byLabel: "Presented by" };
+
+  it("needs all four fields", () => {
+    expect(validateAchievement(full, options)).toEqual({});
+    expect(validateAchievement({ type: "", name: "  ", by: "", year: "" }, options)).toEqual({
+      type: "Select the type.",
+      name: "Name of the award is required.",
+      by: "Presented by is required.",
+      year: "Year is required.",
+    });
+    expect(Object.keys(validateAchievement({ type: "Award" }, options))).toEqual(["name", "by", "year"]);
+  });
+
+  it("checks the year", () => {
+    expect(validateAchievement({ ...full, year: "zxc" }, options).year).toMatch(/4-digit/);
+    expect(validateAchievement({ ...full, year: "2027" }, options).year).toMatch(/between/);
+    expect(validateAchievement({ ...full, year: "1980" }, options).year).toMatch(/birth/);
   });
 });
 

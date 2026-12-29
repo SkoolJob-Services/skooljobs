@@ -31,6 +31,7 @@ import {
   UserRound,
 } from "lucide-react";
 import SelectOrOther from "../../components/ui/SelectOrOther";
+import { ReadOnlyField, ReadOnlyGrid, ReadOnlyTags } from "../../features/teacher/ReadOnlyFields";
 import { UndoAiButton } from "../../components/UndoAiButton";
 import { NumericInput } from "../../components/NumericInput";
 import { PercentageInput } from "../../components/PercentageInput";
@@ -54,13 +55,14 @@ import {
   NAME_MAX_LENGTH,
   QUALIFICATION_HIGHER,
   QUALIFICATION_SCHOOL,
+  byLatestYear,
   formatDisplayDate,
   formatPercentage,
   highestQualification,
   rankedQualifications,
   pinLookupFrom,
   qualificationLevel,
-  validateAchievementYear,
+  validateAchievement,
   validateAddress,
   validateDob,
   validateExperience,
@@ -184,6 +186,9 @@ const withoutErrors = (errors, ...keys) => {
   return next;
 };
 
+/** School names in Experience and Qualification. */
+const SCHOOL_NAME_MAX_LENGTH = 50;
+
 const blankQualification = {
   // "school" (Class 10 / 12) or "higher" (degree): the other section is greyed out.
   level: "",
@@ -254,11 +259,26 @@ const blankResumeData = {
   courseYear: "",
 };
 
-const hasValue = (item) =>
-  Object.values(item).some((value) => {
-    if (typeof value === "boolean") return value;
-    return String(value || "").trim();
-  });
+/** The award and the course form: where each value is kept in resumeData, and its texts. */
+const ENTRY_FORMS = {
+  award: {
+    keys: { type: "awardType", name: "awardName", by: "awardBy", year: "awardYear" },
+    typePlaceholder: "Select category",
+    nameLabel: "Name of the Award",
+    namePlaceholder: "e.g. Best Educator Award",
+    byLabel: "Presented By",
+    messages: { nameLabel: "Name of the award", byLabel: "Presented by" },
+  },
+  course: {
+    keys: { type: "courseType", name: "courseName", by: "conductedBy", year: "courseYear" },
+    typePlaceholder: "Select type",
+    nameLabel: "Name of the Course",
+    namePlaceholder: "e.g. Advanced Pedagogy",
+    byLabel: "Conducted By",
+    messages: { nameLabel: "Name of the course", byLabel: "Conducted by" },
+  },
+};
+const NO_ENTRY_ERRORS = { award: {}, course: {} };
 
 const validSectionIds = navItems.map((item) => item.id);
 
@@ -285,6 +305,7 @@ const TeacherProfile = () => {
   const editSnapshotRef = useRef(null);
   const setActiveSection = (id) => {
     if (editingSection && id !== editingSection) cancelEdit();
+    setEntryErrors(NO_ENTRY_ERRORS);
     setActiveSectionState(id);
     setSearchParams(id === "basic" ? {} : { section: id }, { replace: true });
   };
@@ -430,6 +451,8 @@ const TeacherProfile = () => {
   const experienceFormRef = useRef(null);
 
   const [resumeData, setResumeData] = useState(blankResumeData);
+  // Messages under the fields of the award and course forms, set by "Add" / "Update".
+  const [entryErrors, setEntryErrors] = useState(NO_ENTRY_ERRORS);
   const [savedAwards, setSavedAwards] = useState(() => {
     const saved = localStorage.getItem("skooljobs_teacher_awards");
     if (saved) {
@@ -1039,6 +1062,14 @@ const TeacherProfile = () => {
     setShowAreaDropdown(false);
     setAreaResults([]);
     setPincodeError("");
+  };
+
+  // Day filled → month, month filled → year; what is there gets selected, so typing replaces it.
+  const dobGridRef = useRef(null);
+  const focusDobField = (index) => {
+    const next = dobGridRef.current?.querySelectorAll("md-outlined-text-field")[index];
+    next?.focus();
+    next?.select?.();
   };
 
   const handleDobFieldChange = (field, value) => {
@@ -1924,31 +1955,59 @@ const TeacherProfile = () => {
     URL.revokeObjectURL(url);
   };
 
-  const addAward = async () => {
-    const award = {
-      type: resumeData.awardType,
-      name: resumeData.awardName,
-      by: resumeData.awardBy,
-      year: resumeData.awardYear,
-    };
+  const setEntryValue = (kind, field, value) => {
+    setResumeData((prev) => ({ ...prev, [ENTRY_FORMS[kind].keys[field]]: value }));
+    setEntryErrors((prev) => ({ ...prev, [kind]: withoutErrors(prev[kind], field) }));
+  };
 
-    if (!hasValue(award)) {
-      alert("Please enter award details before adding.");
-      return;
-    }
-    const awardCheck = validateFields({ name: award.name, by: award.by });
-    if (!awardCheck.valid) {
-      alert(Object.values(awardCheck.errors)[0]);
-      return;
-    }
-    const awardYearError = validateAchievementYear(award.year, {
-      birthYear: teacherData.dobYear,
-      label: "Award year",
+  /** The award / course as typed, or null with the messages shown under its fields. */
+  const checkEntry = (kind) => {
+    const { keys, messages } = ENTRY_FORMS[kind];
+    const valueOf = (field) => String(resumeData[keys[field]] ?? "").trim();
+    const entry = { type: valueOf("type"), name: valueOf("name"), by: valueOf("by"), year: valueOf("year") };
+    const errors = {
+      ...validateFields({ name: entry.name, by: entry.by }).errors,
+      ...validateAchievement(entry, { ...messages, birthYear: teacherData.dobYear }),
+    };
+    setEntryErrors((prev) => ({ ...prev, [kind]: errors }));
+    return Object.keys(errors).length ? null : entry;
+  };
+
+  /** Type, name, by and year of the award or course form: all required. */
+  const renderEntryFields = (kind) => {
+    const form = ENTRY_FORMS[kind];
+    const errors = entryErrors[kind];
+    const bind = (field) => ({
+      value: resumeData[form.keys[field]],
+      onChange: (value) => setEntryValue(kind, field, value),
     });
-    if (awardYearError) {
-      alert(awardYearError);
-      return;
-    }
+    return (
+      <>
+        <Field label="Type" required error={errors.type}>
+          <SearchSelect {...bind("type")} placeholder={form.typePlaceholder} options={lists.options(form.keys.type)} />
+        </Field>
+        <Field label={form.nameLabel} required error={errors.name}>
+          <Input {...bind("name")} placeholder={form.namePlaceholder} />
+        </Field>
+        <Field label={form.byLabel} required error={errors.by}>
+          <Input {...bind("by")} placeholder="Organization / Institute" />
+        </Field>
+        <Field label="Year" required error={errors.year}>
+          <NumericInput
+            {...bind("year")}
+            maxLength={4}
+            max={new Date().getFullYear()}
+            aria-label="Year (4 digits)"
+            placeholder="Year"
+          />
+        </Field>
+      </>
+    );
+  };
+
+  const addAward = async () => {
+    const award = checkEntry("award");
+    if (!award) return;
 
     const editing = editingAwardIndex;
     const updatedAwards =
@@ -1973,8 +2032,10 @@ const TeacherProfile = () => {
     }
   };
 
-  const clearAwardForm = () =>
+  const clearAwardForm = () => {
+    setEntryErrors((prev) => ({ ...prev, award: {} }));
     setResumeData((prev) => ({ ...prev, awardType: "", awardName: "", awardBy: "", awardYear: "" }));
+  };
 
   /** Edit: the saved award goes into the form; "Update Award" saves it back in its place. */
   const editAward = (index) => {
@@ -1987,6 +2048,7 @@ const TeacherProfile = () => {
       awardYear: award.year ? String(award.year) : "",
     }));
     setEditingAwardIndex(index);
+    setEntryErrors((prev) => ({ ...prev, award: {} }));
   };
 
   const cancelAwardEdit = () => {
@@ -2011,30 +2073,8 @@ const TeacherProfile = () => {
   };
 
   const addCourse = async () => {
-    const course = {
-      type: resumeData.courseType,
-      name: resumeData.courseName,
-      by: resumeData.conductedBy,
-      year: resumeData.courseYear,
-    };
-
-    if (!hasValue(course)) {
-      alert("Please enter course details before adding.");
-      return;
-    }
-    const courseCheck = validateFields({ name: course.name, by: course.by });
-    if (!courseCheck.valid) {
-      alert(Object.values(courseCheck.errors)[0]);
-      return;
-    }
-    const courseYearError = validateAchievementYear(course.year, {
-      birthYear: teacherData.dobYear,
-      label: "Course year",
-    });
-    if (courseYearError) {
-      alert(courseYearError);
-      return;
-    }
+    const course = checkEntry("course");
+    if (!course) return;
 
     const editing = editingCourseIndex;
     const updatedCourses =
@@ -2059,8 +2099,10 @@ const TeacherProfile = () => {
     }
   };
 
-  const clearCourseForm = () =>
+  const clearCourseForm = () => {
+    setEntryErrors((prev) => ({ ...prev, course: {} }));
     setResumeData((prev) => ({ ...prev, courseType: "", courseName: "", conductedBy: "", courseYear: "" }));
+  };
 
   /** Edit: the saved course goes into the form; "Update Course" saves it back in its place. */
   const editCourse = (index) => {
@@ -2073,6 +2115,7 @@ const TeacherProfile = () => {
       courseYear: course.year ? String(course.year) : "",
     }));
     setEditingCourseIndex(index);
+    setEntryErrors((prev) => ({ ...prev, course: {} }));
   };
 
   const cancelCourseEdit = () => {
@@ -2360,17 +2403,33 @@ const TeacherProfile = () => {
     return errors;
   };
 
+  const saveQualification = async () => {
+    if (await saveQualificationDraft()) alert("Qualification saved successfully");
+  };
+  const saveExperience = async () => {
+    if (await saveExperienceDraft()) alert("Experience saved successfully");
+  };
+
+  // "Save Changes" and Enter in a field. Every other button in this form needs type="button":
+  // the library's Button submits the form by default.
   const handleSubmit = async (e) => {
     e.preventDefault();
     // Enter in a read-only section must not save anything.
     if (EDITABLE_SECTIONS.includes(activeSection) && editingSection !== activeSection) return;
     if (activeSection === "qualification" && showQualificationForm) {
-      if (await saveQualificationDraft()) alert("Qualification saved successfully");
+      await saveQualification();
       return;
     }
 
     if (activeSection === "experience" && showExperienceForm) {
-      if (await saveExperienceDraft()) alert("Experience saved successfully");
+      await saveExperience();
+      return;
+    }
+
+    if (activeSection === "achievements") {
+      const card = document.activeElement?.closest("[data-entry]")?.dataset.entry;
+      if (card === "award") await addAward();
+      if (card === "course") await addCourse();
       return;
     }
 
@@ -2514,7 +2573,7 @@ const TeacherProfile = () => {
       <div className={styles.basicInfoDobGrid}>
         <div className={styles.flexColStart}>
           <label className={labelClass}>DOB</label>
-          <div className={styles.dobInputGrid}>
+          <div className={styles.dobInputGrid} ref={dobGridRef}>
             {/* Digits only: day 01–31, month 01–12, two digits at most. */}
             <NumericInput
               value={teacherData.dobDay}
@@ -2524,6 +2583,7 @@ const TeacherProfile = () => {
               max={31}
               padOnBlur
               onChange={(value) => handleDobFieldChange("dobDay", value)}
+              onComplete={() => focusDobField(1)}
             />
             <NumericInput
               value={teacherData.dobMonth}
@@ -2533,6 +2593,7 @@ const TeacherProfile = () => {
               max={12}
               padOnBlur
               onChange={(value) => handleDobFieldChange("dobMonth", value)}
+              onComplete={() => focusDobField(2)}
             />
 
             <SearchSelect
@@ -2855,7 +2916,7 @@ const TeacherProfile = () => {
         <div className={styles.lgColSpan3}>
           <div className={styles.qualificationGrid}>
             <span className={styles.qualificationLabel}>
-              Highest Qualification 1
+              Highest Qualification
             </span>
             <div>
               <SelectOrOther
@@ -2867,7 +2928,7 @@ const TeacherProfile = () => {
               />
             </div>
             <span className={styles.qualificationLabel}>
-              Highest Qualification 2
+              Professional Higher Qualification
             </span>
             <div>
               <SelectOrOther
@@ -3285,7 +3346,7 @@ const TeacherProfile = () => {
                       <Input
                         value={qualificationDraft.school}
                         placeholder="Enter school name"
-                        maxLength={120}
+                        maxLength={SCHOOL_NAME_MAX_LENGTH}
                         disabled={draftQualificationLevel === QUALIFICATION_HIGHER}
                         onChange={(value) =>
                           updateQualification("school", value)
@@ -3404,13 +3465,15 @@ const TeacherProfile = () => {
             </div>
             <div className={styles.formActionsRow}>
               <Button
+                type="button"
                 variant="filled"
                 startIcon="saveIcon"
-                onClick={saveQualificationDraft}
+                onClick={saveQualification}
               >
                 Save
               </Button>
               <Button
+                type="button"
                 variant="filled"
                 startIcon="plusIcon"
                 onClick={saveAndAddQualification}
@@ -3453,7 +3516,7 @@ const TeacherProfile = () => {
     </>
   );
 
-  /** Saved qualifications of one level; Edit / Delete use the index in savedQualifications. */
+  /** Saved qualifications of one level, latest year first; Edit / Delete use the index in savedQualifications. */
   const renderQualificationTable = (title, level, headings, cellsOf) => {
     const rows = savedQualifications
       .map((item, index) => ({ item, index }))
@@ -3461,7 +3524,8 @@ const TeacherProfile = () => {
         level === QUALIFICATION_SCHOOL
           ? qualificationLevel(item) === QUALIFICATION_SCHOOL
           : qualificationLevel(item) !== QUALIFICATION_SCHOOL,
-      );
+      )
+      .sort((a, b) => byLatestYear(a.item, b.item));
     return (
       <div className={styles.savedListCard}>
         <h3 className={styles.savedListTitle}>{title}</h3>
@@ -3529,6 +3593,7 @@ const TeacherProfile = () => {
       <div className={styles.sectionStack7}>
         {!showExperienceForm && (
           <Button
+            type="button"
             variant="primary"
             onClick={addExperience}
             startIcon="plusIcon"
@@ -3547,7 +3612,7 @@ const TeacherProfile = () => {
                 <Field label="Name of the School" required error={experienceErrors.school}>
                   <Input
                     value={experienceDraft.school}
-                    maxLength={120}
+                    maxLength={SCHOOL_NAME_MAX_LENGTH}
                     onChange={(value) =>
                       updateExperience("school", value)
                     }
@@ -3693,14 +3758,16 @@ const TeacherProfile = () => {
             </div>
             <div className={styles.formActionsRow}>
               <Button
+                type="button"
                 variant="primary"
-                onClick={saveExperienceDraft}
+                onClick={saveExperience}
                 startIcon="saveIcon"
               >
                 Save
               </Button>
 
               <Button
+                type="button"
                 variant="filled"
                 onClick={saveAndAddExperience}
                 startIcon="plusIcon"
@@ -3722,17 +3789,6 @@ const TeacherProfile = () => {
           ) : (
             <div className={styles.tableScrollWrap}>
               <table className={`${styles.dataTable} ${styles.experienceTable} ${styles.responsiveTable}`}>
-                <colgroup>
-                  <col className={styles.colSchool} />
-                  <col className={styles.colBoard} />
-                  <col className={styles.colPeriod} />
-                  <col className={styles.colPost} />
-                  <col className={styles.colSubject} />
-                  <col className={styles.colSubject} />
-                  <col className={styles.colSalary} />
-                  <col className={styles.colReason} />
-                  <col className={styles.colAction} />
-                </colgroup>
                 <thead className={styles.tableHead}>
                   <tr>
                     {[
@@ -3769,12 +3825,14 @@ const TeacherProfile = () => {
                         <td data-label="Board" className={styles.tableCell}>
                           {effectiveValue(item.board, item.boardOther) || "—"}
                         </td>
-                        <td data-label="Period" className={`${styles.tableCell} ${styles.noWrap}`}>
-                          {formatDisplayDate(item.startDate) || "—"}
-                          {" – "}
-                          {item.currentEmployer
-                            ? "Present"
-                            : formatDisplayDate(item.endDate) || "—"}
+                        <td data-label="Period" className={styles.tableCell}>
+                          {/* Wraps between the dates, never inside one. */}
+                          <span>
+                            <span className={styles.noWrap}>{formatDisplayDate(item.startDate) || "—"} –</span>{" "}
+                            <span className={styles.noWrap}>
+                              {item.currentEmployer ? "Present" : formatDisplayDate(item.endDate) || "—"}
+                            </span>
+                          </span>
                         </td>
                         <td data-label="Post" className={styles.tableCell}>
                           {effectiveValue(item.post, item.postOther) || "—"}
@@ -3840,7 +3898,7 @@ const TeacherProfile = () => {
         description="Add achievements, recognitions, and professional development courses to strengthen your profile."
       />
       <div className={styles.achievementsStack}>
-        <div className={styles.achievementCard}>
+        <div className={styles.achievementCard} data-entry="award">
           <div className={styles.achievementCardHeader}>
             <span className={styles.contactSubHeaderIcon}>
               <Trophy size={20} />
@@ -3850,64 +3908,17 @@ const TeacherProfile = () => {
             </h3>
           </div>
           <div className={styles.formGrid4}>
-            <Field label="Type">
-              <SearchSelect
-                value={resumeData.awardType}
-                onChange={(v) =>
-                  setResumeData((prev) => ({ ...prev, awardType: v }))
-                }
-                placeholder="Select category"
-                options={lists.options("awardType")}
-              />
-            </Field>
-            <Field label="Name of the Award">
-              <Input
-                value={resumeData.awardName}
-                onChange={(value) =>
-                  setResumeData((prev) => ({
-                    ...prev,
-                    awardName: value,
-                  }))
-                }
-              />
-            </Field>
-            <Field label="Presented By">
-              <Input
-                value={resumeData.awardBy}
-                onChange={(value) =>
-                  setResumeData((prev) => ({
-                    ...prev,
-                    awardBy: value,
-                  }))
-                }
-                placeholder="Organization / Institute"
-              />
-            </Field>
-            <Field label="Year">
-              <NumericInput
-                maxLength={4}
-                max={new Date().getFullYear()}
-                aria-label="Year (4 digits)"
-                value={resumeData.awardYear}
-                onChange={(value) =>
-                  setResumeData((prev) => ({
-                    ...prev,
-                    awardYear: value,
-                  }))
-                }
-                placeholder="Year"
-              />
-
-            </Field>
+            {renderEntryFields("award")}
             <Button
+              type="button"
               variant="filled"
               onClick={addAward}
               startIcon={editingAwardIndex !== null ? "editIcon" : "plusIcon"}
             >
-              {editingAwardIndex !== null ? "Update Award" : "Add Another Award"}
+              {editingAwardIndex !== null ? "Update Award" : "Add Award"}
             </Button>
             {editingAwardIndex !== null && (
-              <Button variant="outlined" onClick={cancelAwardEdit}>
+              <Button type="button" variant="outlined" onClick={cancelAwardEdit}>
                 Cancel
               </Button>
             )}
@@ -3951,10 +3962,10 @@ const TeacherProfile = () => {
                       </p>
                     </div>
                     <div className={styles.tableActionsRow}>
-                      <Button variant="outlined" onClick={() => editAward(index)} startIcon="editIcon">
+                      <Button type="button" variant="outlined" onClick={() => editAward(index)} startIcon="editIcon">
                         Edit
                       </Button>
-                      <Button variant="outlined" onClick={() => void removeAward(index)} startIcon="deleteIcon">
+                      <Button type="button" variant="outlined" onClick={() => void removeAward(index)} startIcon="deleteIcon">
                         Delete
                       </Button>
                     </div>
@@ -3964,7 +3975,7 @@ const TeacherProfile = () => {
             )}
           </div>
         </div>
-        <div className={styles.achievementCard}>
+        <div className={styles.achievementCard} data-entry="course">
           <div className={styles.achievementCardHeader}>
             <span className={styles.contactSubHeaderIcon}>
               <BookOpen size={20} />
@@ -3974,64 +3985,17 @@ const TeacherProfile = () => {
             </h3>
           </div>
           <div className={styles.formGrid4}>
-            <Field label="Type">
-              <SearchSelect
-                value={resumeData.courseType}
-                onChange={(v) =>
-                  setResumeData((prev) => ({ ...prev, courseType: v }))
-                }
-                placeholder="Select type"
-                options={lists.options("courseType")}
-              />
-            </Field>
-            <Field label="Name of the Course">
-              <Input
-                value={resumeData.courseName}
-                onChange={(value) =>
-                  setResumeData((prev) => ({
-                    ...prev,
-                    courseName: value,
-                  }))
-                }
-                placeholder="e.g. Advanced Pedagogy"
-              />
-            </Field>
-            <Field label="Conducted By">
-              <Input
-                value={resumeData.conductedBy}
-                onChange={(value) =>
-                  setResumeData((prev) => ({
-                    ...prev,
-                    conductedBy: value,
-                  }))
-                }
-                placeholder="Organization / Institute"
-              />
-            </Field>
-            <Field label="Year">
-              <NumericInput
-                maxLength={4}
-                max={new Date().getFullYear()}
-                aria-label="Year (4 digits)"
-                value={resumeData.courseYear}
-                onChange={(value) =>
-                  setResumeData((prev) => ({
-                    ...prev,
-                    courseYear: value,
-                  }))
-                }
-                placeholder="Year"
-              />
-            </Field>
+            {renderEntryFields("course")}
             <Button
+              type="button"
               variant="filled"
               onClick={addCourse}
               startIcon={editingCourseIndex !== null ? "editIcon" : "plusIcon"}
             >
-              {editingCourseIndex !== null ? "Update Course" : "Add Another Course"}
+              {editingCourseIndex !== null ? "Update Course" : "Add Course"}
             </Button>
             {editingCourseIndex !== null && (
-              <Button variant="outlined" onClick={cancelCourseEdit}>
+              <Button type="button" variant="outlined" onClick={cancelCourseEdit}>
                 Cancel
               </Button>
             )}
@@ -4075,10 +4039,10 @@ const TeacherProfile = () => {
                       </p>
                     </div>
                     <div className={styles.tableActionsRow}>
-                      <Button variant="outlined" onClick={() => editCourse(index)} startIcon="editIcon">
+                      <Button type="button" variant="outlined" onClick={() => editCourse(index)} startIcon="editIcon">
                         Edit
                       </Button>
-                      <Button variant="outlined" onClick={() => void removeCourse(index)} startIcon="deleteIcon">
+                      <Button type="button" variant="outlined" onClick={() => void removeCourse(index)} startIcon="deleteIcon">
                         Delete
                       </Button>
                     </div>
@@ -4348,6 +4312,7 @@ const TeacherProfile = () => {
                   </h4>
                   {!showQualificationForm && (
                     <Button
+                      type="button"
                       variant="filled"
                       onClick={addQualification}
                       className={styles.addInlineBtn}
@@ -4381,6 +4346,7 @@ const TeacherProfile = () => {
                               <Field label="School Name">
                                 <input
                                   value={qualificationDraft.school}
+                                  maxLength={SCHOOL_NAME_MAX_LENGTH}
                                   onChange={(e) =>
                                     updateQualification("school", e.target.value)
                                   }
@@ -4486,14 +4452,16 @@ const TeacherProfile = () => {
                     </div>
                     <div className={styles.nestedFormActionsRow}>
                       <Button
+                        type="button"
                         variant="filled"
-                        onClick={saveQualificationDraft}
+                        onClick={saveQualification}
                         className={styles.smallSaveBtn}
                       >
                         Save
                       </Button>
 
                       <Button
+                        type="button"
                         variant="outlined"
                         onClick={() => setShowQualificationForm(false)}
                         className={styles.smallCancelBtn}
@@ -4531,6 +4499,7 @@ const TeacherProfile = () => {
                         </div>
                         <div className={styles.compactSavedActions}>
                           <Button
+                            type="button"
                             variant="filled"
                             onClick={() => editQualification(idx)}
                             className={styles.editLinkBtn}
@@ -4539,6 +4508,7 @@ const TeacherProfile = () => {
                           </Button>
 
                           <Button
+                            type="button"
                             variant="filled"
                             onClick={() => removeQualification(idx)}
                             className={styles.deleteLinkBtn}
@@ -4560,6 +4530,7 @@ const TeacherProfile = () => {
                   </h4>
                   {!showExperienceForm && (
                     <Button
+                      type="button"
                       variant="filled"
                       onClick={addExperience}
                       className={styles.addInlineBtn}
@@ -4578,6 +4549,7 @@ const TeacherProfile = () => {
                       <Field label="School Name">
                         <Input
                           value={experienceDraft.school}
+                          maxLength={SCHOOL_NAME_MAX_LENGTH}
                           placeholder="Enter school/employer name"
                           onChange={(value) =>
                             updateExperience("school", value)
@@ -4695,14 +4667,16 @@ const TeacherProfile = () => {
                     </div>
                     <div className={styles.nestedFormActionsRow}>
                       <Button
+                        type="button"
                         variant="filled"
-                        onClick={saveExperienceDraft}
+                        onClick={saveExperience}
                         className={styles.smallSaveBtn}
                       >
                         Save
                       </Button>
 
                       <Button
+                        type="button"
                         variant="outlined"
                         onClick={() => setShowExperienceForm(false)}
                         className={styles.smallCancelBtn}
@@ -4737,6 +4711,7 @@ const TeacherProfile = () => {
                         </div>
                         <div className={styles.compactSavedActions}>
                           <Button
+                            type="button"
                             variant="filled"
                             onClick={() => editExperience(idx)}
                             className={styles.editLinkBtn}
@@ -4745,6 +4720,7 @@ const TeacherProfile = () => {
                           </Button>
 
                           <Button
+                            type="button"
                             variant="filled"
                             onClick={() => removeExperience(idx)}
                             className={styles.deleteLinkBtn}
@@ -4769,58 +4745,9 @@ const TeacherProfile = () => {
                     Awards &amp; Recognitions
                   </p>
                   <div className={styles.formGrid4ItemsEnd}>
-                    <Field label="Type">
-                      <SearchSelect
-                        value={resumeData.awardType}
-                        onChange={(v) =>
-                          setResumeData((prev) => ({ ...prev, awardType: v }))
-                        }
-                        placeholder="Select category"
-                        options={lists.options("awardType")}
-                      />
-                    </Field>
-                    <Field label="Name of the Award">
-                      <Input
-                        value={resumeData.awardName}
-                        placeholder="e.g. Best Educator Award"
-                        onChange={(value) =>
-                          setResumeData((prev) => ({
-                            ...prev,
-                            awardName: value,
-                          }))
-                        }
-                      />
-                    </Field>
-
-                    <Field label="Presented By">
-                      <Input
-                        value={resumeData.awardBy}
-                        placeholder="Organization / Institute"
-                        onChange={(value) =>
-                          setResumeData((prev) => ({
-                            ...prev,
-                            awardBy: value,
-                          }))
-                        }
-                      />
-                    </Field>
-
-                    <Field label="Year">
-                      <NumericInput
-                        maxLength={4}
-                        max={new Date().getFullYear()}
-                        aria-label="Year (4 digits)"
-                        value={resumeData.awardYear}
-                        placeholder="Year"
-                        onChange={(value) =>
-                          setResumeData((prev) => ({
-                            ...prev,
-                            awardYear: value,
-                          }))
-                        }
-                      />
-                    </Field>
+                    {renderEntryFields("award")}
                      <Button
+                       type="button"
                     startIcon="plusIcon"
                     onClick={addAward}
                   >
@@ -4840,6 +4767,7 @@ const TeacherProfile = () => {
                             {award.year})
                           </span>
                           <Button
+                            type="button"
                             variant="filled"
                             onClick={() =>
                               setSavedAwards((prev) =>
@@ -4861,58 +4789,9 @@ const TeacherProfile = () => {
                     Additional Courses &amp; Certifications
                   </p>
                   <div className={styles.formGrid4ItemsEnd}>
-                    <Field label="Type">
-                      <SearchSelect
-                        value={resumeData.courseType}
-                        onChange={(v) =>
-                          setResumeData((prev) => ({ ...prev, courseType: v }))
-                        }
-                        placeholder="Select type"
-                        options={lists.options("courseType")}
-                      />
-                    </Field>
-                    <Field label="Name of the Course">
-                      <Input
-                        value={resumeData.courseName}
-                        placeholder="e.g. Advanced Pedagogy"
-                        onChange={(value) =>
-                          setResumeData((prev) => ({
-                            ...prev,
-                            courseName: value,
-                          }))
-                        }
-                      />
-                    </Field>
-
-                    <Field label="Conducted By">
-                      <Input
-                        value={resumeData.conductedBy}
-                        placeholder="Organization / Institute"
-                        onChange={(value) =>
-                          setResumeData((prev) => ({
-                            ...prev,
-                            conductedBy: value,
-                          }))
-                        }
-                      />
-                    </Field>
-
-                    <Field label="Year">
-                      <NumericInput
-                        maxLength={4}
-                        max={new Date().getFullYear()}
-                        aria-label="Year (4 digits)"
-                        value={resumeData.courseYear}
-                        placeholder="Year"
-                        onChange={(value) =>
-                          setResumeData((prev) => ({
-                            ...prev,
-                            courseYear: value,
-                          }))
-                        }
-                      />
-                    </Field>
+                    {renderEntryFields("course")}
                       <Button
+                        type="button"
                     variant="filled"
                     startIcon="plusIcon"
                     onClick={addCourse}
@@ -4933,6 +4812,7 @@ const TeacherProfile = () => {
                             {course.by} ({course.year})
                           </span>
                           <Button
+                            type="button"
                             variant="filled"
                             onClick={() =>
                               setSavedCourses((prev) =>
@@ -5264,6 +5144,7 @@ const TeacherProfile = () => {
 
           {resumeMode !== "coverletter" && (
             <Button
+              type="button"
               variant="filled"
               startIcon="plusIcon"
               onClick={addResume}
@@ -5539,7 +5420,81 @@ const TeacherProfile = () => {
   const sectionLocked =
     EDITABLE_SECTIONS.includes(activeSection) && editingSection !== activeSection;
 
+  /** My Profile before "Edit Profile": the saved values only, no fields, hints or buttons. */
+  const renderBasicInfoView = () => {
+    const { dobDay, dobMonth, dobYear } = teacherData;
+    const filled = (values) => [...new Set(values.filter((v) => v && v !== OTHER_VALUE))];
+    const languages = dynamicLanguages
+      .filter((lang) => effectiveLanguage(lang))
+      .map((lang) =>
+        [effectiveLanguage(lang), lists.labelOf("languageProficiency", lang.status)].filter(Boolean).join(" – "),
+      );
+    return (
+      <>
+        <SectionHeader title="My Profile" />
+        <ReadOnlyGrid>
+          <ReadOnlyField label="Title">{lists.labelOf("title", teacherData.title)}</ReadOnlyField>
+          <ReadOnlyField label="First Name">{teacherData.firstName}</ReadOnlyField>
+          <ReadOnlyField label="Middle Name">{teacherData.middleName}</ReadOnlyField>
+          <ReadOnlyField label="Last Name">{teacherData.lastName}</ReadOnlyField>
+
+          <ReadOnlyField label="Date of Birth">
+            {dobDay && dobMonth && dobYear ? formatDisplayDate(`${dobYear}-${dobMonth}-${dobDay}`) : ""}
+          </ReadOnlyField>
+          <ReadOnlyField label="Age">{teacherData.age ? `${teacherData.age} years` : ""}</ReadOnlyField>
+          <ReadOnlyField label="Nationality">{lists.labelOf("nationality", teacherData.nationality)}</ReadOnlyField>
+          <ReadOnlyField label="Current Job Title">
+            {effectiveValue(teacherData.currentJob, teacherData.currentJobOther)}
+          </ReadOnlyField>
+
+          <ReadOnlyField label="Main Subject">
+            {effectiveValue(teacherData.mainSubject, teacherData.mainSubjectOther)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Additional Subjects" span={3}>
+            <ReadOnlyTags items={filled(selectedAdditionalSubjects)} />
+          </ReadOnlyField>
+
+          <ReadOnlyField label="Classes Taught" span={2}>
+            <ReadOnlyTags
+              items={filled((teacherData.classesTaught || []).map((row) => effectiveValue(row.value, row.other)))}
+            />
+          </ReadOnlyField>
+          <ReadOnlyField label="Languages" span={2}>{languages.join("\n")}</ReadOnlyField>
+
+          <ReadOnlyField label="Highest Qualification" span={2}>
+            {effectiveValue(teacherData.highestQualificationOne, teacherData.highestQualificationOneOther)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Professional Higher Qualification" span={2}>
+            {effectiveValue(teacherData.highestQualificationTwo, teacherData.highestQualificationTwoOther)}
+          </ReadOnlyField>
+
+          <ReadOnlyField label="Brief Professional Write-up" span={4}>{teacherData.briefWriteUp}</ReadOnlyField>
+        </ReadOnlyGrid>
+      </>
+    );
+  };
+
+  /** Contact Details before "Edit Profile". */
+  const renderContactView = () => (
+    <>
+      <SectionHeader title="Contact Details" />
+      <ReadOnlyGrid>
+        <ReadOnlyField label="Mobile Number">{teacherData.mobile}</ReadOnlyField>
+        <ReadOnlyField label="WhatsApp Number">{teacherData.whatsapp}</ReadOnlyField>
+        <ReadOnlyField label="Primary Email">{teacherData.primaryEmail}</ReadOnlyField>
+        <ReadOnlyField label="Secondary Email">{teacherData.secondaryEmail}</ReadOnlyField>
+
+        <ReadOnlyField label="City">{teacherData.city}</ReadOnlyField>
+        <ReadOnlyField label="State">{teacherData.state}</ReadOnlyField>
+        <ReadOnlyField label="PIN Code" span={2}>{teacherData.pinCode}</ReadOnlyField>
+
+        <ReadOnlyField label="Full Address for Correspondence" span={4}>{teacherData.address}</ReadOnlyField>
+      </ReadOnlyGrid>
+    </>
+  );
+
   const renderActiveSection = () => {
+    if (sectionLocked) return activeSection === "contact" ? renderContactView() : renderBasicInfoView();
     if (activeSection === "contact") return renderContact();
     if (activeSection === "qualification") return renderQualification();
     if (activeSection === "experience") return renderExperience();
@@ -5734,14 +5689,8 @@ const TeacherProfile = () => {
                 )}
               </div>
             )}
-            <div
-              className={sectionLocked ? `${styles.lockedSection} view-mode` : undefined}
-              inert={sectionLocked}
-              aria-disabled={sectionLocked || undefined}
-            >
-              {renderActiveSection()}
-            </div>
-            {!["qualification", "experience", "viewProfile"].includes(
+            {renderActiveSection()}
+            {!["qualification", "experience", "achievements", "viewProfile"].includes(
               activeSection,
             ) && !sectionLocked && (
                 <div className={styles.formFooterActions}>

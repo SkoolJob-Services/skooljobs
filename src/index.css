@@ -279,16 +279,12 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ── Non-editable fields: shown as plain values, without a field border ──────
    Applies to every read-only or disabled text field, select and text area in
-   the app, and to every field inside a view-only area (`.view-mode`, e.g. the
-   Teacher Profile before "Edit Profile" is clicked). The value stays in full
-   colour so it is easy to read. */
+   the app. The value stays in full colour so it is easy to read. */
 /* The library's Select is a read-only text field with role="combobox": it is
    editable (it opens a list), so it keeps its border unless it is disabled. */
 md-outlined-text-field[readonly]:not([role="combobox"]):not([aria-haspopup]):not(:has(.cst-select__chevron)),
 md-outlined-text-field[disabled],
-md-outlined-select[disabled],
-.view-mode md-outlined-text-field,
-.view-mode md-outlined-select {
+md-outlined-select[disabled] {
   --md-outlined-text-field-outline-color: transparent;
   --md-outlined-text-field-hover-outline-color: transparent;
   --md-outlined-text-field-focus-outline-color: transparent;
@@ -318,10 +314,7 @@ input[readonly]:not([type="checkbox"]):not([type="radio"]),
 input:disabled:not([type="checkbox"]):not([type="radio"]),
 textarea[readonly],
 textarea:disabled,
-select:disabled,
-.view-mode input:not([type="checkbox"]):not([type="radio"]),
-.view-mode textarea,
-.view-mode select {
+select:disabled {
   border-color: transparent !important;
   background-color: transparent !important;
   box-shadow: none !important;
@@ -333,8 +326,6 @@ select:disabled,
   resize: none;
   appearance: none;
 }
-.view-mode input::placeholder,
-.view-mode textarea::placeholder { color: transparent; }
 
 /* ── Dropdown lists (components/ui/SearchSelect.jsx) ────────────────────────
    Compact rows with no space between them, so more choices fit on screen; a
@@ -377,10 +368,7 @@ select:disabled,
 .search-select md-outlined-text-field { cursor: text; caret-color: auto; }
 
 /* Dropdown arrow of the library's Select: hidden when the dropdown can't be used. */
-.view-mode .cst-combobox__adornments,
 md-outlined-text-field[disabled] .cst-combobox__adornments,
-.view-mode .cst-select__chevron,
-.view-mode .cst-select__adornments,
 md-outlined-text-field[disabled] .cst-select__chevron,
 md-outlined-text-field[disabled] .cst-select__adornments { visibility: hidden; }
 
