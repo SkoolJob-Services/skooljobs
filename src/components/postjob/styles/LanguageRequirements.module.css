@@ -51,15 +51,6 @@
 
 .pickerSelect {
   width: 100%;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-bg);
-  padding: 0.5rem 0.75rem;
-  font-size: var(--text-base);
-}
-
-.pickerSelect:focus {
-  border-color: var(--color-primary);
 }
 
 .addToListButton {
@@ -198,16 +189,6 @@
 .proficiencySelect {
   width: 100%;
   max-width: 20rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-bg);
-  padding: 0.625rem 1rem;
-  font-size: var(--text-base);
-}
-
-.proficiencySelect:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 4px rgba(21, 41, 63, 0.1);
 }
 
 .removeButton {

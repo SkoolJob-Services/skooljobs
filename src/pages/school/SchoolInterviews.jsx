@@ -1,47 +1,26 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
-import { Button, Input, Select } from "@cloudstrytech/ui-components";
+import { Button, Input } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 
 import {
   Calendar, Clock, Link2, MapPin, MessageCircle,
   PhoneCall, Video, X,
 } from "lucide-react";
-import { toOptions } from "../../lib/selectOptions";
 import { validateFields } from "../../lib/textValidation";
-import interviewsOptions from "../../../dropdown/School_module/interviews.json";
+import { useLists } from "../../features/lists/useLists";
+import { ListsNotice } from "../../features/lists/ListsNotice";
+import { INTERVIEW_STATUS_OPTIONS } from "../../lib/statusOptions";
 import styles from "./styles/SchoolInterviews.module.css";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
-const {
-  Duration: DURATIONS_RAW,
-  Round: ROUNDS_RAW,
-  Status: STATUSES_RAW,
-  Mode: INTERVIEW_MODES,
-  Online_platform: ONLINE_PLATFORM_DATA,
-} = interviewsOptions;
-
-const DURATIONS = toOptions(DURATIONS_RAW);
-const ROUNDS = toOptions(ROUNDS_RAW);
-const STATUSES = toOptions(STATUSES_RAW);
-
-// Online meeting platforms come from JSON; only the `val` key is renamed for
-// readability (icons/colors are JSX and can't live in JSON, so they're mapped below).
-const ONLINE_PLATFORMS = ONLINE_PLATFORM_DATA.map(({ value, needsLink, placeholder }) => ({
-  val: value,
-  needsLink,
-  placeholder,
-}));
-
-// Interview mode icon/color — JSX can't live in JSON, so map it by the JSON `Mode` value.
+// Icon and colour by interview mode code; a mode added in configuration shows without an icon.
 const MODE_META = {
   Online: { icon: <Video size={15} />, color: styles.modeIconBlueText },
   "In-Person": { icon: <MapPin size={15} />, color: styles.modeIconOrangeText },
   Telephonic: { icon: <PhoneCall size={15} />, color: styles.modeIconGreenText },
 };
-
-const platformNeedsLink = (platform) =>
-  ONLINE_PLATFORMS.find((p) => p.val === platform)?.needsLink ?? true;
 
 // Reminders are only relevant for Online interviews
 const REMINDERS_ENABLED_MODES = ["Online"];
@@ -96,6 +75,9 @@ const SchoolInterviews = () => {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(blankForm);
 
+  const lists = useLists("application");
+  const platform = lists.find("onlinePlatform", form.onlinePlatform);
+  const platformNeedsLink = platform?.attributes?.needsLink ?? true;
   const set = (key, val) => setForm((p) => ({ ...p, [key]: val }));
 
   const scheduledIds = new Set(
@@ -129,7 +111,7 @@ const SchoolInterviews = () => {
 
   const handleSubmit = async () => {
     if (!form.date || !form.time) { alert("Date and Time are required."); return; }
-    if (form.mode === "Online" && platformNeedsLink(form.onlinePlatform) && !form.meetingLink) {
+    if (form.mode === "Online" && platformNeedsLink && !form.meetingLink) {
       alert(`Please add a Meeting Link for ${form.onlinePlatform} interviews.`);
       return;
     }
@@ -177,6 +159,7 @@ const SchoolInterviews = () => {
   return (
     <div className={styles.page}>
       <h2 className={styles.title}>Interview Schedule</h2>
+      <ListsNotice lists={lists} />
 
       {/* ── Shortlisted candidates ─────────────────────────────────────────── */}
       <div className={styles.card}>
@@ -295,10 +278,10 @@ const SchoolInterviews = () => {
                     </td>
                     <td className={styles.tdMuted}>{iv.round}</td>
                     <td className={styles.td}>
-                      <Select
+                      <SearchSelect
                         value={iv.status}
                         onChange={(v) => updateStatus(iv.id, v)}
-                        options={STATUSES}
+                        options={INTERVIEW_STATUS_OPTIONS}
                         className={`${styles.statusSelect} ${statusColor[iv.status] || styles.statusCompleted}`}
                       />
                     </td>
@@ -402,7 +385,7 @@ const SchoolInterviews = () => {
                   </div>
                   <div>
                     <Label required>Interview Round</Label>
-                    <Select value={form.round} onChange={(v) => set("round", v)} options={ROUNDS} className={inputCls} />
+                    <SearchSelect value={form.round} onChange={(v) => set("round", v)} options={lists.options("interviewRound")} className={inputCls} />
                   </div>
                 </div>
               </div>
@@ -431,7 +414,7 @@ const SchoolInterviews = () => {
                   </div>
                   <div>
                     <Label required>Duration</Label>
-                    <Select value={form.duration} onChange={(v) => set("duration", v)} options={DURATIONS} className={inputCls} />
+                    <SearchSelect value={form.duration} onChange={(v) => set("duration", v)} options={lists.options("interviewDuration")} className={inputCls} />
                   </div>
                 </div>
               </div>
@@ -443,7 +426,7 @@ const SchoolInterviews = () => {
                   <h4 className={styles.sectionTitle}>Interview Mode</h4>
                 </div>
                 <div className={styles.modeStack}>
-                  {INTERVIEW_MODES.map((val) => {
+                  {lists.options("interviewMode").map(({ value: val, label }) => {
                     const { icon, color } = MODE_META[val] || {};
                     return (
                       <label key={val} className={`${styles.modeOption} ${form.mode === val ? styles.modeOptionActive : ""}`}>
@@ -456,7 +439,7 @@ const SchoolInterviews = () => {
                           onChange={() => set("mode", val)}
                         />
                         <span className={`${styles.modeIcon} ${color || ""}`}>{icon}</span>
-                        <span className={styles.modeLabel}>{val}</span>
+                        <span className={styles.modeLabel}>{label}</span>
                       </label>
                     );
                   })}
@@ -466,15 +449,15 @@ const SchoolInterviews = () => {
                       <div>
                         <Label required>Platform</Label>
                         <div className={styles.platformGrid}>
-                          {ONLINE_PLATFORMS.map((p) => {
-                            const isWhatsApp = p.val === "WhatsApp Video Call";
+                          {lists.options("onlinePlatform").map((p) => {
+                            const isWhatsApp = p.value === "WhatsApp Video Call";
                             return (
                               <Button
-                                key={p.val}
+                                key={p.value}
                                 type="button"
-                                onClick={() => set("onlinePlatform", p.val)}
+                                onClick={() => set("onlinePlatform", p.value)}
                                 variant={
-                                  form.onlinePlatform === p.val ? "default" : "outlined"
+                                  form.onlinePlatform === p.value ? "default" : "outlined"
                                 }
                               >
                                 {isWhatsApp ? (
@@ -482,14 +465,14 @@ const SchoolInterviews = () => {
                                 ) : (
                                   <Video size={14} className={styles.platformIconBlue} />
                                 )}
-                                {p.val}
+                                {p.label}
                               </Button>
                             );
                           })}
                         </div>
                       </div>
 
-                      {platformNeedsLink(form.onlinePlatform) ? (
+                      {platformNeedsLink ? (
                         <div>
                           <Label required>Meeting Link</Label>
                           <div className={styles.meetingLinkBox}>
@@ -497,9 +480,7 @@ const SchoolInterviews = () => {
                             <Input
                               value={form.meetingLink}
                               onChange={(value) => set("meetingLink", value)}
-                              placeholder={
-                                ONLINE_PLATFORMS.find((p) => p.val === form.onlinePlatform)?.placeholder
-                              }
+                              placeholder={platform?.attributes?.placeholder}
                             />
                           </div>
                         </div>

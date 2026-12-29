@@ -164,7 +164,9 @@ const TeacherLayout = () => {
   // applied to every job the teacher sees (live, applied, saved, recommended), so the
   // same job shows the same % everywhere. Never a stored or made-up number.
   const matchProfile = useMemo(
-    () => toMatchProfile(teacherProfile) || loadTeacherMatchProfile(),
+    () =>
+      toMatchProfile(teacherProfile) ||
+      (mockApiEnabled ? loadTeacherMatchProfile() : { teacherData: {}, qualifications: [], experiences: [] }),
     [teacherProfile],
   );
   const withMatch = useCallback(
@@ -200,7 +202,8 @@ const TeacherLayout = () => {
   // The job being applied for: the apply dialog (choose or add a resume) is open for it.
   const [applyingJob, setApplyingJob] = useState(null);
   const resumes = useMemo(() => {
-    const base = backendResumes.length > 0 ? backendResumes : localResumes;
+    // Resumes of this browser only stand in under `npm run dev:mock`.
+    const base = backendResumes.length > 0 || !mockApiEnabled ? backendResumes : localResumes;
     const known = new Set(base.map((r) => String(r.id)));
     return [...base, ...addedResumes.filter((r) => !known.has(String(r.id)))];
   }, [backendResumes, localResumes, addedResumes]);
@@ -346,7 +349,7 @@ const TeacherLayout = () => {
       const changedAt = a.updated_at || a.reviewed_at;
       if (a.status === "shortlisted") push(`Shortlisted for ${jobName(a.job_id)}`, changedAt, "shortlisted");
       if (a.status === "rejected_by_school") push(`Not selected for ${jobName(a.job_id)}`, changedAt, "rejected");
-      if (a.status === "hired") push(`Hired for ${jobName(a.job_id)}`, changedAt, "hired");
+      if (a.status === "hired") push(`Selected for ${jobName(a.job_id)}`, changedAt, "hired");
       if (a.status === "withdrawn") push(`Withdrew application for ${jobName(a.job_id)}`, changedAt, "withdraw");
     }
     for (const summary of myInterviews || []) {
@@ -497,7 +500,7 @@ const TeacherLayout = () => {
     ]);
     refreshApplications(2000);
     addActivity(`Applied for ${job.role} at ${job.school}`, "apply");
-    shareWithSchoolLocally(job);
+    if (mockApiEnabled) shareWithSchoolLocally(job);
   };
 
   /**
@@ -589,10 +592,8 @@ const TeacherLayout = () => {
   };
 
   /**
-   * Temporary: the school's applicant list still reads the teacher's details from this
-   * browser ("skooljobs_applicants"), because the teacher profile service can't yet return
-   * a teacher's profile to a school (POST /teachers/batch is in the contract, not the
-   * service). Remove once the school pages read applications + /teachers/batch.
+   * `npm run dev:mock` only: the applicant's name and details for the school pages. Against the
+   * server they come from POST /teachers/batch.
    */
   const shareWithSchoolLocally = (job) => {
     try {

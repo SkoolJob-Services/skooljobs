@@ -1,0 +1,46 @@
+{
+  "lists": {
+    "interviewRound": [
+      {"code": "1st Round", "label": "1st Round"},
+      {"code": "2nd Round", "label": "2nd Round"},
+      {"code": "Technical Round", "label": "Technical Round"},
+      {"code": "HR Round", "label": "HR Round"},
+      {"code": "Final Round", "label": "Final Round"}
+    ],
+    "interviewDuration": [
+      {"code": "15 Minutes", "label": "15 Minutes"},
+      {"code": "30 Minutes", "label": "30 Minutes"},
+      {"code": "45 Minutes", "label": "45 Minutes"},
+      {"code": "60 Minutes", "label": "60 Minutes"},
+      {"code": "90 Minutes", "label": "90 Minutes"}
+    ],
+    "interviewMode": [
+      {"code": "Online", "label": "Online"},
+      {"code": "In-Person", "label": "In-Person"},
+      {"code": "Telephonic", "label": "Telephonic"}
+    ],
+    "onlinePlatform": [
+      {"code": "Google Meet", "label": "Google Meet", "attributes": {"needsLink": true, "placeholder": "https://meet.google.com/abc-defg-hjk"}},
+      {"code": "Zoom", "label": "Zoom", "attributes": {"needsLink": true, "placeholder": "https://zoom.us/j/1234567890"}},
+      {"code": "Microsoft Teams", "label": "Microsoft Teams", "attributes": {"needsLink": true, "placeholder": "https://teams.microsoft.com/l/meetup-join/..."}},
+      {"code": "WhatsApp Video Call", "label": "WhatsApp Video Call", "attributes": {"needsLink": false, "placeholder": ""}}
+    ],
+    "rejectionReason": [
+      {"code": "Qualification doesn't match the job", "label": "Qualification doesn't match the job"},
+      {"code": "Not enough experience", "label": "Not enough experience"},
+      {"code": "Subject doesn't match", "label": "Subject doesn't match"},
+      {"code": "Incomplete profile or resume", "label": "Incomplete profile or resume"},
+      {"code": "Location not suitable", "label": "Location not suitable"},
+      {"code": "Salary expectation too high", "label": "Salary expectation too high"},
+      {"code": "Did not do well in the interview", "label": "Did not do well in the interview"},
+      {"code": "Did not attend the interview", "label": "Did not attend the interview"},
+      {"code": "Position already filled", "label": "Position already filled"},
+      {"code": "Other", "label": "Other"}
+    ],
+    "experienceFilter": [
+      {"code": "0-3", "label": "0 – 3 yrs", "attributes": {"upToYears": 3}},
+      {"code": "3-6", "label": "3 – 6 yrs", "attributes": {"overYears": 3, "upToYears": 6}},
+      {"code": "6+", "label": "6+ yrs", "attributes": {"overYears": 6}}
+    ]
+  }
+}

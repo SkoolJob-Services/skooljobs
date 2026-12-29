@@ -336,7 +336,49 @@ select:disabled,
 .view-mode input::placeholder,
 .view-mode textarea::placeholder { color: transparent; }
 
+/* ── Dropdown lists (components/ui/SearchSelect.jsx) ────────────────────────
+   Compact rows with no space between them, so more choices fit on screen; a
+   long choice wraps instead of being cut off. Taller rows on touch screens.
+   The library moves the list above the field when the popup doesn't fit below. The popup
+   therefore has no height of its own (it always fits) and the list hangs from it, always
+   under the field; lib/dropdownRoom.js scrolls the page when space is short. */
+.cst-combobox__popup {
+  --dropdown-rows: 7;
+  --cst-combobox-option-height: 1.75rem;
+  --cst-combobox-option-font-size: var(--text-base);
+  line-height: 1.3;
+}
+.cst-combobox__popup.cst-combobox__popup { height: 0; overflow: visible; background: none; box-shadow: none; }
+/* For a moment after opening, the library has the popup at the top left of the page, and scrolls the
+   page there to show its first row. Not drawn until it is under its field, the page stays put. */
+.cst-combobox__popup:not([style*="translate"]),
+.cst-combobox__popup[style*="translate(0px, 0px)"] { display: none; }
+.cst-combobox__popup .cst-combobox__list {
+  box-sizing: border-box;
+  max-height: calc(var(--dropdown-rows) * var(--cst-combobox-option-height) + 0.5rem);
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  overscroll-behavior: contain; /* reaching the end doesn't scroll the page */
+  background: var(--cst-combobox-bg, #ffffff);
+  border-radius: var(--cst-combobox-shape, 8px);
+  box-shadow: var(--cst-combobox-shadow, 0 2px 6px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.12));
+}
+/* Always visible, so it is clear that the list goes on. */
+.cst-combobox__popup .cst-combobox__list::-webkit-scrollbar { width: 0.5rem; }
+.cst-combobox__popup .cst-combobox__list::-webkit-scrollbar-thumb { border-radius: 0.25rem; background: #b6c2d1; }
+.cst-combobox__popup .cst-combobox__option { box-sizing: border-box; margin: 0; padding-block: 0.1875rem; }
+.cst-combobox__popup .cst-combobox__option-label { white-space: normal; }
+.cst-combobox__popup .cst-combobox__status { padding-block: 0.5rem; }
+@media (pointer: coarse) {
+  .cst-combobox__popup { --cst-combobox-option-height: 2.5rem; --dropdown-rows: 5; }
+}
+:where(.search-select) { min-width: 0; }
+/* The field is typed into, so it needs its text cursor (the library hides it for Select). */
+.search-select md-outlined-text-field { cursor: text; caret-color: auto; }
+
 /* Dropdown arrow of the library's Select: hidden when the dropdown can't be used. */
+.view-mode .cst-combobox__adornments,
+md-outlined-text-field[disabled] .cst-combobox__adornments,
 .view-mode .cst-select__chevron,
 .view-mode .cst-select__adornments,
 md-outlined-text-field[disabled] .cst-select__chevron,

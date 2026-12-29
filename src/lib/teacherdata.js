@@ -1,7 +1,4 @@
-// NOTE: Dropdown option lists have moved to /dropdown/Teacher_module/*.json and
-// /dropdown/common/common.json (see dropdown-migration-plan.md). This file now keeps
-// only helpers, mock data, the PIN→state lookup, and a few currently-unused dropdown
-// exports left in place pending review (see dropdown-cleanup-report.md).
+// Dropdown lists are not here: they come from system-configuration (src/features/lists).
 
 export const formatRelativeTime = (isoDate) => {
   const diff = Date.now() - new Date(isoDate).getTime();

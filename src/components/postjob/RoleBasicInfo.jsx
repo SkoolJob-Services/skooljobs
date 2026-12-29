@@ -1,32 +1,18 @@
 import SectionCard from "./SectionCard";
-import postjob from "../../../dropdown/School_module/postjob.json";
 import styles from "./styles/RoleBasicInfo.module.css";
-import { Input, Select } from "@cloudstrytech/ui-components";
+import { Input } from "@cloudstrytech/ui-components";
+import SearchSelect from "../ui/SearchSelect";
+import { useLists } from "../../features/lists/useLists";
+import { ListsNotice } from "../../features/lists/ListsNotice";
 import { toOptions } from "../../lib/selectOptions";
 import SelectOrOther from "../ui/SelectOrOther";
 
-const {
-  Role_category: ROLE_CATEGORIES_RAW,
-  Job_title_group: JOB_TITLE_GROUPS,
-  Subject_by_job_title: SUBJECTS_BY_JOB_TITLE,
-  Joining_timeline: JOINING_TIMELINES_RAW,
-  Employment_type: EMPLOYMENT_TYPES,
-} = postjob;
-
-const ROLE_CATEGORIES = toOptions(ROLE_CATEGORIES_RAW);
-const JOINING_TIMELINES = toOptions(JOINING_TIMELINES_RAW);
+const OTHER = { label: "Other", value: "Other" };
 
 const RoleBasicInfo = ({ form, setField, managedSchools }) => {
-  const jobTitleList = toOptions(
-    form.roleCategory
-      ? [...(JOB_TITLE_GROUPS[form.roleCategory] || []), "Other"]
-      : [],
-  );
-  const subjectList = toOptions(
-    form.jobTitle
-      ? [...(SUBJECTS_BY_JOB_TITLE[form.jobTitle] || []), "Other"]
-      : [],
-  );
+  const lists = useLists("job");
+  const jobTitleList = form.roleCategory ? [...lists.options("jobTitle", form.roleCategory), OTHER] : [];
+  const subjectList = form.jobTitle ? [...lists.options("jobSubject", form.jobTitle), OTHER] : [];
 
   const handleRoleChange = (value) => {
     setField("roleCategory", value);
@@ -41,6 +27,7 @@ const RoleBasicInfo = ({ form, setField, managedSchools }) => {
 
   return (
     <SectionCard number={1} title="Role & Basic Information">
+      <ListsNotice lists={lists} />
       <div className={styles.fieldGroup}>
 
         {managedSchools && managedSchools.length > 0 && (
@@ -48,7 +35,7 @@ const RoleBasicInfo = ({ form, setField, managedSchools }) => {
             <label className={styles.label}>
               School / Branch <span className={styles.required}>*</span>
             </label>
-            <Select
+            <SearchSelect
               value={form.branchSchool}
               onChange={(value) => setField("branchSchool", value)}
               placeholder="Select which school this job is for"
@@ -64,11 +51,11 @@ const RoleBasicInfo = ({ form, setField, managedSchools }) => {
             <label className={styles.label}>
               Role Category <span className={styles.required}>*</span>
             </label>
-            <Select
+            <SearchSelect
               value={form.roleCategory}
               onChange={(value) => handleRoleChange(value)}
               placeholder="Select Category"
-              options={ROLE_CATEGORIES}
+              options={lists.options("roleCategory")}
             />
           </div>
 
@@ -119,7 +106,7 @@ const RoleBasicInfo = ({ form, setField, managedSchools }) => {
             Employment Type <span className={styles.required}>*</span>
           </label>
           <div className={styles.employmentTypeWrap}>
-            {EMPLOYMENT_TYPES.map((type) => (
+            {lists.options("employmentType").map(({ value: type, label }) => (
               <button
                 key={type}
                 type="button"
@@ -128,7 +115,7 @@ const RoleBasicInfo = ({ form, setField, managedSchools }) => {
                 className={`${styles.employmentTypeButton} ${form.employmentType === type ? styles.employmentTypeButtonActive : ""
                   }`}
               >
-                {type}
+                {label}
               </button>
             ))}
           </div>
@@ -151,11 +138,11 @@ const RoleBasicInfo = ({ form, setField, managedSchools }) => {
             <label className={styles.label}>
               Joining Timeline <span className={styles.required}>*</span>
             </label>
-                <Select
+                <SearchSelect
                   value={form.joiningTimeline}
                   onChange={(v) => setField("joiningTimeline", v)}
                   placeholder="Select Timeline"
-                  options={JOINING_TIMELINES}
+                  options={lists.options("joiningTimeline")}
                 />
               </div>
         </div>

@@ -3,9 +3,11 @@ import { schoolProfileCompletion } from "../../lib/schoolProfileCompletion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../features/auth/AuthContext";
 import { profileSections } from "../../lib/schooldata";
-import profileOptions from "../../../dropdown/School_module/profile.json";
-import { Button, Input, Select, useSnackbar } from "@cloudstrytech/ui-components";
+import { Button, Input, useSnackbar } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 import { toOptions } from "../../lib/selectOptions";
+import { useLists } from "../../features/lists/useLists";
+import { ListsNotice } from "../../features/lists/ListsNotice";
 import styles from "./styles/SchoolProfile.module.css";
 import {
   getMySchoolProfile,
@@ -44,43 +46,6 @@ import {
   Users,
   X,
 } from "lucide-react";
-
-
-
-const {
-  Sector: sectorsRaw,
-  Medium: mediumsRaw,
-  Level: levelsRaw,
-  Board: boardsRaw,
-  Industry: industriesRaw,
-  Country: countriesRaw,
-  Indian_state: indianStatesRaw,
-  Student_count: studentCountOptionsRaw,
-  Students_per_class: studentsPerClassOptionsRaw,
-  Public_view: publicViewOptionsRaw,
-  Bus_service: busServiceOptionsRaw,
-} = profileOptions;
-
-const sectors = toOptions(sectorsRaw);
-const mediums = toOptions(mediumsRaw);
-const levels = toOptions(levelsRaw);
-const boards = toOptions(boardsRaw);
-const industries = toOptions(industriesRaw);
-const countries = toOptions(countriesRaw);
-const indianStates = toOptions(indianStatesRaw);
-const studentCountOptions = toOptions(studentCountOptionsRaw);
-const studentsPerClassOptions = toOptions(studentsPerClassOptionsRaw);
-const publicViewOptions = toOptions(publicViewOptionsRaw);
-const busServiceOptions = toOptions(busServiceOptionsRaw);
-
-// Dropdown labels that differ from the API's Board enum values.
-const BOARD_API_VALUES = {
-  "IB (International Baccalaureate)": "IB",
-  "IGCSE / Cambridge": "IGCSE-Cambridge",
-};
-const BOARD_FORM_VALUES = Object.fromEntries(
-  Object.entries(BOARD_API_VALUES).map(([form, api]) => [api, form]),
-);
 
 const sidebarItems = [
   {
@@ -158,6 +123,7 @@ const Field = ({ label, required, error, children }) => (
 );
 
 const SchoolProfile = () => {
+  const lists = useLists("school");
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const snackbar = useSnackbar();
@@ -271,7 +237,7 @@ const SchoolProfile = () => {
       sector: data.sector,
       schoolType: data.schoolType,
       affiliationStatus: data.affiliationStatus,
-      board: BOARD_FORM_VALUES[data.board] || data.board,
+      board: data.board,
       medium: data.medium,
       level: data.level,
       industry: data.industry,
@@ -448,7 +414,7 @@ const SchoolProfile = () => {
     sector: formData.sector,
     schoolType: formData.schoolType || loadedProfile?.schoolType || null,
     affiliationStatus: formData.affiliationStatus || loadedProfile?.affiliationStatus || null,
-    board: BOARD_API_VALUES[formData.board] || formData.board || null,
+    board: formData.board || null,
     medium: formData.medium || null,
     level: formData.level || null,
     industry: formData.industry || null,
@@ -648,8 +614,8 @@ const SchoolProfile = () => {
 
       <div className={styles.fieldGrid}>
         <Field label="Profile for Public View">
-          <Select
-            options={publicViewOptions}
+          <SearchSelect
+            options={lists.options("publicView")}
             value={formData.publicView}
             onChange={(v) => setField("publicView", v)}
             placeholder="Select public view"
@@ -677,11 +643,11 @@ const SchoolProfile = () => {
           />
         </Field>
         <Field label="Sector" required>
-          <Select
+          <SearchSelect
             value={formData.sector}
             onChange={(v) => setField("sector", v)}
             placeholder="Select Sector"
-            options={sectors}
+            options={lists.options("sector")}
           />
         </Field>
       </div>
@@ -735,8 +701,8 @@ const SchoolProfile = () => {
 
         <div className={styles.fieldGrid}>
           <Field label="Total Student Strength">
-            <Select
-              options={studentCountOptions}
+            <SearchSelect
+              options={lists.options("studentCount")}
               value={formData.totalStudents}
               onChange={(v) => setField("totalStudents", v)}
               placeholder="Select total students"
@@ -744,8 +710,8 @@ const SchoolProfile = () => {
           </Field>
 
           <Field label="Students Per Class">
-            <Select
-              options={studentsPerClassOptions}
+            <SearchSelect
+              options={lists.options("studentsPerClass")}
               value={formData.studentsPerClass}
               onChange={(v) => setField("studentsPerClass", v)}
               placeholder="Select students per class"
@@ -771,9 +737,9 @@ const SchoolProfile = () => {
           </Field>
 
           <Field label="Bus / Transport Service Available">
-            <Select
+            <SearchSelect
               style={{ "--cst-input-focus": "#16a34a" }}
-              options={busServiceOptions}
+              options={lists.options("busService")}
               value={formData.busService}
               onChange={(v) => setField("busService", v)}
               placeholder="Select option"
@@ -854,7 +820,7 @@ const SchoolProfile = () => {
           {/* Founded Since — replaced slider with dropdown */}
           <div>
             <Field label="Established / Founded Since *">
-              <Select
+              <SearchSelect
                 value={formData.establishedYear}
                 onChange={(v) => setField("establishedYear", v)}
                 placeholder="Select year of establishment"
@@ -872,29 +838,29 @@ const SchoolProfile = () => {
           </div>
 
           <Field label="Industry">
-            <Select
+            <SearchSelect
               value={formData.industry}
               onChange={(v) => setField("industry", v)}
-              options={industries}
+              options={lists.options("industry")}
             />
           </Field>
 
           <Field label="Medium">
-            <Select
+            <SearchSelect
               value={formData.medium}
               onChange={(v) => setField("medium", v)}
               placeholder="Select Medium"
-              options={mediums}
+              options={lists.options("medium")}
             />
           </Field>
 
           {/* Level — made mandatory */}
           <Field label="Level" required>
-            <Select
+            <SearchSelect
               value={formData.level}
               onChange={(v) => setField("level", v)}
               placeholder="Select the Level"
-              options={levels}
+              options={lists.options("level")}
             />
             <p className={styles.fieldHelpText}>
               Mandatory — affects teacher matching.
@@ -903,10 +869,10 @@ const SchoolProfile = () => {
 
           {/* Board — visible prominently for matching */}
           <Field label="Board">
-            <Select
+            <SearchSelect
               value={formData.board}
               onChange={(v) => setField("board", v)}
-              options={boards}
+              options={lists.options("board")}
             />
             <p className={styles.fieldHelpText}>
               Board helps match the right teachers for your curriculum.
@@ -1141,10 +1107,10 @@ const SchoolProfile = () => {
 
       <div className={styles.fieldGrid}>
         <Field label="Country">
-          <Select
+          <SearchSelect
             value={formData.country}
             onChange={(v) => setField("country", v)}
-            options={countries}
+            options={lists.options("country")}
           />
         </Field>
 
@@ -1175,11 +1141,11 @@ const SchoolProfile = () => {
         </Field>
 
         <Field label="State">
-          <Select
+          <SearchSelect
             value={formData.state}
             onChange={(v) => setField("state", v)}
             placeholder="Select State"
-            options={indianStates}
+            options={lists.options("state")}
           />
         </Field>
 
@@ -1432,6 +1398,7 @@ const SchoolProfile = () => {
           </div>
 
           <div className={styles.contentCard}>
+            <ListsNotice lists={lists} />
             {renderActiveSection()}
 
             <div className={styles.formActions}>

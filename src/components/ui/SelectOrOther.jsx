@@ -1,5 +1,6 @@
 import { RotateCcw } from "lucide-react";
-import { Input, Select } from "@cloudstrytech/ui-components";
+import { Input } from "@cloudstrytech/ui-components";
+import SearchSelect from "./SearchSelect";
 import styles from "./SelectOrOther.module.css";
 
 const DEFAULT_OTHER_VALUE = "Other";
@@ -46,13 +47,14 @@ const SelectOrOther = ({
   }
 
   return (
-    <Select
+    <SearchSelect
       value={value}
       onChange={onChange}
       placeholder={placeholder || "Select..."}
       options={options}
       className={className}
       disabled={disabled}
+      noResultsText={`No match. Choose "${otherToken}" to type your own.`}
     />
   );
 };

@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Search } from "lucide-react";
-import { Select } from "@cloudstrytech/ui-components";
-import managejobsOptions from "../../../dropdown/School_module/managejobs.json";
-import { toOptions } from "../../lib/selectOptions";
+import SearchSelect from "../../components/ui/SearchSelect";
+import { JOB_STATUS_OPTIONS } from "../../lib/statusOptions";
 import styles from "./styles/AdminJobs.module.css";
-
-const jobStatusOptions = toOptions(managejobsOptions.Job_status);
 
 const statusChip = {
   Active: styles.statusActive,
@@ -48,11 +45,12 @@ const AdminJobs = () => {
             className={styles.searchInput}
           />
         </div>
-        <Select
+        <SearchSelect
           value={statusFilter}
           onChange={setStatusFilter}
           placeholder="All Status"
-          options={jobStatusOptions}
+          options={JOB_STATUS_OPTIONS}
+          clearable
         />
       </div>
 

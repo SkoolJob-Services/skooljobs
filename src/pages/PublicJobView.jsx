@@ -56,8 +56,6 @@ const PublicJobView = () => {
   const isLoggedIn = currentUser.id != null;
   const isCandidate = currentUser.role === "candidate";
 
-  const [applied, setApplied] = useState(false);
-
   const handleApply = () => {
     if (!isLoggedIn) {
       alert("Please log in or sign up as a Teacher to apply for this job.");
@@ -65,12 +63,11 @@ const PublicJobView = () => {
       return;
     }
     if (!isCandidate) {
-      alert("You are currently logged in as a School recruiter. Please sign in as a Teacher to apply.");
+      alert("Only teachers can apply. Please log in with a Teacher account.");
       return;
     }
-
-    setApplied(true);
-    alert("Success! Your teacher profile has been sent to the recruiter for review.");
+    // The job page of the teacher area sends the application, with the chosen resume.
+    navigate(`/teacher/jobs/${jobId}`);
   };
 
   if (loading) {
@@ -137,7 +134,7 @@ const PublicJobView = () => {
       <main className={styles.main}>
         <SharedJobDetail
           job={job}
-          isApplied={applied}
+          isApplied={false}
           onApply={handleApply}
           onBack={() => window.history.back()}
           showSaveButton={false}

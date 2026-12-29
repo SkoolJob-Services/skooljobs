@@ -1262,3 +1262,34 @@
   line-height: 1.7;
   color: var(--color-body);
 }
+
+/* ── Reason asked before a candidate is rejected (Candidate Profile drawer) ── */
+.rejectPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.rejectLabel {
+  margin-top: 0.5rem;
+  font-size: var(--text-sm);
+  color: var(--color-body);
+}
+
+.rejectPanel .rejectLabel {
+  margin-top: 0;
+}
+
+.rejectError {
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+}
+
+.rejectActions {
+  display: flex;
+  gap: 0.5rem;
+}

@@ -1,13 +1,10 @@
 import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { ChevronRight, PlusCircle, Search, Share2 } from "lucide-react";
-import managejobsOptions from "../../../dropdown/School_module/managejobs.json";
+import { JOB_STATUS_OPTIONS } from "../../lib/statusOptions";
 import styles from "./styles/SchoolManageJobs.module.css";
-import { Button, Select } from "@cloudstrytech/ui-components";
-import { toOptions } from "../../lib/selectOptions";
-
-const { Job_status: jobStatusOptionsRaw } = managejobsOptions;
-const jobStatusOptions = toOptions(jobStatusOptionsRaw);
+import { Button } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 
 const jobStatusChip = {
   Active: styles.statusActive,
@@ -68,11 +65,12 @@ const SchoolManageJobs = () => {
           <Search size={16} className={styles.searchIcon} />
           <input value={jobSearch} onChange={(e) => setJobSearch(e.target.value)} placeholder="Search jobs..." className={styles.searchInput} />
         </div>
-        <Select
+        <SearchSelect
           value={statusFilter}
           onChange={(value) => setStatusFilter(value)}
           placeholder="All Status"
-          options={jobStatusOptions}
+          options={JOB_STATUS_OPTIONS}
+          clearable
         />
       </div>
 

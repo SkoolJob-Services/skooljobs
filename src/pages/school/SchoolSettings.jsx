@@ -17,9 +17,11 @@ import styles from "./styles/SchoolSettings.module.css";
 import { PinSection } from "../../features/pin/PinSection";
 import { LoginContactSection } from "../../features/account/LoginContactSection";
 import { isTenDigitNumber } from "../../lib/contact";
+import { mockApiEnabled } from "../../api";
 import { PhoneNumberInput } from "../../components/PhoneNumberInput";
 
-const SchoolSettings = () => {
+/** Demo of team members and account deletion, kept in the browser: `npm run dev:mock` only. */
+const SchoolSettingsDemo = () => {
   const { handleLogout, currentUser } = useOutletContext();
 
   const isAdmin = !currentUser.isMember;
@@ -751,6 +753,35 @@ const SchoolSettings = () => {
           </div>
         )}
       </div>
+    </div>
+  );
+};
+
+/**
+ * The services have no endpoints yet for a school's team members, ownership transfer or account
+ * deletion. Say so, rather than confirm changes that nobody stored.
+ */
+const SchoolSettings = () => {
+  const { handleLogout } = useOutletContext();
+  if (mockApiEnabled) return <SchoolSettingsDemo />;
+  return (
+    <div className={styles.wrapper}>
+      <h2 className={styles.pageTitle}>Settings</h2>
+      <div className={styles.card}>
+        <span className={styles.cardIconShrink}>
+          <Users size={22} />
+        </span>
+        <div>
+          <h3 className={styles.cardTitle}>Team members and account</h3>
+          <p className={styles.cardText}>
+            Adding team members, transferring ownership and deleting the account aren&apos;t available here yet. Please
+            contact SkoolJobs to change them.
+          </p>
+        </div>
+      </div>
+      <Button type="button" variant="outlined" onClick={handleLogout}>
+        Log out
+      </Button>
     </div>
   );
 };

@@ -2,16 +2,20 @@ import { useState } from "react";
 import { EmptyValue } from "./EmptyValue";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import {
-  Bookmark, Calendar, FileText, X, CheckCircle2, XCircle, User, MapPin,
+  Award, Bookmark, Calendar, FileText, X, CheckCircle2, XCircle, User, MapPin,
 } from "lucide-react";
 import styles from "../pages/school/styles/SchoolAllApplicants.module.css";
 import { PersonAvatar } from "./PersonAvatar";
+import { Button } from "@cloudstrytech/ui-components";
+import SelectOrOther from "./ui/SelectOrOther";
+import { useLists } from "../features/lists/useLists";
 
 const applicantStatusChipStyle = {
   "Not Reviewed": { backgroundColor: "#eff6ff", color: "#2563eb" },
   Reviewed: { backgroundColor: "#faf5ff", color: "#9333ea" },
   Applied: { backgroundColor: "#eff6ff", color: "#2563eb" },
   Shortlisted: { backgroundColor: "#f0fdf4", color: "#16a34a" },
+  Selected: { backgroundColor: "#ecfdf5", color: "#047857" },
   Rejected: { backgroundColor: "#fef2f2", color: "#ef4444" },
 };
 const defaultStatusChipStyle = { backgroundColor: "#f1f5f9", color: "#64748b" };
@@ -36,6 +40,9 @@ export function CandidateProfileDrawer({ applicantId, onClose, onScheduleIntervi
   const [showProfileModal, setShowProfileModal] = useState(false);
   // Status shown while a change is being saved (rolled back on error).
   const [pendingStatus, setPendingStatus] = useState(null);
+  // Rejecting asks for the reason first: { id, choice, other, error } while it is open.
+  const [rejection, setRejection] = useState(null);
+  const lists = useLists("application");
 
   const found =
     applicantId === undefined || applicantId === null
@@ -49,17 +56,34 @@ export function CandidateProfileDrawer({ applicantId, onClose, onScheduleIntervi
   const closeDrawer = () => {
     setShowResumeModal(false);
     setShowProfileModal(false);
+    setRejection(null);
     onClose?.();
   };
 
-  const handleStatusChange = async (id, status) => {
+  const handleStatusChange = async (id, status, reason) => {
     setPendingStatus({ id, status });
     try {
-      await changeApplicantStatus(id, status);
+      await changeApplicantStatus(id, status, reason);
     } catch (error) {
       alert(error.message);
     } finally {
       setPendingStatus(null);
+    }
+  };
+
+  const confirmRejection = () => {
+    const reason = (rejection.choice === "Other" ? rejection.other : rejection.choice).trim();
+    if (!reason) {
+      setRejection({ ...rejection, error: "Choose or type the reason." });
+      return;
+    }
+    setRejection(null);
+    void handleStatusChange(rejection.id, "Rejected", reason);
+  };
+
+  const handleSelect = (applicant) => {
+    if (window.confirm(`Mark ${applicant.name} as selected for ${applicant.jobTitle || "this job"}?`)) {
+      void handleStatusChange(applicant.id, "Selected");
     }
   };
 
@@ -195,13 +219,44 @@ export function CandidateProfileDrawer({ applicantId, onClose, onScheduleIntervi
 
                 <button
                   type="button"
-                  onClick={() => handleStatusChange(drawerApplicant.id, "Rejected")}
+                  onClick={() => {
+                    if (drawerApplicant.status !== "Rejected") {
+                      setRejection({ id: drawerApplicant.id, choice: "", other: "", error: "" });
+                    }
+                  }}
                   className={drawerApplicant.status === "Rejected" ? styles.actionBtnRejectActive : `${styles.actionBtn} ${styles.actionBtnReject}`}
                 >
                   <XCircle size={16} className={styles.actionBtnIcon} />
                   Reject
                 </button>
               </div>
+
+              {rejection?.id === drawerApplicant.id && (
+                <div className={styles.rejectPanel}>
+                  <p className={styles.rejectLabel}>Reason for rejection (shared with SkoolJobs)</p>
+                  <SelectOrOther
+                    value={rejection.choice}
+                    onChange={(choice) => setRejection((r) => ({ ...r, choice, error: "" }))}
+                    placeholder="Select a reason"
+                    options={
+                      lists.options("rejectionReason").length
+                        ? lists.options("rejectionReason")
+                        : [{ label: "Other", value: "Other" }]
+                    }
+                    otherValue={rejection.other}
+                    onOtherChange={(other) => setRejection((r) => ({ ...r, other, error: "" }))}
+                    otherPlaceholder="Describe the reason"
+                  />
+                  {rejection.error && <p className={styles.rejectError} role="alert">{rejection.error}</p>}
+                  <div className={styles.rejectActions}>
+                    <Button type="button" variant="filled" onClick={confirmRejection}>Reject</Button>
+                    <Button type="button" variant="text" onClick={() => setRejection(null)}>Cancel</Button>
+                  </div>
+                </div>
+              )}
+              {drawerApplicant.rejectionReason && (
+                <p className={styles.rejectLabel}>Rejected: {drawerApplicant.rejectionReason}</p>
+              )}
             </div>
 
             {/* Evaluation & Scheduling */}
@@ -241,6 +296,18 @@ export function CandidateProfileDrawer({ applicantId, onClose, onScheduleIntervi
                 >
                   <Calendar size={16} className={styles.evalBtnScheduleIcon} /> Schedule Interview
                 </button>
+
+                {(drawerApplicant.status === "Shortlisted" || drawerApplicant.status === "Selected") && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelect(drawerApplicant)}
+                    disabled={drawerApplicant.status === "Selected"}
+                    className={styles.evalBtn}
+                  >
+                    <Award size={16} className={styles.evalBtnIcon} />{" "}
+                    {drawerApplicant.status === "Selected" ? "Selected for this job" : "Mark as Selected"}
+                  </button>
+                )}
               </div>
             </div>
           </div>

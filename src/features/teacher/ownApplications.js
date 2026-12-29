@@ -10,12 +10,13 @@ import { listApplications, listInterviews } from "../../services/applicationServ
 
 /** ApplicationStatus (application-contracts) → the label the teacher pages show. */
 export const APPLICATION_STATUS_LABELS = {
+  // First with SkoolJobs (the ADMIN), then with the school that posted the job.
   submitted: "Under Review",
-  admin_approved: "Under Review",
+  admin_approved: "Shared with School",
   admin_rejected: "Rejected",
   shortlisted: "Shortlisted",
   rejected_by_school: "Rejected",
-  hired: "Hired",
+  hired: "Selected",
   withdrawn: "Withdrawn",
 };
 

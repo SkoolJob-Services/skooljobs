@@ -112,6 +112,9 @@ export function ApplyDialog({ job, resumes, initialResumeId, onAddResume, onAppl
     >
       <div className={styles.body}>
         {job.school && <p className={styles.school}>{job.school}</p>}
+        <p className={styles.hint}>
+          SkoolJobs reviews your application first and shares it with the school once you are shortlisted.
+        </p>
 
         {resumes.length > 0 && (
           <fieldset className={styles.list} disabled={busy || adding}>

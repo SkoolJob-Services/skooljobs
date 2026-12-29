@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Button, Checkbox, Input, Select } from "@cloudstrytech/ui-components";
+import { Button, Checkbox, Input } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 import { authApi } from "../../api";
 import { statusOf } from "../../api/errors";
 import { AuthLayout } from "../../components/auth/AuthLayout";
@@ -147,11 +148,11 @@ export function SignupPage() {
             <span className="field-label" id="signupType-label">
               I'm signing up as
             </span>
-            <Select
+            <SearchSelect
               value={values.signupType}
               placeholder="Choose one"
               options={signupTypes.map((type) => ({ value: type, label: humanizeCode(type) }))}
-              onChange={(value: string | string[]) => update("signupType", Array.isArray(value) ? value[0] ?? "" : value)}
+              onChange={(value) => update("signupType", value)}
               aria-labelledby="signupType-label"
               disabled={submitting}
             />

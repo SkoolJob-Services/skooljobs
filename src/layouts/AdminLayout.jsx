@@ -5,6 +5,7 @@ import { useAuth } from "../features/auth/AuthContext";
 import {
   BriefcaseBusiness,
   ClipboardCheck,
+  FileUser,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -27,6 +28,7 @@ const sidebarItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
   { label: "Invite Schools", icon: UserPlus, path: "/admin/invite-schools" },
   { label: "Job Approvals", icon: ClipboardCheck, path: "/admin/job-approvals" },
+  { label: "Applications", icon: FileUser, path: "/admin/applications" },
   { label: "Post a New Job", icon: PlusCircle, path: "/admin/post-job" },
   { label: "Manage Jobs", icon: BriefcaseBusiness, path: "/admin/manage-jobs" },
   { label: "Teachers", icon: GraduationCap, path: "/admin/teachers" },
@@ -38,6 +40,7 @@ const pageTitles = {
   "/admin/dashboard": "Dashboard",
   "/admin/invite-schools": "Invite Schools",
   "/admin/job-approvals": "Job Approvals",
+  "/admin/applications": "Applications",
   "/admin/jobs": "All Jobs",
   "/admin/schools": "Schools",
   "/admin/post-job": "Post a New Job",
@@ -67,7 +70,9 @@ const AdminLayout = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileNavOpen]);
 
+  // Jobs kept in this browser: `npm run dev:mock` only. Otherwise every job comes from the server.
   const [jobs, setJobs] = useState(() => {
+    if (!mockApiEnabled) return [];
     const saved = localStorage.getItem("skooljobs_jobs");
     if (saved) {
       try {
@@ -80,7 +85,7 @@ const AdminLayout = () => {
   });
 
   useEffect(() => {
-    localStorage.setItem("skooljobs_jobs", JSON.stringify(jobs));
+    if (mockApiEnabled) localStorage.setItem("skooljobs_jobs", JSON.stringify(jobs));
   }, [jobs]);
 
   // Jobs posted by schools, from the job service (GET /jobs: ADMIN sees every job of the

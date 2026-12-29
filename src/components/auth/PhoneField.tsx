@@ -1,4 +1,4 @@
-import { Select } from "@cloudstrytech/ui-components";
+import SearchSelect from "../ui/SearchSelect";
 import { COUNTRY_CODES } from "../../lib/contact";
 import { PhoneNumberInput } from "../PhoneNumberInput";
 
@@ -33,10 +33,10 @@ export function PhoneField({
       </span>
       <div className="phone-field__row">
         <div className="phone-field__code">
-          <Select
+          <SearchSelect
             value={countryCode}
             options={COUNTRY_CODES}
-            onChange={(value: string | string[]) => onCountryCodeChange(Array.isArray(value) ? value[0] ?? "" : value)}
+            onChange={onCountryCodeChange}
             disabled={disabled}
             aria-label={`${label} country code`}
           />

@@ -22,6 +22,11 @@ link → log out → open the link → sign up with OTP 123456 → log in with t
 invited email → School dashboard. Identifiers that never signed up log in as
 Teacher. Mock invites and accounts live in localStorage (`skooljobs_mock_*`).
 
+`npm run dev` and every build use the server only: no demo logins (`admin@skooljobs.com` / `hr@school.in` need a real
+account there), no sample jobs, nothing read from a mock store. `VITE_API_PROXY_TARGET` says which server `npm run dev`
+talks to. School Settings shows a notice, because the services have no endpoints yet for team members, ownership
+transfer or account deletion.
+
 ## Login, signup and invites
 
 Same pages and code as **cattlemgmtapp**, against the signup service
@@ -66,8 +71,37 @@ Built and deployed like every UI app (ci-library):
   `/api/signup/`, `/api/job/`, `/api/school-profile/`, `/api/teacher-profile/`, `/api/application/`,
   `/ws/notifications`.
 
+## Applications: admin first, then the school
+
+A teacher's application goes to Admin -> Applications. The admin shortlists one or several, which shares them with the
+school that posted the job, or rejects them with a reason. The school works as before from there; rejecting asks for a
+reason and "Mark as Selected" closes it. The admin sees every event of an application, and per teacher (also in
+Admin -> Teachers -> View) how many jobs they applied for, where they were selected, and where rejected and why.
+Code: `src/features/admin/applications.js`, `src/pages/admin/AdminApplications.jsx`, `src/components/admin/`.
+
+## Lists of values (dropdowns)
+
+No dropdown list is kept in the app. Each module's lists come from its own service, which reads them
+from system-configuration (row `skooljobs:<Service>:ListOfValues`) for the caller's tenant:
+
+| `useLists(…)` | Endpoint | system-configuration `serviceName` |
+|---|---|---|
+| `"teacher"` | `GET /api/teacher-profile/teachers/config` | `Teacher` |
+| `"school"` | `GET /api/school-profile/school-profiles/config` | `School` |
+| `"job"` | `GET /api/job/jobs/config` (also without a login: public job search) | `Job` |
+| `"application"` | `GET /api/application/applications/config` | `Application` |
+
+- An item is `{ code, label, parent?, attributes? }`: the code is saved, the label is shown. Never
+  change the code of an item in use; change its label.
+- To add or rename an item, edit the row's payload; it shows within 5 minutes (service cache).
+- The app keeps the last good copy on the device. `npm run dev:mock` uses `src/mocks/lists`.
+- Use `components/ui/SearchSelect.jsx` for every dropdown: it filters from the first typed character
+  on the start of any word.
+- Still in code on purpose: workflow statuses (`src/lib/statusOptions.js`), publish now / later, contract
+  payment type, resume fonts and spacing, phone country codes on the login pages, and years.
+
 ## Other
 
 - `API Specification/`, `Datamodel/`: shown at `/api-specification-and-datamodel`; `npm run swagger` serves the spec locally.
-- `dropdown/`: option lists used by the forms; notes in `docs/`.
+- `docs/dropdown-*.md`: history of the former `dropdown/` JSON files, replaced by the lists of values above.
 - `android/`, `capacitor.config.json`: Android app (`npx cap sync android` after `npm run build`).

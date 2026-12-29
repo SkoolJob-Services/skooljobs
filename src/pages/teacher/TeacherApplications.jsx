@@ -69,7 +69,7 @@ const TeacherApplications = () => {
                   : "—";
                 const status = job.status || "Under Review";
                 // Only an open application can be withdrawn.
-                const canWithdraw = !["Hired", "Rejected", "Withdrawn"].includes(status);
+                const canWithdraw = !["Selected", "Rejected", "Withdrawn"].includes(status);
 
                 return (
                   <tr key={job.id} className={styles.row}>

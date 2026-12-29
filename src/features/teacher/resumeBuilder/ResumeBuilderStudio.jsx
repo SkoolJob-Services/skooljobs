@@ -1,3 +1,4 @@
+import SearchSelect from "../../../components/ui/SearchSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Eye, Trash2, X } from "lucide-react";
 import {
@@ -165,26 +166,26 @@ const ResumeBuilderStudio = ({ style, onStyleChange, templates, onSaveTemplate, 
                 onChange={(e) => onStyleChange({ ...style, accentColor: e.target.value })}
               />
             </label>
-            <label className={styles.controlRow}>
+            <div className={styles.controlRow}>
               <span>Font</span>
-              <select value={style.fontId} onChange={(e) => onStyleChange({ ...style, fontId: e.target.value })}>
-                {FONT_OPTIONS.map((font) => (
-                  <option key={font.id} value={font.id}>
-                    {font.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.controlRow}>
+              <SearchSelect
+                className={styles.controlSelect}
+                aria-label="Font"
+                value={style.fontId}
+                onChange={(fontId) => onStyleChange({ ...style, fontId })}
+                options={FONT_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+              />
+            </div>
+            <div className={styles.controlRow}>
               <span>Spacing</span>
-              <select value={style.spacing} onChange={(e) => onStyleChange({ ...style, spacing: e.target.value })}>
-                {SPACING_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <SearchSelect
+                className={styles.controlSelect}
+                aria-label="Spacing"
+                value={style.spacing}
+                onChange={(spacing) => onStyleChange({ ...style, spacing })}
+                options={SPACING_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+              />
+            </div>
             <button type="button" className={styles.saveTemplateBtn} onClick={handleSaveTemplate}>
               Save as Template
             </button>

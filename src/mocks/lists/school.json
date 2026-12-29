@@ -1,0 +1,153 @@
+{
+  "lists": {
+    "sector": [
+      {"code": "Schools & Institutions", "label": "Schools & Institutions"},
+      {"code": "Colleges & Universities", "label": "Colleges & Universities"},
+      {"code": "Coaching Centers", "label": "Coaching Centers"},
+      {"code": "EdTech", "label": "EdTech"},
+      {"code": "Government", "label": "Government"},
+      {"code": "Private", "label": "Private"},
+      {"code": "Other", "label": "Other"}
+    ],
+    "medium": [
+      {"code": "English", "label": "English"},
+      {"code": "Hindi", "label": "Hindi"},
+      {"code": "Gujarati", "label": "Gujarati"},
+      {"code": "Marathi", "label": "Marathi"},
+      {"code": "Telugu", "label": "Telugu"},
+      {"code": "Tamil", "label": "Tamil"},
+      {"code": "Bilingual", "label": "Bilingual"},
+      {"code": "Other", "label": "Other"}
+    ],
+    "level": [
+      {"code": "Primary", "label": "Primary"},
+      {"code": "Middle", "label": "Middle"},
+      {"code": "Secondary", "label": "Secondary"},
+      {"code": "Senior Secondary", "label": "Senior Secondary"},
+      {"code": "All Levels", "label": "All Levels"}
+    ],
+    "board": [
+      {"code": "CBSE", "label": "CBSE"},
+      {"code": "ICSE", "label": "ICSE"},
+      {"code": "State Board", "label": "State Board"},
+      {"code": "IB", "label": "IB (International Baccalaureate)"},
+      {"code": "IGCSE-Cambridge", "label": "IGCSE / Cambridge"},
+      {"code": "NIOS", "label": "NIOS"},
+      {"code": "Other", "label": "Other"}
+    ],
+    "industry": [
+      {"code": "Schools & Institutions", "label": "Schools & Institutions"},
+      {"code": "Colleges & Universities", "label": "Colleges & Universities"},
+      {"code": "EdTech", "label": "EdTech"},
+      {"code": "Coaching Centers", "label": "Coaching Centers"},
+      {"code": "Other", "label": "Other"}
+    ],
+    "country": [
+      {"code": "India", "label": "India"},
+      {"code": "USA", "label": "USA"},
+      {"code": "UK", "label": "UK"},
+      {"code": "Canada", "label": "Canada"},
+      {"code": "Australia", "label": "Australia"},
+      {"code": "UAE", "label": "UAE"},
+      {"code": "Singapore", "label": "Singapore"},
+      {"code": "Other", "label": "Other"}
+    ],
+    "state": [
+      {"code": "Andhra Pradesh", "label": "Andhra Pradesh"},
+      {"code": "Arunachal Pradesh", "label": "Arunachal Pradesh"},
+      {"code": "Assam", "label": "Assam"},
+      {"code": "Bihar", "label": "Bihar"},
+      {"code": "Chhattisgarh", "label": "Chhattisgarh"},
+      {"code": "Goa", "label": "Goa"},
+      {"code": "Gujarat", "label": "Gujarat"},
+      {"code": "Haryana", "label": "Haryana"},
+      {"code": "Himachal Pradesh", "label": "Himachal Pradesh"},
+      {"code": "Jharkhand", "label": "Jharkhand"},
+      {"code": "Karnataka", "label": "Karnataka"},
+      {"code": "Kerala", "label": "Kerala"},
+      {"code": "Madhya Pradesh", "label": "Madhya Pradesh"},
+      {"code": "Maharashtra", "label": "Maharashtra"},
+      {"code": "Manipur", "label": "Manipur"},
+      {"code": "Meghalaya", "label": "Meghalaya"},
+      {"code": "Mizoram", "label": "Mizoram"},
+      {"code": "Nagaland", "label": "Nagaland"},
+      {"code": "Odisha", "label": "Odisha"},
+      {"code": "Punjab", "label": "Punjab"},
+      {"code": "Rajasthan", "label": "Rajasthan"},
+      {"code": "Sikkim", "label": "Sikkim"},
+      {"code": "Tamil Nadu", "label": "Tamil Nadu"},
+      {"code": "Telangana", "label": "Telangana"},
+      {"code": "Tripura", "label": "Tripura"},
+      {"code": "Uttar Pradesh", "label": "Uttar Pradesh"},
+      {"code": "Uttarakhand", "label": "Uttarakhand"},
+      {"code": "West Bengal", "label": "West Bengal"},
+      {"code": "Delhi", "label": "Delhi"},
+      {"code": "Jammu & Kashmir", "label": "Jammu & Kashmir"},
+      {"code": "Ladakh", "label": "Ladakh"},
+      {"code": "Andaman & Nicobar Islands", "label": "Andaman & Nicobar Islands"},
+      {"code": "Chandigarh", "label": "Chandigarh"},
+      {"code": "Dadra & Nagar Haveli", "label": "Dadra & Nagar Haveli"},
+      {"code": "Daman & Diu", "label": "Daman & Diu"},
+      {"code": "Lakshadweep", "label": "Lakshadweep"},
+      {"code": "Puducherry", "label": "Puducherry"}
+    ],
+    "studentCount": [
+      {"code": "Less than 100", "label": "Less than 100"},
+      {"code": "100 - 200", "label": "100 - 200"},
+      {"code": "200 - 300", "label": "200 - 300"},
+      {"code": "300 - 500", "label": "300 - 500"},
+      {"code": "500 - 1000", "label": "500 - 1000"},
+      {"code": "1000 - 2000", "label": "1000 - 2000"},
+      {"code": "2000+", "label": "2000+"}
+    ],
+    "studentsPerClass": [
+      {"code": "10 - 20 students", "label": "10 - 20 students"},
+      {"code": "20 - 30 students", "label": "20 - 30 students"},
+      {"code": "30 - 40 students", "label": "30 - 40 students"},
+      {"code": "40 - 50 students", "label": "40 - 50 students"},
+      {"code": "50+ students", "label": "50+ students"}
+    ],
+    "publicView": [
+      {"code": "Yes", "label": "Yes"},
+      {"code": "No", "label": "No"}
+    ],
+    "busService": [
+      {"code": "Yes", "label": "Yes — Bus service available for staff"},
+      {"code": "No", "label": "No — No transport service"},
+      {"code": "Partial", "label": "Partial — Available on selected routes"}
+    ],
+    "schoolType": [
+      {"code": "Public", "label": "Public School"},
+      {"code": "Private", "label": "Private School"},
+      {"code": "International", "label": "International School"},
+      {"code": "Boarding", "label": "Boarding School"},
+      {"code": "Day School", "label": "Day School"},
+      {"code": "Co-Ed", "label": "Co-Ed School"},
+      {"code": "Girls", "label": "Girls School"},
+      {"code": "Boys", "label": "Boys School"},
+      {"code": "Special Education", "label": "Special Education School"},
+      {"code": "Other School", "label": "Other"}
+    ],
+    "affiliationStatus": [
+      {"code": "Affiliated", "label": "Affiliated"},
+      {"code": "Pending Affiliation", "label": "Pending Affiliation"},
+      {"code": "Not Affiliated", "label": "Not Affiliated"}
+    ],
+    "staffStrength": [
+      {"code": "1 - 10", "label": "1 - 10"},
+      {"code": "11 - 25", "label": "11 - 25"},
+      {"code": "26 - 50", "label": "26 - 50"},
+      {"code": "51 - 100", "label": "51 - 100"},
+      {"code": "101 - 200", "label": "101 - 200"},
+      {"code": "200+", "label": "200+"}
+    ],
+    "studentStrength": [
+      {"code": "Less than 100", "label": "Less than 100"},
+      {"code": "100 - 500", "label": "100 - 500"},
+      {"code": "500 - 1000", "label": "500 - 1000"},
+      {"code": "1000 - 2000", "label": "1000 - 2000"},
+      {"code": "2000 - 5000", "label": "2000 - 5000"},
+      {"code": "5000+", "label": "5000+"}
+    ]
+  }
+}

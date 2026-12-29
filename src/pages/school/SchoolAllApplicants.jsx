@@ -1,19 +1,14 @@
 import { useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { ChevronRight, Search } from "lucide-react";
-import postjob from "../../../dropdown/School_module/postjob.json";
-import applicantsOptions from "../../../dropdown/School_module/applicants.json";
+import { useLists } from "../../features/lists/useLists";
+import { APPLICANT_STATUS_OPTIONS } from "../../lib/statusOptions";
 import styles from "./styles/SchoolAllApplicants.module.css";
-import { Select } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 import { toOptions } from "../../lib/selectOptions";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
 import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
-const { Subject: subjectsRaw } = postjob;
-const { Applicant_status: statusOptionsRaw, Experience_filter: experienceFilterOptionsRaw } = applicantsOptions;
-const subjects = toOptions(subjectsRaw);
-const statusOptions = toOptions(statusOptionsRaw);
-const experienceFilterOptions = toOptions(experienceFilterOptionsRaw);
 
 const applicantStatusChipStyle = {
   "Not Reviewed": { backgroundColor: "#eff6ff", color: "#2563eb" },
@@ -28,6 +23,8 @@ const applicantStatusChipStyle = {
 const defaultStatusChipStyle = { backgroundColor: "#f1f5f9", color: "#64748b" };
 
 const SchoolAllApplicants = () => {
+  const jobLists = useLists("job");
+  const applicationLists = useLists("application");
   const [searchParams] = useSearchParams();
   const { applicants } = useOutletContext();
 
@@ -43,6 +40,9 @@ const SchoolAllApplicants = () => {
 
   const uniqueJobTitles = toOptions([...new Set(applicants.map((a) => a.jobTitle))]);
 
+  // The years of each choice (overYears / upToYears) are part of the list's configuration.
+  const expRange = applicationLists.find("experienceFilter", expFilter)?.attributes ?? {};
+
   const filteredApplicants = applicants.filter((a) => {
     const matchSearch =
       a.name.toLowerCase().includes(applicantSearch.toLowerCase()) ||
@@ -53,9 +53,7 @@ const SchoolAllApplicants = () => {
     const expYears = parseInt(a.experience) || 0;
     const matchExp =
       !expFilter ||
-      (expFilter === "0-3" && expYears <= 3) ||
-      (expFilter === "3-6" && expYears > 3 && expYears <= 6) ||
-      (expFilter === "6+" && expYears > 6);
+      (expYears > (expRange.overYears ?? -1) && expYears <= (expRange.upToYears ?? Infinity));
     return matchSearch && matchSubject && matchExp && matchJob && matchStatus;
   });
 
@@ -89,33 +87,37 @@ const SchoolAllApplicants = () => {
             className={styles.searchInput}
           />
         </div>
-        <Select
+        <SearchSelect
           options={uniqueJobTitles}
           value={jobTitleFilter}
           onChange={setJobTitleFilter}
           placeholder="All Job Titles"
           className={styles.filterPillJobTitle}
+          clearable
         />
-        <Select
+        <SearchSelect
           value={subjectFilter}
           onChange={setSubjectFilter}
           placeholder="All Subjects"
-          options={subjects}
+          options={jobLists.options("subject")}
           className={styles.filterPill}
+          clearable
         />
-        <Select
+        <SearchSelect
           value={statusFilter}
           onChange={setStatusFilter}
           placeholder="All Status"
-          options={statusOptions}
+          options={APPLICANT_STATUS_OPTIONS}
           className={styles.filterPill}
+          clearable
         />
-        <Select
+        <SearchSelect
           value={expFilter}
           onChange={setExpFilter}
           placeholder="All Experience"
-          options={experienceFilterOptions}
+          options={applicationLists.options("experienceFilter")}
           className={styles.filterPill}
+          clearable
         />
       </div>
 

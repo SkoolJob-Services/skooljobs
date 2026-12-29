@@ -8,7 +8,8 @@ import {
 } from "../../features/teacher/ownTeacherProfile";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "@cloudstrytech/ui-components/styles.css";
-import { Button, Input, Select } from "@cloudstrytech/ui-components";
+import { Button, Input } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 import {
   Award,
   BookOpen,
@@ -35,12 +36,10 @@ import { NumericInput } from "../../components/NumericInput";
 import { PercentageInput } from "../../components/PercentageInput";
 import { editedSinceGenerated, useUndoHistory } from "../../lib/useUndoHistory";
 import { pinStateMap } from "../../lib/teacherdata";
-import qualificationOptionsRaw from "../../../dropdown/Teacher_module/qualifications.json";
-import experienceOptionsRaw from "../../../dropdown/Teacher_module/experience.json";
-import common from "../../../dropdown/common/common.json";
-import myprofile from "../../../dropdown/Teacher_module/myprofile.json";
 import styles from "./styles/TeacherProfile.module.css";
-import { toOptions, toOptionsMap } from "../../lib/selectOptions";
+import { useLists } from "../../features/lists/useLists";
+import { ListsNotice } from "../../features/lists/ListsNotice";
+import { toOptions } from "../../lib/selectOptions";
 import { useImageUpload } from "../../lib/useImageUpload";
 import {
   DOCUMENT_TYPES,
@@ -81,41 +80,6 @@ import { useResumeBuilderStorage } from "../../features/teacher/resumeBuilder/us
 import ResumeBuilderStudio from "../../features/teacher/resumeBuilder/ResumeBuilderStudio";
 
 import { formatIndianNumber } from "../../lib/formatMoney";
-const { coursesByDegree: coursesByDegreeRaw, ...qualificationOptionsFlatRaw } =
-  qualificationOptionsRaw;
-const qualificationOptions = {
-  ...toOptionsMap(qualificationOptionsFlatRaw),
-  coursesByDegree: toOptionsMap(coursesByDegreeRaw),
-};
-const experienceOptions = toOptionsMap(experienceOptionsRaw);
-
-const { Language: languageOptionsRaw, Nationality: nationalitiesRaw } = common;
-const languageOptions = toOptions(languageOptionsRaw);
-const nationalities = toOptions(nationalitiesRaw);
-
-const {
-  Title: TITLES_RAW,
-  Current_job_title: CURRENT_JOB_TITLES_RAW,
-  Main_subject: MAIN_SUBJECTS_RAW,
-  Additional_subject: ALL_ADDITIONAL_SUBJECTS,
-  Class: CLASSES_TAUGHT_RAW,
-  Language_proficiency: languageStatusesRaw,
-  Achievement_award_type: AWARD_TYPES_RAW,
-  Achievement_course_type: COURSE_TYPES_RAW,
-  Resume_format: RESUME_FORMATS_RAW,
-  Cover_letter_sample_jobs: SAMPLE_JOB_OPENINGS_RAW,
-} = myprofile;
-
-const TITLES = toOptions(TITLES_RAW);
-const CURRENT_JOB_TITLES = toOptions(CURRENT_JOB_TITLES_RAW);
-const MAIN_SUBJECTS = toOptions(MAIN_SUBJECTS_RAW);
-const CLASSES_TAUGHT = toOptions(CLASSES_TAUGHT_RAW);
-const languageStatuses = toOptions(languageStatusesRaw);
-const AWARD_TYPES = toOptions(AWARD_TYPES_RAW);
-const COURSE_TYPES = toOptions(COURSE_TYPES_RAW);
-// The CV Builder writes PDF (printable) or plain text; DOCX only comes from an uploaded file.
-const CREATED_RESUME_FORMATS = toOptions(RESUME_FORMATS_RAW.filter((f) => f !== "DOCX"));
-const SAMPLE_JOB_OPENINGS = toOptions(SAMPLE_JOB_OPENINGS_RAW);
 
 const CURRENT_YEAR = new Date().getFullYear();
 const BIRTH_YEARS = Array.from({ length: 83 }, (_, i) =>
@@ -130,36 +94,6 @@ const MAX_CLASSES_TAUGHT = 6;
 const WRITE_UP_MIN_WORDS = 50;
 const WRITE_UP_MAX_WORDS = 100;
 const countWords = (text) => String(text || "").split(/\s+/).filter(Boolean).length;
-
-// UI dropdown labels (dropdown/Teacher_module/*.json) -> generated SDK enum literals
-// (@teacherprofile/teacher-api). The backend rejects unrecognized enum values, so
-// values collected via the human-friendly dropdowns must be translated before send.
-const LANGUAGE_PROFICIENCY_MAP = {
-  "Native Speaker": "Native",
-  "Fluency enough to teach": "Fluent",
-  "Professional Working Proficiency": "Intermediate",
-  "Basic Knowledge": "Beginner",
-};
-
-const QUALIFICATION_CLASS_LEVEL_MAP = {
-  "Secondary (10th)": "Class 10",
-  "Senior Secondary (12th)": "Class 12",
-};
-
-const QUALIFICATION_MODE_MAP = {
-  "Part Time": "Part-time",
-  "Distance Learning": "Distance",
-};
-
-// Reverse of the maps above - needed to show backend enum values back in
-// the same UI dropdowns they were translated from on save.
-const reverseMap = (map) =>
-  Object.fromEntries(Object.entries(map).map(([key, value]) => [value, key]));
-const LANGUAGE_PROFICIENCY_REVERSE_MAP = reverseMap(LANGUAGE_PROFICIENCY_MAP);
-const QUALIFICATION_CLASS_LEVEL_REVERSE_MAP = reverseMap(
-  QUALIFICATION_CLASS_LEVEL_MAP,
-);
-const QUALIFICATION_MODE_REVERSE_MAP = reverseMap(QUALIFICATION_MODE_MAP);
 
 const navItems = [
   { id: "basic", label: "My Profile", icon: User },
@@ -233,11 +167,6 @@ const SelectWithOther = ({
 
 /** Sections that open read-only and need "Edit Profile" first. */
 const EDITABLE_SECTIONS = ["basic", "contact"];
-
-const CURRENT_STATUS_OPTIONS = [
-  { label: "Yes", value: "Yes" },
-  { label: "No", value: "No" },
-];
 
 /** "600000" → "₹6,00,000"; empty stays empty. */
 const formatRupees = (value) => {
@@ -334,6 +263,8 @@ const hasValue = (item) =>
 const validSectionIds = navItems.map((item) => item.id);
 
 const TeacherProfile = () => {
+  // Saved values are the lists' codes; labelOf turns them into the text to show.
+  const lists = useLists("teacher");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const storedUser = useMemo(() => {
@@ -639,11 +570,11 @@ const TeacherProfile = () => {
       return next;
     });
     if (Array.isArray(data.classes_taught)) {
-      const known = new Set(CLASSES_TAUGHT.map((o) => o.value));
+      // A class typed under "Other" isn't in the list; the dropdown still shows it.
       const rows = data.classes_taught
         .filter(Boolean)
         .slice(0, MAX_CLASSES_TAUGHT)
-        .map((c) => (known.has(c) ? { value: c, other: "" } : { value: OTHER_VALUE, other: c }));
+        .map((c) => ({ value: c, other: "" }));
       setTeacherData((prev) => ({ ...prev, classesTaught: rows.length ? rows : [{ value: "", other: "" }] }));
     }
     if (has(data.profile_photo_url)) {
@@ -658,10 +589,7 @@ const TeacherProfile = () => {
       setDynamicLanguages(
         data.languages.map((l) => ({
           language: l.language || "",
-          status:
-            LANGUAGE_PROFICIENCY_REVERSE_MAP[l.proficiency] ||
-            l.proficiency ||
-            "",
+          status: l.proficiency || "",
           languageOther: "",
         })),
       );
@@ -670,10 +598,7 @@ const TeacherProfile = () => {
     if (Array.isArray(data.qualifications)) {
       setSavedQualifications(
         data.qualifications.map((q) => ({
-          classLevel:
-            QUALIFICATION_CLASS_LEVEL_REVERSE_MAP[q.class_level] ||
-            q.class_level ||
-            "",
+          classLevel: q.class_level || "",
           degree: q.degree || "",
           degreeOther: "",
           course: q.course || "",
@@ -681,7 +606,7 @@ const TeacherProfile = () => {
           year: q.year_passed || "",
           medium: q.medium || "",
           mediumOther: "",
-          mode: QUALIFICATION_MODE_REVERSE_MAP[q.mode] || q.mode || "",
+          mode: q.mode || "",
           percentage: formatPercentage(q.percentage),
           school: q.school_name || "",
           university: q.university || "",
@@ -831,7 +756,7 @@ const TeacherProfile = () => {
           /* fall through to defaults below */
         }
       }
-      return ["History", "Geography"];
+      return [];
     },
   );
   const [showAdditionalSubjectOther, setShowAdditionalSubjectOther] =
@@ -1273,10 +1198,18 @@ const TeacherProfile = () => {
     setQualificationErrors({});
   };
 
-  const courseOptionsFor = (degreeOrClassLevel) =>
-    qualificationOptions.coursesByDegree?.[degreeOrClassLevel] ||
-    qualificationOptions.coursesByDegree?.[OTHER_VALUE] ||
-    [];
+  const courseOptionsFor = (degreeOrClassLevel) => {
+    const courses = lists.options("course", degreeOrClassLevel);
+    return courses.length ? courses : lists.options("course", OTHER_VALUE);
+  };
+
+  // The CV Builder can't write every format (DOCX only comes from an uploaded file).
+  const creatableResumeFormats = useMemo(
+    () => lists.options("resumeFormat").filter((o) => o.attributes?.creatable !== false),
+    [lists],
+  );
+
+  const classLevelLabel = (q) => lists.labelOf("qualificationClassLevel", q.classLevel);
 
   const updateQualificationClass = (classLevel) => {
     setQualificationDraft((prev) => ({
@@ -1426,7 +1359,7 @@ const TeacherProfile = () => {
   const removeQualification = async (index) => {
     const q = savedQualifications[index];
     const name = q
-      ? effectiveValue(q.degree, q.degreeOther) || q.classLevel || "this qualification"
+      ? effectiveValue(q.degree, q.degreeOther) || classLevelLabel(q) || "this qualification"
       : "this qualification";
     if (
       !window.confirm(
@@ -1698,7 +1631,7 @@ const TeacherProfile = () => {
     const educationStr = savedQualifications
       .map(
         (q) =>
-          `${effectiveValue(q.degree, q.degreeOther) || q.classLevel}${
+          `${effectiveValue(q.degree, q.degreeOther) || classLevelLabel(q)}${
             q.course ? " in " + effectiveValue(q.course, q.courseOther) : ""
           } - ${effectiveValue(q.college, q.collegeOther) || q.school} (${q.year || "N/A"})`,
       )
@@ -2237,14 +2170,14 @@ const TeacherProfile = () => {
   // the next render (classic stale-closure risk right after setState).
   const toBackendQualification = (q) => ({
     class_level: q.classLevel
-      ? QUALIFICATION_CLASS_LEVEL_MAP[q.classLevel] || q.classLevel
+      ? lists.codeOf("qualificationClassLevel", q.classLevel)
       : null,
     school_name: q.school || null,
     degree: effectiveValue(q.degree, q.degreeOther),
     course: effectiveValue(q.course, q.courseOther) || null,
     year_passed: q.year,
     medium: effectiveValue(q.medium, q.mediumOther) || null,
-    mode: q.mode ? QUALIFICATION_MODE_MAP[q.mode] || q.mode : undefined,
+    mode: q.mode ? lists.codeOf("qualificationMode", q.mode) : undefined,
     percentage: q.percentage || null,
     university: effectiveValue(q.university, q.universityOther) || null,
     college: effectiveValue(q.college, q.collegeOther) || null,
@@ -2304,7 +2237,7 @@ const TeacherProfile = () => {
       .filter((lang) => effectiveLanguage(lang))
       .map((lang) => ({
         language: effectiveLanguage(lang),
-        proficiency: LANGUAGE_PROFICIENCY_MAP[lang.status] || lang.status,
+        proficiency: lists.codeOf("languageProficiency", lang.status),
       }));
 
     const qualifications = savedQualifications.map(toBackendQualification);
@@ -2530,10 +2463,10 @@ const TeacherProfile = () => {
       />
       <div className={styles.basicInfoNameGrid}>
         <Field label="Title">
-          <Select
+          <SearchSelect
             value={teacherData.title}
             onChange={(v) => setField("title", v)}
-            options={TITLES}
+            options={lists.options("title")}
           />
         </Field>
         <Field label="First Name" required error={profileErrors.firstName}>
@@ -2602,7 +2535,7 @@ const TeacherProfile = () => {
               onChange={(value) => handleDobFieldChange("dobMonth", value)}
             />
 
-            <Select
+            <SearchSelect
               value={teacherData.dobYear}
               onChange={(value) => handleDobFieldChange("dobYear", value)}
               placeholder="YYYY"
@@ -2643,11 +2576,11 @@ const TeacherProfile = () => {
         </div>
         <div className={styles.flexColStart}>
           <label className={labelClass}>Nationality</label>
-          <Select
+          <SearchSelect
             value={teacherData.nationality}
             onChange={(v) => setField("nationality", v)}
             placeholder="Select nationality"
-            options={nationalities}
+            options={lists.options("nationality")}
           />
         </div>
       </div>
@@ -2660,7 +2593,7 @@ const TeacherProfile = () => {
           otherValue={teacherData.currentJobOther}
           onOtherChange={(v) => setField("currentJobOther", v)}
           placeholder="Select..."
-          options={CURRENT_JOB_TITLES}
+          options={lists.options("currentJobTitle")}
         />
         <div>
           <SelectWithOther
@@ -2670,7 +2603,7 @@ const TeacherProfile = () => {
             otherValue={teacherData.mainSubjectOther}
             onOtherChange={(v) => setField("mainSubjectOther", v)}
             placeholder="Select Subject"
-            options={MAIN_SUBJECTS}
+            options={lists.options("mainSubject")}
           />
           <p className={styles.helperTextTight}>
             Only one can be selected.
@@ -2740,10 +2673,9 @@ const TeacherProfile = () => {
                 </button>
               </>
             ) : (
-              <select
+              <SearchSelect
                 value=""
-                onChange={(e) => {
-                  const val = e.target.value;
+                onChange={(val) => {
                   if (val === OTHER_VALUE) {
                     setShowAdditionalSubjectOther(true);
                     return;
@@ -2752,15 +2684,12 @@ const TeacherProfile = () => {
                     setSelectedAdditionalSubjects((prev) => [...prev, val]);
                   }
                 }}
-                className={`${inputClass} ${styles.subjectSelectFlex}`}
-              >
-                <option value="">Select additional subject...</option>
-                {ALL_ADDITIONAL_SUBJECTS.filter(
-                  (s) => !selectedAdditionalSubjects.includes(s),
-                ).map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
+                className={styles.subjectSelectFlex}
+                placeholder="Select additional subject..."
+                options={lists
+                  .options("additionalSubject")
+                  .filter((o) => !selectedAdditionalSubjects.includes(o.value))}
+              />
             )}
           </div>
           <p className={styles.helperTextTight}>
@@ -2802,7 +2731,7 @@ const TeacherProfile = () => {
                       onChange={(v) => updateRow({ value: v })}
                       otherValue={row.other}
                       onOtherChange={(v) => updateRow({ other: v })}
-                      options={CLASSES_TAUGHT}
+                      options={lists.options("classTaught")}
                     />
                   </div>
                   {rows.length > 1 && (
@@ -2884,10 +2813,10 @@ const TeacherProfile = () => {
                       )
                     }
                     placeholder="Select language..."
-                    options={languageOptions}
+                    options={lists.options("language")}
                   />
                 </div>
-                <Select
+                <SearchSelect
                   value={lang.status}
                   onChange={(v) => {
                     clearProfileError("languages");
@@ -2896,7 +2825,7 @@ const TeacherProfile = () => {
                     );
                   }}
                   placeholder="Select proficiency..."
-                  options={languageStatuses}
+                  options={lists.options("languageProficiency")}
                 />
                 {dynamicLanguages.length > 1 && (
                   <button
@@ -2934,7 +2863,7 @@ const TeacherProfile = () => {
                 onChange={(v) => setField("highestQualificationOne", v)}
                 otherValue={teacherData.highestQualificationOneOther}
                 onOtherChange={(v) => setField("highestQualificationOneOther", v)}
-                options={qualificationOptions.degrees}
+                options={lists.options("degree")}
               />
             </div>
             <span className={styles.qualificationLabel}>
@@ -2946,7 +2875,7 @@ const TeacherProfile = () => {
                 onChange={(v) => setField("highestQualificationTwo", v)}
                 otherValue={teacherData.highestQualificationTwoOther}
                 onOtherChange={(v) => setField("highestQualificationTwoOther", v)}
-                options={qualificationOptions.degrees}
+                options={lists.options("degree")}
               />
             </div>
           </div>
@@ -3340,11 +3269,11 @@ const TeacherProfile = () => {
                       required={draftQualificationLevel !== QUALIFICATION_HIGHER}
                       error={qualificationErrors.classLevel}
                     >
-                      <Select
+                      <SearchSelect
                         value={qualificationDraft.classLevel}
                         onChange={updateQualificationClass}
                         placeholder="Select Class"
-                        options={qualificationOptions.class_levels}
+                        options={lists.options("qualificationClassLevel")}
                         disabled={draftQualificationLevel === QUALIFICATION_HIGHER}
                       />
                     </Field>
@@ -3395,7 +3324,7 @@ const TeacherProfile = () => {
                       otherValue={qualificationDraft.degreeOther}
                       onOtherChange={(v) => updateQualification("degreeOther", v)}
                       placeholder="Select Degree"
-                      options={qualificationOptions.degrees}
+                      options={lists.options("degree")}
                     />
                     <SelectWithOther
                       label="Course Name"
@@ -3421,7 +3350,7 @@ const TeacherProfile = () => {
                         updateQualification("universityOther", v)
                       }
                       placeholder="Select University"
-                      options={qualificationOptions.universities}
+                      options={lists.options("university")}
                     />
                     <SelectWithOther
                       label="College Name"
@@ -3431,7 +3360,7 @@ const TeacherProfile = () => {
                       otherValue={qualificationDraft.collegeOther}
                       onOtherChange={(v) => updateQualification("collegeOther", v)}
                       placeholder="Select College / Institution"
-                      options={qualificationOptions.colleges}
+                      options={lists.options("college")}
                     />
                   </div>
                 </div>
@@ -3454,14 +3383,14 @@ const TeacherProfile = () => {
                 otherValue={qualificationDraft.mediumOther}
                 onOtherChange={(v) => updateQualification("mediumOther", v)}
                 placeholder="Select Medium"
-                options={qualificationOptions.mediums}
+                options={lists.options("qualificationMedium")}
               />
               <Field label="Mode of Study">
-                <Select
+                <SearchSelect
                   value={qualificationDraft.mode}
                   onChange={(v) => updateQualification("mode", v)}
                   placeholder="Select Mode"
-                  options={qualificationOptions.modes}
+                  options={lists.options("qualificationMode")}
                 />
               </Field>
               <Field label="Percentage %" error={qualificationErrors.percentage}>
@@ -3497,12 +3426,12 @@ const TeacherProfile = () => {
           QUALIFICATION_SCHOOL,
           ["Class", "School", "Year", "%", "Medium", "Mode", "Action"],
           (item) => [
-            item.classLevel,
+            classLevelLabel(item),
             item.school,
             item.year,
             item.percentage ? `${formatPercentage(item.percentage)}%` : "",
             effectiveValue(item.medium, item.mediumOther),
-            item.mode,
+            lists.labelOf("qualificationMode", item.mode),
           ],
         )}
         {renderQualificationTable(
@@ -3517,7 +3446,7 @@ const TeacherProfile = () => {
             item.year,
             item.percentage ? `${formatPercentage(item.percentage)}%` : "",
             effectiveValue(item.medium, item.mediumOther),
-            item.mode,
+            lists.labelOf("qualificationMode", item.mode),
           ],
         )}
       </div>
@@ -3631,7 +3560,7 @@ const TeacherProfile = () => {
                 required
                 error={experienceErrors.currentEmployer}
               >
-                <Select
+                <SearchSelect
                   value={
                     experienceDraft.currentEmployer === true
                       ? "Yes"
@@ -3641,7 +3570,7 @@ const TeacherProfile = () => {
                   }
                   onChange={(v) => updateExperience("currentEmployer", v === "Yes")}
                   placeholder="Select Yes / No"
-                  options={CURRENT_STATUS_OPTIONS}
+                  options={lists.options("currentlyWorking")}
                 />
               </Field>
               <SelectWithOther
@@ -3653,7 +3582,7 @@ const TeacherProfile = () => {
                 otherValue={experienceDraft.boardOther}
                 onOtherChange={(v) => updateExperience("boardOther", v)}
                 placeholder="Select Board"
-                options={experienceOptions.boards}
+                options={lists.options("board")}
               />
               <Field label="Start Date" required error={experienceErrors.startDate}>
                 <input
@@ -3695,7 +3624,7 @@ const TeacherProfile = () => {
                 otherValue={experienceDraft.mainSubjectOther}
                 onOtherChange={(v) => updateExperience("mainSubjectOther", v)}
                 placeholder="Select Main Subject"
-                options={experienceOptions.subjects}
+                options={lists.options("experienceSubject")}
               />
               <SelectWithOther
                 label="Other Subjects"
@@ -3704,7 +3633,7 @@ const TeacherProfile = () => {
                 otherValue={experienceDraft.otherSubjectsOther}
                 onOtherChange={(v) => updateExperience("otherSubjectsOther", v)}
                 placeholder="Select Other Subject"
-                options={experienceOptions.subjects}
+                options={lists.options("experienceSubject")}
               />
               <SelectWithOther
                 label="Post Held / Job Title"
@@ -3715,7 +3644,7 @@ const TeacherProfile = () => {
                 otherValue={experienceDraft.postOther}
                 onOtherChange={(v) => updateExperience("postOther", v)}
                 placeholder="Select Post"
-                options={experienceOptions.posts}
+                options={lists.options("post")}
               />
               <Field label="Salary Drawn (CTC) per Year" error={experienceErrors.salary}>
                 <input
@@ -3747,7 +3676,7 @@ const TeacherProfile = () => {
                 otherValue={experienceDraft.reasonOther}
                 onOtherChange={(v) => updateExperience("reasonOther", v)}
                 placeholder="Select Reason"
-                options={experienceOptions.reasons}
+                options={lists.options("leavingReason")}
               />
               <div className={styles.lgColSpan3}>
                 <Field label="Any other details to be mentioned" error={experienceErrors.details}>
@@ -3922,13 +3851,13 @@ const TeacherProfile = () => {
           </div>
           <div className={styles.formGrid4}>
             <Field label="Type">
-              <Select
+              <SearchSelect
                 value={resumeData.awardType}
                 onChange={(v) =>
                   setResumeData((prev) => ({ ...prev, awardType: v }))
                 }
                 placeholder="Select category"
-                options={AWARD_TYPES}
+                options={lists.options("awardType")}
               />
             </Field>
             <Field label="Name of the Award">
@@ -4046,13 +3975,13 @@ const TeacherProfile = () => {
           </div>
           <div className={styles.formGrid4}>
             <Field label="Type">
-              <Select
+              <SearchSelect
                 value={resumeData.courseType}
                 onChange={(v) =>
                   setResumeData((prev) => ({ ...prev, courseType: v }))
                 }
                 placeholder="Select type"
-                options={COURSE_TYPES}
+                options={lists.options("courseType")}
               />
             </Field>
             <Field label="Name of the Course">
@@ -4266,12 +4195,12 @@ const TeacherProfile = () => {
               </Field>
               {resumeMode === "create" && (
                 <Field label="Format">
-                  <Select
+                  <SearchSelect
                     value={resumeDraft.format}
                     onChange={(v) =>
                       setResumeDraft((prev) => ({ ...prev, format: v }))
                     }
-                    options={CREATED_RESUME_FORMATS}
+                    options={creatableResumeFormats}
                   />
                 </Field>
               )}
@@ -4441,11 +4370,11 @@ const TeacherProfile = () => {
                           </h4>
                           <div className={styles.nestedFormGrid}>
                             <Field label="Class">
-                              <Select
+                              <SearchSelect
                                 value={qualificationDraft.classLevel}
                                 onChange={updateQualificationClass}
                                 placeholder="Select Class"
-                                options={qualificationOptions.class_levels}
+                                options={lists.options("qualificationClassLevel")}
                               />
                             </Field>
                             {draftQualificationLevel !== QUALIFICATION_HIGHER && (
@@ -4478,7 +4407,7 @@ const TeacherProfile = () => {
                                 updateQualification("degreeOther", v)
                               }
                               placeholder="Select Degree"
-                              options={qualificationOptions.degrees}
+                              options={lists.options("degree")}
                             />
                             <SelectWithOther
                               label="Course Name"
@@ -4502,7 +4431,7 @@ const TeacherProfile = () => {
                                 updateQualification("universityOther", v)
                               }
                               placeholder="Select University"
-                              options={qualificationOptions.universities}
+                              options={lists.options("university")}
                             />
                             <SelectWithOther
                               label="College Name"
@@ -4515,7 +4444,7 @@ const TeacherProfile = () => {
                                 updateQualification("collegeOther", v)
                               }
                               placeholder="Select College / Institution"
-                              options={qualificationOptions.colleges}
+                              options={lists.options("college")}
                             />
                           </div>
                         </div>
@@ -4536,14 +4465,14 @@ const TeacherProfile = () => {
                         otherValue={qualificationDraft.mediumOther}
                         onOtherChange={(v) => updateQualification("mediumOther", v)}
                         placeholder="Select Medium"
-                        options={qualificationOptions.mediums}
+                        options={lists.options("qualificationMedium")}
                       />
                       <Field label="Mode of Study">
-                        <Select
+                        <SearchSelect
                           value={qualificationDraft.mode}
                           onChange={(v) => updateQualification("mode", v)}
                           placeholder="Select Mode"
-                          options={qualificationOptions.modes}
+                          options={lists.options("qualificationMode")}
                         />
                       </Field>
                       <Field label="Percentage %">
@@ -4589,7 +4518,7 @@ const TeacherProfile = () => {
                       >
                         <div className={styles.compactSavedMinW0}>
                           <p className={styles.compactSavedTitle}>
-                            {effectiveValue(q.degree, q.degreeOther) || q.classLevel}{" "}
+                            {effectiveValue(q.degree, q.degreeOther) || classLevelLabel(q)}{" "}
                             {q.course
                               ? `(${effectiveValue(q.course, q.courseOther)})`
                               : ""}
@@ -4688,7 +4617,7 @@ const TeacherProfile = () => {
                         otherValue={experienceDraft.boardOther}
                         onOtherChange={(v) => updateExperience("boardOther", v)}
                         placeholder="Select Board"
-                        options={experienceOptions.boards}
+                        options={lists.options("board")}
                       />
                       <Field label="Start Date">
                         <input
@@ -4722,7 +4651,7 @@ const TeacherProfile = () => {
                         otherValue={experienceDraft.mainSubjectOther}
                         onOtherChange={(v) => updateExperience("mainSubjectOther", v)}
                         placeholder="Select Subject"
-                        options={experienceOptions.subjects}
+                        options={lists.options("experienceSubject")}
                       />
                       <Field label="Other Subjects Taught">
                         <Input
@@ -4740,7 +4669,7 @@ const TeacherProfile = () => {
                         otherValue={experienceDraft.postOther}
                         onOtherChange={(v) => updateExperience("postOther", v)}
                         placeholder="Select Designation"
-                        options={experienceOptions.posts}
+                        options={lists.options("post")}
                       />
                       <SelectWithOther
                         label="Reason for Leaving"
@@ -4749,7 +4678,7 @@ const TeacherProfile = () => {
                         otherValue={experienceDraft.reasonOther}
                         onOtherChange={(v) => updateExperience("reasonOther", v)}
                         placeholder="Select Reason"
-                        options={experienceOptions.reasons}
+                        options={lists.options("leavingReason")}
                       />
                       <div className={styles.lgColSpan2}>
                         <Field label="Key Achievements / Work Details">
@@ -4841,13 +4770,13 @@ const TeacherProfile = () => {
                   </p>
                   <div className={styles.formGrid4ItemsEnd}>
                     <Field label="Type">
-                      <Select
+                      <SearchSelect
                         value={resumeData.awardType}
                         onChange={(v) =>
                           setResumeData((prev) => ({ ...prev, awardType: v }))
                         }
                         placeholder="Select category"
-                        options={AWARD_TYPES}
+                        options={lists.options("awardType")}
                       />
                     </Field>
                     <Field label="Name of the Award">
@@ -4933,13 +4862,13 @@ const TeacherProfile = () => {
                   </p>
                   <div className={styles.formGrid4ItemsEnd}>
                     <Field label="Type">
-                      <Select
+                      <SearchSelect
                         value={resumeData.courseType}
                         onChange={(v) =>
                           setResumeData((prev) => ({ ...prev, courseType: v }))
                         }
                         placeholder="Select type"
-                        options={COURSE_TYPES}
+                        options={lists.options("courseType")}
                       />
                     </Field>
                     <Field label="Name of the Course">
@@ -5059,7 +4988,7 @@ const TeacherProfile = () => {
                               key={idx}
                               className={styles.languageTag}
                             >
-                              {effectiveLanguage(lang)} ({lang.status})
+                              {effectiveLanguage(lang)} ({lists.labelOf("languageProficiency", lang.status)})
                             </span>
                           ),
                       )}
@@ -5084,7 +5013,7 @@ const TeacherProfile = () => {
               </p>
               <div className={styles.coverLetterFieldsGrid}>
                 <Field label="Select Job Applying For">
-                  <Select
+                  <SearchSelect
                     value={coverLetterState.selectedJob}
                     onChange={(v) =>
                       setCoverLetterState((p) => ({
@@ -5094,11 +5023,11 @@ const TeacherProfile = () => {
                       }))
                     }
                     placeholder="Select a job..."
-                    options={SAMPLE_JOB_OPENINGS}
+                    options={lists.options("coverLetterJob")}
                   />
                 </Field>
                 <Field label="Select CV / Resume">
-                  <Select
+                  <SearchSelect
                     value={coverLetterState.selectedResume}
                     onChange={(v) =>
                       setCoverLetterState((p) => ({
@@ -5452,7 +5381,7 @@ const TeacherProfile = () => {
     const highest = highestQualification(savedQualifications);
     const highestDeg =
       (highest &&
-        (effectiveValue(highest.degree, highest.degreeOther) || highest.classLevel)) ||
+        (effectiveValue(highest.degree, highest.degreeOther) || classLevelLabel(highest))) ||
       effectiveValue(
         teacherData.highestQualificationOne,
         teacherData.highestQualificationOneOther,
@@ -5781,6 +5710,7 @@ const TeacherProfile = () => {
           </div>
 
           <div className={styles.contentCard}>
+            <ListsNotice lists={lists} />
             {EDITABLE_SECTIONS.includes(activeSection) && (
               <div className={styles.editBar}>
                 {sectionLocked ? (

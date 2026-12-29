@@ -1,7 +1,4 @@
-// NOTE: Dropdown option lists have moved to /dropdown/School_module/*.json and
-// /dropdown/common/common.json (see dropdown-migration-plan.md). This file now keeps
-// only computed pickers, mock/dashboard data, style maps, and a few currently-unused
-// dropdown exports left in place pending review (see dropdown-cleanup-report.md).
+// Dropdown lists are not here: they come from system-configuration (src/features/lists).
 
 // ─── School/Org Profile sections (section-tab config, not a dropdown) ─────────
 

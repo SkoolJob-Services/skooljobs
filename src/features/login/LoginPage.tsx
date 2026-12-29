@@ -57,8 +57,7 @@ export function LoginPage() {
     setFormError(null);
     setNotFound(false);
 
-    // Head Admin / school HR / ADMIN can't log in via the backend yet — log in locally without OTP,
-    // whichever channel is selected.
+    // `npm run dev:mock` only: the demo admin and school log in without a code.
     const local = normalizeIdentifier(identifier);
     const localAccount = local ? findLocalAccount(local.value) : undefined;
     if (local && localAccount) {

@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Info, Inbox, Search, UserPlus, X } from "lucide-react";
-import { Button, Input, Select } from "@cloudstrytech/ui-components";
+import { Button, Input } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 import {
   activateTeacher,
   createTeacherProfile,
@@ -14,6 +15,10 @@ import { refreshUntil } from "../../lib/profileRefresh";
 import { PersonAvatar } from "../../components/PersonAvatar";
 import { isTenDigitNumber } from "../../lib/contact";
 import { PhoneNumberInput } from "../../components/PhoneNumberInput";
+import { useLists } from "../../features/lists/useLists";
+import { fullName, idOf, pick } from "../../features/admin/teacherFields";
+import { TeacherDetails } from "../../components/admin/TeacherDetails";
+import { TeacherApplications } from "../../components/admin/TeacherApplications";
 import ui from "../../styles/common.module.css";
 import styles from "./styles/AdminTeachers.module.css";
 
@@ -35,21 +40,6 @@ const STATUS_OPTIONS = [
 
 /** Status chip text: INACTIVE and DELETED teachers can't log in (their details are kept). */
 const STATUS_LABEL = { ACTIVE: "Active", INACTIVE: "Deactivated", DELETED: "Deleted by teacher" };
-const TITLE_OPTIONS = ["Mr", "Mrs", "Miss", "Ms", "Dr", "Prof"].map((t) => ({ label: t, value: t }));
-
-/** Teacher JSON keys are mixed (snake_case with @JsonProperty, camelCase without): read both. */
-const pick = (obj, ...keys) => {
-  for (const key of keys) {
-    const value = obj?.[key];
-    if (value !== undefined && value !== null && value !== "") return value;
-  }
-  return undefined;
-};
-const idOf = (t) => pick(t, "teacherId", "teacher_id");
-const fullName = (t) =>
-  [t.title, t.first_name, t.middle_name, t.last_name].filter(Boolean).join(" ") || "—";
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
 
 const EMPTY_FORM = {
   title: "",
@@ -134,6 +124,7 @@ function formProblem(form) {
 }
 
 const AdminTeachers = () => {
+  const lists = useLists("teacher");
   // serverJobsStatus "local" = the local admin login: no server token, so no teacher service.
   // Under `npm run dev:mock` the teachers come from the in-browser mock instead.
   const { serverJobsStatus } = useOutletContext();
@@ -409,10 +400,10 @@ const AdminTeachers = () => {
             <div className={styles.grid}>
               <label className={styles.field}>
                 <span className={styles.fieldLabel}>Title</span>
-                <Select
+                <SearchSelect
                   value={form.title}
                   onChange={(v) => setField("title", v)}
-                  options={TITLE_OPTIONS}
+                  options={lists.options("title")}
                   placeholder="Select"
                 />
               </label>
@@ -476,7 +467,7 @@ const AdminTeachers = () => {
           <Input value={filters.subject} onChange={(v) => setFilter("subject", v)} placeholder="Subject" />
           <Input value={filters.city} onChange={(v) => setFilter("city", v)} placeholder="City" />
           <Input value={filters.qualification} onChange={(v) => setFilter("qualification", v)} placeholder="Qualification" />
-          <Select value={filters.status} onChange={(v) => setFilter("status", v)} options={STATUS_OPTIONS} placeholder="Any status" />
+          <SearchSelect value={filters.status} onChange={(v) => setFilter("status", v)} options={STATUS_OPTIONS} placeholder="Any status" />
           <Button type="submit" variant="filled" disabled={localLogin} startIcon={<Search size={16} />}>
             Search
           </Button>
@@ -581,6 +572,7 @@ const AdminTeachers = () => {
                     {expanded && (
                       <tr className={styles.detailRow}>
                         <td colSpan={6}>
+                          <TeacherApplications teacher={t} />
                           <TeacherDetails teacher={t} />
                         </td>
                       </tr>
@@ -592,80 +584,6 @@ const AdminTeachers = () => {
           </table>
         )}
       </section>
-    </div>
-  );
-};
-
-/** Everything on the profile, read-only. */
-const TeacherDetails = ({ teacher: t }) => {
-  const dob = t.dob ? [t.dob.day, t.dob.month, t.dob.year].filter(Boolean).join("/") : "";
-  const facts = [
-    ["Teacher ID", idOf(t)],
-    ["Date of birth", dob],
-    ["Age", t.age],
-    ["Nationality", t.nationality],
-    ["Additional subjects", (t.additional_subjects || []).join(", ")],
-    ["Classes taught", (t.classes_taught || []).join(", ")],
-    ["Languages", (t.languages || []).map((l) => `${l.language} (${l.proficiency})`).join(", ")],
-    ["Highest qualification", [t.highest_qualification_1, t.highest_qualification_2].filter(Boolean).join(", ")],
-    ["WhatsApp", t.contact?.whatsapp],
-    ["Secondary email", pick(t.contact, "secondary_email", "secondaryEmail")],
-    [
-      "Address",
-      [pick(t.address, "full_address", "fullAddress"), t.address?.city, t.address?.state, pick(t.address, "pin_code", "pinCode")]
-        .filter(Boolean)
-        .join(", "),
-    ],
-    ["Profile score", pick(t, "profileScore", "profile_score")],
-    ["Visible to schools", (pick(t, "isProfileVisible", "is_profile_visible") ?? true) ? "Yes" : "No"],
-    ["Verified", pick(t, "profileVerified", "profile_verified") ? "Yes" : "No"],
-    ["Joined", formatDate(pick(t, "createdAt", "created_at"))],
-    ["Resumes", (t.resumes || []).length],
-  ].filter(([, v]) => v !== undefined && v !== null && v !== "");
-
-  return (
-    <div className={styles.details}>
-      <dl className={styles.facts}>
-        {facts.map(([label, value]) => (
-          <div key={label} className={styles.fact}>
-            <dt>{label}</dt>
-            <dd>{String(value)}</dd>
-          </div>
-        ))}
-      </dl>
-      {t.summary && <p className={styles.summary}>{t.summary}</p>}
-
-      {(t.qualifications || []).length > 0 && (
-        <>
-          <p className={styles.groupTitle}>Qualifications</p>
-          <ul className={styles.list}>
-            {t.qualifications.map((q, i) => (
-              <li key={i}>
-                <strong>{[q.degree, q.course].filter(Boolean).join(" in ") || q.class_level}</strong>
-                {[q.college || q.school_name, q.university, pick(q, "year_passed", "yearPassed"), q.percentage && `${q.percentage}%`]
-                  .filter(Boolean)
-                  .map((v) => ` · ${v}`)}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {(t.experiences || []).length > 0 && (
-        <>
-          <p className={styles.groupTitle}>Experience</p>
-          <ul className={styles.list}>
-            {t.experiences.map((e, i) => (
-              <li key={i}>
-                <strong>{pick(e, "post_held", "postHeld")}</strong> at {pick(e, "school_name", "schoolName")}
-                {` · ${pick(e, "start_date", "startDate") || "?"} – ${
-                  pick(e, "is_current_employer", "isCurrentEmployer") ? "Present" : pick(e, "end_date", "endDate") || "?"
-                }`}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </div>
   );
 };

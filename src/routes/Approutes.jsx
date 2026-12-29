@@ -37,6 +37,7 @@ import AdminSchools from "../pages/admin/AdminSchools";
 import AdminInviteSchools from "../pages/admin/AdminInviteSchools";
 import AdminJobApprovals from "../pages/admin/AdminJobApprovals";
 import AdminTeachers from "../pages/admin/AdminTeachers";
+import AdminApplications from "../pages/admin/AdminApplications";
 import AdminPostJob from "../pages/admin/AdminPostJob";
 import AdminManageJobs from "../pages/admin/AdminManageJobs";
 import AdminSettings from "../pages/admin/AdminSettings";
@@ -174,6 +175,7 @@ function AppRoutes() {
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="invite-schools" element={<AdminInviteSchools />} />
           <Route path="job-approvals" element={<AdminJobApprovals />} />
+          <Route path="applications" element={<AdminApplications />} />
           <Route path="teachers" element={<AdminTeachers />} />
           <Route path="jobs" element={<AdminJobs />} />
           <Route path="schools" element={<AdminSchools />} />

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Bell } from "lucide-react";
 import TeacherJobCard from "../../components/TeacherJobCard";
-import { Select } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 import { toOptions } from "../../lib/selectOptions";
 import styles from "./styles/TeacherAllJobs.module.css";
 
@@ -37,20 +37,22 @@ const TeacherAllJobs = () => {
         <div className={styles.headerRow}>
           <h2 className={styles.heading}>All Teaching Jobs</h2>
           <div className={styles.filterGroup}>
-            <Select
+            <SearchSelect
               value={jobFilter.subject}
               onChange={(v) => setJobFilter((p) => ({ ...p, subject: v }))}
               placeholder="All Subjects"
               options={toOptions(subjectOptions)}
               className={styles.subjectSelect}
+              clearable
             />
 
-            <Select
+            <SearchSelect
               value={jobFilter.type}
               onChange={(v) => setJobFilter((p) => ({ ...p, type: v }))}
               placeholder="All Types"
               options={toOptions(typeOptions)}
               className={styles.typeSelect}
+              clearable
             />
           </div>
         </div>

@@ -4,27 +4,16 @@ import {
   ArrowLeft, PauseCircle, Pencil, PlayCircle,
   Send, Trash2, X, XCircle, Link2, Check,
 } from "lucide-react";
-import postjob from "../../../dropdown/School_module/postjob.json";
 import { inputClass, labelClass } from "../../lib/formStyles";
-import { toOptions } from "../../lib/selectOptions";
-import { Input, Select } from "@cloudstrytech/ui-components";
+import { Input } from "@cloudstrytech/ui-components";
+import SearchSelect from "../../components/ui/SearchSelect";
 import { validateFields } from "../../lib/textValidation";
 import { updateJob, deleteJob, changeJobStatus } from "../../services/jobService";
+import { useLists } from "../../features/lists/useLists";
 import styles from "./styles/SchoolJobDetail.module.css";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
 import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
-const {
-  Subject: subjectsRaw,
-  // Same lists as Post a New Job, so a saved job's values match the options.
-  Experience: experienceOptionsRaw,
-  Employment_type: employmentTypes,
-  Role_category: roleCategories,
-} = postjob;
-
-const subjects = toOptions(subjectsRaw);
-const experienceOptions = toOptions(experienceOptionsRaw);
-
 // Older jobs were saved with the Edit form's former labels.
 const LEGACY_ROLE = {
   teaching: "Teacher",
@@ -32,20 +21,14 @@ const LEGACY_ROLE = {
   "teaching & administrative": "Teacher & Administrator",
 };
 
-// The option from `list` that matches `value` (ignoring case and spaces),
+// The code from `options` that matches `value` (ignoring case and spaces),
 // or the value itself when nothing matches, so saved data is never lost.
-const matchOption = (value, list) => {
+const matchOption = (value, options) => {
   if (value === undefined || value === null || value === "") return "";
   const norm = (v) => String(v).toLowerCase().replace(/\s+/g, "");
-  const hit = list.find((o) => norm(o) === norm(value));
-  return hit ?? String(value);
+  const hit = options.find((o) => norm(o.value) === norm(value) || norm(o.label) === norm(value));
+  return hit?.value ?? String(value);
 };
-
-// Select options plus the saved value when it isn't one of them.
-const withCurrent = (options, value) =>
-  value && !options.some((o) => o.value === value)
-    ? [{ label: value, value }, ...options]
-    : options;
 
 // "2026-12-31T00:00:00Z" or "2026-12-31" → "2026-12-31" for <input type="date">.
 const toDateInput = (v) => {
@@ -76,6 +59,10 @@ const applicantStatusChipStyle = {
 };
 
 const SchoolJobDetail = () => {
+  // Same lists as Post a New Job, so a saved job's values match the options.
+  const lists = useLists("job");
+  const roleCategories = lists.options("roleCategory");
+  const employmentTypes = lists.options("employmentType");
   const jobId = useParams();
   const navigate = useNavigate();
   const { jobs, setJobs, applicants, interviews } = useOutletContext();
@@ -180,9 +167,10 @@ const SchoolJobDetail = () => {
       roleType:
         LEGACY_ROLE[String(job.roleType || "").toLowerCase()] ||
         matchOption(job.roleType, roleCategories) ||
-        roleCategories[0],
-      subject: matchOption(job.subject, subjectsRaw),
-      experience: matchOption(job.experience, experienceOptionsRaw),
+        roleCategories[0]?.value ||
+        "",
+      subject: matchOption(job.subject, lists.options("subject")),
+      experience: matchOption(job.experience, lists.options("experience")),
       vacancies: job.vacancies ? String(job.vacancies) : "1",
       salaryRange: job.salaryRange || "",
       location: job.location || "",
@@ -434,10 +422,10 @@ const SchoolJobDetail = () => {
               <div className={styles.colSpan2}>
                 <label className={labelClass}>Role Type</label>
                 <div className={styles.pillRow}>
-                  {roleCategories.map((t) => (
+                  {roleCategories.map(({ value: t, label }) => (
                     <button key={t} type="button" onClick={() => setField("roleType", t)}
                       className={editForm.roleType === t ? styles.pillBtnActive : styles.pillBtn}>
-                      {t}
+                      {label}
                     </button>
                   ))}
                 </div>
@@ -446,13 +434,13 @@ const SchoolJobDetail = () => {
               {editForm.roleType !== "Administrator" && (
                 <div>
                   <label className={labelClass}>Subject</label>
-                  <Select value={editForm.subject} onChange={(v) => setField("subject", v)} placeholder="Select Subject" options={withCurrent(subjects, editForm.subject)} />
+                  <SearchSelect value={editForm.subject} onChange={(v) => setField("subject", v)} placeholder="Select Subject" options={lists.options("subject")} />
                 </div>
               )}
 
               <div>
                 <label className={labelClass}>Experience Required</label>
-                <Select value={editForm.experience} onChange={(v) => setField("experience", v)} placeholder="Select" options={withCurrent(experienceOptions, editForm.experience)} />
+                <SearchSelect value={editForm.experience} onChange={(v) => setField("experience", v)} placeholder="Select" options={lists.options("experience")} />
               </div>
 
               <div>
@@ -486,10 +474,10 @@ const SchoolJobDetail = () => {
               <div className={styles.colSpan2}>
                 <label className={labelClass}>Employment Type <span className={styles.requiredMark}>*</span></label>
                 <div className={styles.pillRow}>
-                  {employmentTypes.map((t) => (
+                  {employmentTypes.map(({ value: t, label }) => (
                     <button key={t} type="button" onClick={() => setField("employmentType", t)}
                       className={editForm.employmentType === t ? styles.pillBtnActive : styles.pillBtn}>
-                      {t}
+                      {label}
                     </button>
                   ))}
                 </div>

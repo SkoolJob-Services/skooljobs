@@ -2,15 +2,13 @@ import { Fragment, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { ChevronDown, ChevronUp, Info, Inbox, Search } from "lucide-react";
 import { Button } from "@cloudstrytech/ui-components";
-import managejobsOptions from "../../../dropdown/School_module/managejobs.json";
-import { toOptions } from "../../lib/selectOptions";
 import SelectOrOther from "../../components/ui/SelectOrOther";
+import { useLists } from "../../features/lists/useLists";
 import ui from "../../styles/common.module.css";
 import styles from "./styles/AdminJobApprovals.module.css";
 import { APPROVED_STATUSES, PENDING, REJECTED, statusChipClass } from "./jobStatus";
 import { reviewJob } from "../../services/jobService";
 
-const rejectionReasonOptions = toOptions(managejobsOptions.Rejection_reason);
 const OTHER_VALUE = "Other";
 
 const tabs = [
@@ -27,6 +25,7 @@ const emptyCopy = {
 };
 
 const AdminJobApprovals = () => {
+  const lists = useLists("job");
   // jobs: the schools' jobs from the job service, then the ones kept in this browser.
   const { jobs, setJobs, setServerJobs, serverJobsStatus, refreshServerJobs } = useOutletContext();
   const [busyId, setBusyId] = useState(null);
@@ -302,7 +301,7 @@ const AdminJobApprovals = () => {
                                   setReasonError("");
                                 }}
                                 placeholder="Select a reason"
-                                options={rejectionReasonOptions}
+                                options={lists.options("rejectionReason")}
                                 otherValue={reasonOther}
                                 onOtherChange={(v) => {
                                   setReasonOther(v);

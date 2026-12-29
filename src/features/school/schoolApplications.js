@@ -1,3 +1,4 @@
+import { mockApiEnabled } from "../../api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   listApplications,
@@ -12,7 +13,8 @@ import { applicantSnapshot, experienceYears, normalizeTeacherProfile } from "../
 
 /*
  * The school's applicants and interviews from the application service:
- *   POST /applications/search            { school_id }  → applications to the school's jobs
+ *   POST /applications/search            { school_id }  → applications to the school's jobs that
+ *                                        the ADMIN has shortlisted and shared (never the others)
  *   POST /applications/interviews/search { school_id }  → their interviews
  *   POST /teachers/batch                 { teacher_ids } → the applicants' profiles (names…)
  * and the school's actions on them (status, schedule / update / cancel an interview). The
@@ -43,8 +45,9 @@ const saveSet = (key, set) => {
   }
 };
 
-/** Applicant snapshots the teacher's browser shared before (names when the batch has none). */
+/** `npm run dev:mock` only: details the teacher's pages kept in this browser when applying. */
 const localSnapshots = () => {
+  if (!mockApiEnabled) return new Map();
   try {
     const list = JSON.parse(localStorage.getItem("skooljobs_applicants") || "[]");
     return new Map((Array.isArray(list) ? list : []).filter((a) => a.candidateId).map((a) => [String(a.candidateId), a]));
@@ -62,7 +65,7 @@ export function toUiStatus(status, reviewed) {
     case "admin_rejected":
       return "Rejected";
     case "hired":
-      return "Hired";
+      return "Selected";
     default:
       return reviewed ? "Reviewed" : "Not Reviewed";
   }
@@ -70,10 +73,11 @@ export function toUiStatus(status, reviewed) {
 
 /** The school pages' status → the service status (null: "Reviewed", kept in this browser). */
 const API_STATUS = {
-  "Not Reviewed": "submitted",
+  // The ADMIN shares an application as admin_approved: for the school that is "Not Reviewed".
+  "Not Reviewed": "admin_approved",
   Shortlisted: "shortlisted",
   Rejected: "rejected_by_school",
-  Hired: "hired",
+  Selected: "hired",
 };
 
 function toApplicant(app, profiles, snapshots, jobsById, reviewed, saved) {
@@ -96,6 +100,7 @@ function toApplicant(app, profiles, snapshots, jobsById, reviewed, saved) {
     avatar: normalized?.photoUrl || local?.avatar || "",
     status: toUiStatus(app.status, reviewed.has(String(app.application_id))),
     serviceStatus: app.status,
+    rejectionReason: app.status === "rejected_by_school" ? app.school_notes || "" : "",
     saved: saved.has(String(app.application_id)),
     appliedDate: app.applied_date,
     resumeId: app.resume_id,
@@ -238,8 +243,11 @@ export function useSchoolApplications(schoolId, jobs) {
       ),
     }));
 
-  /** Shortlist / reject / hire through the service; "Reviewed" only marks it in this browser. */
-  const changeApplicantStatus = async (applicationId, uiStatus) => {
+  /**
+   * Shortlist / reject / select through the service; "Reviewed" only marks it in this browser.
+   * `reason` goes with a rejection: SkoolJobs sees it in the teacher's application history.
+   */
+  const changeApplicantStatus = async (applicationId, uiStatus, reason = "") => {
     const id = String(applicationId);
     const nextReviewed = new Set(reviewed);
     if (uiStatus === "Reviewed") nextReviewed.add(id);
@@ -247,13 +255,17 @@ export function useSchoolApplications(schoolId, jobs) {
     setReviewed(nextReviewed);
     saveSet(REVIEWED_KEY, nextReviewed);
 
-    const apiStatus = uiStatus === "Reviewed" ? "submitted" : API_STATUS[uiStatus];
+    const apiStatus = uiStatus === "Reviewed" ? "admin_approved" : API_STATUS[uiStatus];
     const app = state.applications.find((a) => String(a.application_id) === id);
     if (!apiStatus || !app || app.status === apiStatus) return;
     const previous = app.status;
-    patchApplication(applicationId, { status: apiStatus });
+    patchApplication(applicationId, { status: apiStatus, ...(reason ? { school_notes: reason } : {}) });
     try {
-      await setApplicationStatus({ application_id: applicationId, status: apiStatus });
+      await setApplicationStatus({
+        application_id: applicationId,
+        status: apiStatus,
+        ...(reason ? { school_notes: reason } : {}),
+      });
       reloadSoon();
     } catch (error) {
       patchApplication(applicationId, { status: previous });

@@ -1,18 +1,14 @@
 import { Plus, Trash2, Info, HelpCircle } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import SectionCard from "./SectionCard";
-import common from "../../../dropdown/common/common.json";
-import postjob from "../../../dropdown/School_module/postjob.json";
 import styles from "./styles/LanguageRequirements.module.css";
-import { Button, Select } from "@cloudstrytech/ui-components";
-import { toOptions } from "../../lib/selectOptions";
-
-const { Indian_language: INDIAN_LANGUAGES, Foreign_language: FOREIGN_LANGUAGES, Language_type: LANGUAGE_TYPES_RAW } = common;
-const { Proficiency_level: PROFICIENCY_LEVELS_RAW } = postjob;
-const LANGUAGE_TYPES = toOptions(LANGUAGE_TYPES_RAW);
-const PROFICIENCY_LEVELS = toOptions(PROFICIENCY_LEVELS_RAW);
+import { Button } from "@cloudstrytech/ui-components";
+import SearchSelect from "../ui/SearchSelect";
+import { useLists } from "../../features/lists/useLists";
 
 const LanguageRequirements = ({ form, setField }) => {
+  const lists = useLists("job");
+  const proficiencyLevels = lists.options("languageProficiency");
   const [showPicker, setShowPicker] = useState(false);
   const [tempType, setTempType] = useState("");
   const [tempLang, setTempLang] = useState("");
@@ -21,6 +17,8 @@ const LanguageRequirements = ({ form, setField }) => {
   // Close the picker dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
+      // The dropdown lists are drawn on <body>, outside this panel.
+      if (event.target.closest?.(".cst-combobox__popup")) return;
       if (pickerRef.current && !pickerRef.current.contains(event.target)) {
         setShowPicker(false);
         setTempType("");
@@ -62,14 +60,14 @@ const LanguageRequirements = ({ form, setField }) => {
             <label className={styles.pickerLabel}>
               Language Type
             </label>
-            <Select
+            <SearchSelect
               value={tempType}
               onChange={(value) => {
                 setTempType(value);
                 setTempLang("");
               }}
               placeholder="Select Type..."
-              options={LANGUAGE_TYPES}
+              options={lists.options("languageType")}
             />
           </div>
 
@@ -77,16 +75,13 @@ const LanguageRequirements = ({ form, setField }) => {
             <label className={styles.pickerLabel}>
               Choose Language
             </label>
-            <Select
+            <SearchSelect
               value={tempLang}
               onChange={setTempLang}
               disabled={!tempType}
               placeholder={tempType ? "Select Language..." : "Choose Type first"}
-              options={toOptions(
-                tempType
-                  ? (tempType === "Indian" ? INDIAN_LANGUAGES : FOREIGN_LANGUAGES)
-                    .filter((l) => !form.languages.some((fl) => fl.name === l))
-                  : [],
+              options={lists.options("language", tempType).filter(
+                (o) => !form.languages.some((fl) => fl.name === o.value),
               )}
               className={styles.pickerSelect}
             />
@@ -139,10 +134,10 @@ const LanguageRequirements = ({ form, setField }) => {
                     <tr key={l.name} className={styles.row}>
                       <td className={styles.tdName}>{l.name}</td>
                       <td className={styles.td}>
-                        <Select
+                        <SearchSelect
                           value={l.proficiency}
                           onChange={(v) => setProficiency(l.name, v)}
-                          options={PROFICIENCY_LEVELS}
+                          options={proficiencyLevels}
                           className={styles.proficiencySelect}
                         />
                       </td>
@@ -172,30 +167,15 @@ const LanguageRequirements = ({ form, setField }) => {
         <div className={styles.guidelinesCard}>
           <h4 className={styles.guidelinesTitle}>Proficiency Levels</h4>
           <ul className={styles.guidelinesList}>
-            <li className={styles.guidelinesItem}>
-              <span className={styles.guidelinesDot} />
-              <span><strong>Basic</strong> – Understands simple conversations</span>
-            </li>
-            <li className={styles.guidelinesItem}>
-              <span className={styles.guidelinesDot} />
-              <span><strong>Intermediate</strong> – Can handle basic communication</span>
-            </li>
-            <li className={styles.guidelinesItem}>
-              <span className={styles.guidelinesDot} />
-              <span><strong>Conversational</strong> – Comfortable in daily conversations</span>
-            </li>
-            <li className={styles.guidelinesItem}>
-              <span className={styles.guidelinesDot} />
-              <span><strong>Professional</strong> – Can communicate in professional settings</span>
-            </li>
-            <li className={styles.guidelinesItem}>
-              <span className={styles.guidelinesDot} />
-              <span><strong>Fluent</strong> – Highly proficient</span>
-            </li>
-            <li className={styles.guidelinesItem}>
-              <span className={styles.guidelinesDot} />
-              <span><strong>Native</strong> – Native level proficiency</span>
-            </li>
+            {proficiencyLevels.map((level) => (
+              <li key={level.value} className={styles.guidelinesItem}>
+                <span className={styles.guidelinesDot} />
+                <span>
+                  <strong>{level.label}</strong>
+                  {level.attributes?.description ? ` – ${level.attributes.description}` : ""}
+                </span>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

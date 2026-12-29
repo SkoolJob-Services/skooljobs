@@ -1,17 +1,14 @@
 import { X } from "lucide-react";
 import SectionCard from "./SectionCard";
-import postjob from "../../../dropdown/School_module/postjob.json";
 import styles from "./styles/SkillsSection.module.css";
 import { Button } from "@cloudstrytech/ui-components";
-
-
-const { Required_skill: REQUIRED_SKILLS, Technical_skill: TECHNICAL_SKILLS } = postjob;
+import { useLists } from "../../features/lists/useLists";
 
 const SkillPicker = ({ label, allSkills, selected, onToggle }) => (
   <div>
     <p className={styles.pickerLabel}>{label}</p>
     <div className={styles.pickerRow}>
-      {allSkills.map((skill) => {
+      {allSkills.map(({ value: skill, label: text }) => {
         const active = selected.includes(skill);
         return (
           <Button
@@ -21,7 +18,7 @@ const SkillPicker = ({ label, allSkills, selected, onToggle }) => (
             className={active ? styles.pillActive : styles.pill}
             endIcon={active ? <X size={10} /> : null}
           >
-            {skill}
+            {text}
           </Button>
         );
       })}
@@ -33,6 +30,7 @@ const SkillPicker = ({ label, allSkills, selected, onToggle }) => (
 );
 
 const SkillsSection = ({ form, setField }) => {
+  const lists = useLists("job");
   const toggle = (key) => (item) => {
     const arr = form[key];
     setField(key, arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item]);
@@ -43,14 +41,14 @@ const SkillsSection = ({ form, setField }) => {
       <div className={styles.wrapper}>
         <SkillPicker
           label="Required Skills"
-          allSkills={REQUIRED_SKILLS}
+          allSkills={lists.options("requiredSkill")}
           selected={form.requiredSkills}
           onToggle={toggle("requiredSkills")}
         />
         <div className={styles.technicalSkillsBlock}>
           <SkillPicker
             label="Technical Skills"
-            allSkills={TECHNICAL_SKILLS}
+            allSkills={lists.options("technicalSkill")}
             selected={form.technicalSkills}
             onToggle={toggle("technicalSkills")}
           />

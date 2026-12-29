@@ -1,8 +1,6 @@
-// Dropdown option lists have been centralized to /dropdown/School_module/postjob.json
-// and /dropdown/common/common.json. See dropdown-migration-plan.md.
-//
-// PUBLISH_OPTIONS stays here because it is UI config coupled to lucide icons
-// (icons cannot live in JSON). Its text labels also exist in the dropdown catalog.
+// Publish choice of Post a New Job. Stays in code: each choice has its own behaviour (Publish Later
+// asks for a date and time) and icon. The lists people pick from come from system-configuration
+// (src/features/lists).
 import { Zap, CalendarClock } from "lucide-react";
 
 export const PUBLISH_OPTIONS = [

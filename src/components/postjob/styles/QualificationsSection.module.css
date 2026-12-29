@@ -57,12 +57,18 @@
 }
 
 .tagSelect {
-  min-width: 3.5rem;
+  min-width: 8rem;
   flex: 1 1 0%;
-  background-color: transparent;
-  font-size: var(--text-xs);
-  color: var(--color-hint);
-  outline: none;
+}
+
+/* The box around the tags is the field's border. */
+.tagSelect md-outlined-text-field {
+  --md-outlined-text-field-outline-color: transparent;
+  --md-outlined-text-field-hover-outline-color: transparent;
+}
+.tagSelect :global(.cst-input) {
+  --cst-input-top-space: 0.25rem;
+  --cst-input-bottom-space: 0.25rem;
 }
 
 .checkboxGrid {

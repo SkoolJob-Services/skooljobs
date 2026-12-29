@@ -197,7 +197,7 @@ const SharedJobDetail = ({
                 Interested in this position?
               </h3>
               <p className={styles.actionCardText}>
-                Submit your credentials directly. The recruitment team of {companyName} will review your application.
+                Apply with your resume. SkoolJobs reviews your application first and shares it with {companyName} once you are shortlisted.
               </p>
 
               {isApplied ? (

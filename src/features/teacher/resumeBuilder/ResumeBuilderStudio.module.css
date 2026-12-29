@@ -184,12 +184,8 @@
   color: var(--color-text);
 }
 
-.controlRow select {
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-bg);
-  padding: 0.35rem 0.5rem;
-  font-size: var(--text-sm);
+.controlSelect {
+  flex: 0 1 11rem;
 }
 
 .controlRow input[type="color"] {

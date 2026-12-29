@@ -31,7 +31,24 @@ export const withdrawApplication = async (applicationId) => {
     return commandsApi.withdrawApplication({ application_id: applicationId });
 };
 
-// POST /applications/review — { application_id, action: "approve"|"reject", notes? }
+// The next two endpoints are newer than the published @skooljobs/application-api client: called
+// directly with the same base path, axios instance and headers until it is regenerated.
+
+// POST /applications/review/batch (ADMIN) — { application_ids (1–100), action: "approve"|"reject",
+// notes } (notes = the reason, required to reject). approve shares them with the job's school.
+// → { accepted: [id], refused: [{ application_id, code, message }] }
+export const reviewApplications = async (payload) => {
+    if (mockApiEnabled) return mockApplicationService.reviewApplications(payload);
+    return serviceHttp.post(`${API_BASE_PATHS.application}/applications/review/batch`, payload);
+};
+
+// POST /applications/history (ADMIN) — { application_id } → { data: [{ event_type, occurred_at, actor, note, interview }] }
+export const getApplicationHistory = async (applicationId) => {
+    if (mockApiEnabled) return mockApplicationService.getApplicationHistory({ application_id: applicationId });
+    return serviceHttp.post(`${API_BASE_PATHS.application}/applications/history`, { application_id: applicationId });
+};
+
+// POST /applications/review — { application_id, action: "approve"|"reject", notes? } (ADMIN)
 export const reviewApplication = async (payload) => {
     if (mockApiEnabled) return mockApplicationService.reviewApplication(payload);
     return commandsApi.reviewApplication(payload);

@@ -1,26 +1,9 @@
 import MinMaxInput from "./MinMaxInput";
 import SectionCard from "./SectionCard";
-import postjob from "../../../dropdown/School_module/postjob.json";
 import styles from "./styles/SalaryBenefits.module.css";
-import { Input, Select } from "@cloudstrytech/ui-components";
-import { toOptions } from "../../lib/selectOptions";
-
-const {
-  Compensation_structure: COMPENSATION_STRUCTURES,
-  Contract_duration: CONTRACT_DURATIONS_RAW,
-  Hours_per_week: HOURS_PER_WEEK_RAW,
-  Wfh_days: WFH_DAYS_RAW,
-  Office_days: OFFICE_DAYS_RAW,
-  Timezone: TIMEZONES_RAW,
-  Internship_duration: INTERNSHIP_DURATIONS_RAW,
-} = postjob;
-
-const CONTRACT_DURATIONS = toOptions(CONTRACT_DURATIONS_RAW);
-const HOURS_PER_WEEK = toOptions(HOURS_PER_WEEK_RAW);
-const WFH_DAYS = toOptions(WFH_DAYS_RAW);
-const OFFICE_DAYS = toOptions(OFFICE_DAYS_RAW);
-const TIMEZONES = toOptions(TIMEZONES_RAW);
-const INTERNSHIP_DURATIONS = toOptions(INTERNSHIP_DURATIONS_RAW);
+import { Input } from "@cloudstrytech/ui-components";
+import SearchSelect from "../ui/SearchSelect";
+import { useLists } from "../../features/lists/useLists";
 
 const SubLabel = ({ children }) => (
   <p className={styles.subLabel}>
@@ -84,7 +67,7 @@ const FullTimeSalary = ({ form, setField }) => {
   );
 };
 
-const PartTimeSalary = ({ form, setField }) => (
+const PartTimeSalary = ({ form, setField, lists }) => (
   <div className={styles.panelStackTight}>
     <div className={styles.panelBox}>
       <SubLabel>Hourly Compensation</SubLabel>
@@ -100,13 +83,13 @@ const PartTimeSalary = ({ form, setField }) => (
         <p className={styles.fieldLabel}>
           Expected Hours Per Week
         </p>
-        <Select value={form.hoursPerWeek} onChange={(v) => setField("hoursPerWeek", v)} placeholder="Select" options={HOURS_PER_WEEK} />
+        <SearchSelect value={form.hoursPerWeek} onChange={(v) => setField("hoursPerWeek", v)} placeholder="Select" options={lists.options("hoursPerWeek")} />
       </div>
     </div>
   </div>
 );
 
-const ContractSalary = ({ form, setField }) => (
+const ContractSalary = ({ form, setField, lists }) => (
   <div className={styles.panelStackTight}>
     <div className={styles.panelBox}>
       <SubLabel>Contract Details</SubLabel>
@@ -114,7 +97,7 @@ const ContractSalary = ({ form, setField }) => (
         <p className={styles.fieldLabel}>
           Contract Duration
         </p>
-        <Select value={form.contractDuration} onChange={(v) => setField("contractDuration", v)} placeholder="Select Duration" options={CONTRACT_DURATIONS} />
+        <SearchSelect value={form.contractDuration} onChange={(v) => setField("contractDuration", v)} placeholder="Select Duration" options={lists.options("contractDuration")} />
       </div>
       <div>
         <p className={styles.fieldLabel}>Payment Type</p>
@@ -163,7 +146,7 @@ const ContractSalary = ({ form, setField }) => (
   </div>
 );
 
-const HybridSalary = ({ form, setField }) => (
+const HybridSalary = ({ form, setField, lists }) => (
   <div className={styles.panelStackTight}>
     <div className={styles.panelBox}>
       <SubLabel>Salary Range</SubLabel>
@@ -182,18 +165,18 @@ const HybridSalary = ({ form, setField }) => (
           <p className={styles.fieldLabel}>
             Work From Home Days
           </p>
-          <Select value={form.wfhDays} onChange={(v) => setField("wfhDays", v)} placeholder="Select" options={WFH_DAYS} />
+          <SearchSelect value={form.wfhDays} onChange={(v) => setField("wfhDays", v)} placeholder="Select" options={lists.options("wfhDays")} />
         </div>
         <div>
           <p className={styles.fieldLabel}>Office Days</p>
-          <Select value={form.officeDays} onChange={(v) => setField("officeDays", v)} placeholder="Select" options={OFFICE_DAYS} />
+          <SearchSelect value={form.officeDays} onChange={(v) => setField("officeDays", v)} placeholder="Select" options={lists.options("officeDays")} />
         </div>
       </div>
     </div>
   </div>
 );
 
-const RemoteSalary = ({ form, setField }) => (
+const RemoteSalary = ({ form, setField, lists }) => (
   <div className={styles.panelStackTight}>
     <div className={styles.panelBox}>
       <SubLabel>Salary Range</SubLabel>
@@ -208,7 +191,7 @@ const RemoteSalary = ({ form, setField }) => (
     <div className={styles.twoColGrid}>
       <div>
         <p className={styles.fieldLabel}>Work Timezone</p>
-        <Select value={form.workTimezone} onChange={(v) => setField("workTimezone", v)} placeholder="Select Timezone" options={TIMEZONES} />
+        <SearchSelect value={form.workTimezone} onChange={(v) => setField("workTimezone", v)} placeholder="Select Timezone" options={lists.options("timezone")} />
       </div>
       <div>
         <p className={styles.fieldLabel}>
@@ -237,7 +220,7 @@ const RemoteSalary = ({ form, setField }) => (
   </div>
 );
 
-const InternshipSalary = ({ form, setField }) => (
+const InternshipSalary = ({ form, setField, lists }) => (
   <div className={styles.panelStackTight}>
     <div className={styles.panelBox}>
       <SubLabel>Stipend Structure</SubLabel>
@@ -245,7 +228,7 @@ const InternshipSalary = ({ form, setField }) => (
         <p className={styles.fieldLabel}>
           Internship Duration
         </p>
-        <Select value={form.internshipDuration} onChange={(v) => setField("internshipDuration", v)} placeholder="Select Duration" options={INTERNSHIP_DURATIONS} />
+        <SearchSelect value={form.internshipDuration} onChange={(v) => setField("internshipDuration", v)} placeholder="Select Duration" options={lists.options("internshipDuration")} />
       </div>
       <MinMaxInput
         label="Monthly Stipend (₹)"
@@ -268,9 +251,13 @@ const PANEL_META = {
   Internship: { icon: "🎓", subtitle: "Stipend Details" },
 };
 
+// An employment type added in configuration has no pay fields of its own yet.
+const DEFAULT_PANEL_META = { icon: "💼", subtitle: "Salary Details" };
+
 const SalaryBenefits = ({ form, setField }) => {
+  const lists = useLists("job");
   const type = form.employmentType;
-  const meta = PANEL_META[type];
+  const meta = PANEL_META[type] || DEFAULT_PANEL_META;
 
   return (
     <SectionCard number={6} title="Salary & Benefits">
@@ -280,9 +267,9 @@ const SalaryBenefits = ({ form, setField }) => {
           Compensation Structure
         </p>
         <div className={styles.compButtonRow}>
-          {COMPENSATION_STRUCTURES.map((s) => (
+          {lists.options("compensationStructure").map(({ value: s, label }) => (
             <button
-              key={s}
+              key={label}
               type="button"
               onClick={() => setField("compensationStructure", s)}
               className={`${styles.compButton} ${form.compensationStructure === s ? styles.compButtonActive : ""
@@ -309,27 +296,30 @@ const SalaryBenefits = ({ form, setField }) => {
               </p>
             </div>
             <span className={styles.panelTypeBadge}>
-              {type}
+              {lists.labelOf("employmentType", type)}
             </span>
           </div>
 
+          {!PANEL_META[type] && (
+            <p className={styles.emptyState}>Add the pay for this employment type in the job description.</p>
+          )}
           {type === "Full Time" && (
             <FullTimeSalary form={form} setField={setField} />
           )}
           {type === "Part Time" && (
-            <PartTimeSalary form={form} setField={setField} />
+            <PartTimeSalary form={form} setField={setField} lists={lists} />
           )}
           {type === "Contract" && (
-            <ContractSalary form={form} setField={setField} />
+            <ContractSalary form={form} setField={setField} lists={lists} />
           )}
           {type === "Hybrid" && (
-            <HybridSalary form={form} setField={setField} />
+            <HybridSalary form={form} setField={setField} lists={lists} />
           )}
           {type === "Remote" && (
-            <RemoteSalary form={form} setField={setField} />
+            <RemoteSalary form={form} setField={setField} lists={lists} />
           )}
           {type === "Internship" && (
-            <InternshipSalary form={form} setField={setField} />
+            <InternshipSalary form={form} setField={setField} lists={lists} />
           )}
         </div>
       )}

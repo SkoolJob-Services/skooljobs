@@ -1,12 +1,12 @@
 import type { LoginResponse } from "../../api";
+import { config } from "../../config/env";
 import { CURRENT_USER_KEY } from "./legacyUser";
 import type { AppRole } from "./roles";
 
 /**
- * Temporary local logins for accounts the backend can't log in yet (the platform
- * admin and the demo school HR (hr@school.in) have no backend account). Logging in with one of these emails skips the OTP call and
- * builds the session in the browser; their pages already work from
- * localStorage. Remove once the backend issues these tokens.
+ * Demo logins of `npm run dev:mock`: the platform admin and a school. They skip the code and
+ * build the session in the browser. Against the server (`npm run dev`, every build) they don't
+ * exist: everyone logs in with an account of the signup service.
  */
 interface LocalAccount {
   role: AppRole;
@@ -44,8 +44,8 @@ const LOCAL_ACCOUNTS: Record<string, LocalAccount> = {
 
 /** The local account for this identifier, if any. */
 export function findLocalAccount(identifier: string): (LocalAccount & { email: string }) | null {
-  // Dev server only: production builds never log in without the server's OTP.
-  if (!import.meta.env.DEV) return null;
+  // DEV is written out so a production build drops these accounts altogether.
+  if (!import.meta.env.DEV || !config.useMockApi) return null;
   const email = identifier.trim().toLowerCase();
   const account = LOCAL_ACCOUNTS[email];
   return account ? { ...account, email } : null;

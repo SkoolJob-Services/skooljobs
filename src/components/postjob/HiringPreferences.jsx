@@ -1,43 +1,43 @@
 import SectionCard from "./SectionCard";
-import postjob from "../../../dropdown/School_module/postjob.json";
+import { useLists } from "../../features/lists/useLists";
 import { PUBLISH_OPTIONS } from "../../lib/postjobOptions";
 import styles from "./styles/HiringPreferences.module.css";
 import { Button, Input } from "@cloudstrytech/ui-components";
-
-const { Gender_preference: GENDER_PREFERENCES, Interview_mode: INTERVIEW_MODES } = postjob;
 
 const PillGroup = ({ label, options, value, onSelect }) => (
   <div>
     <p className={styles.pillGroupLabel}>{label}</p>
     <div className={styles.pillRow}>
-      {options.map((opt) => (
+      {options.map(({ value: opt, label: text }) => (
         <Button
           key={opt}
           variant={value === opt ? "filled" : "outlined"}
           onClick={() => onSelect(opt)}
           className={value === opt ? styles.pillActive : styles.pill}
         >
-          {opt}
+          {text}
         </Button>
       ))}
     </div>
   </div>
 );
 
-const HiringPreferences = ({ form, setField }) => (
+const HiringPreferences = ({ form, setField }) => {
+  const lists = useLists("job");
+  return (
   <SectionCard number={7} title="Hiring Preferences">
     <div className={styles.wrapper}>
       {/* Row 1: Gender + Interview Mode (both optional) */}
       <div className={styles.preferencesRow}>
         <PillGroup
           label="Gender Preference"
-          options={GENDER_PREFERENCES}
+          options={lists.options("genderPreference")}
           value={form.genderPreference}
           onSelect={(v) => setField("genderPreference", v)}
         />
         <PillGroup
           label="Interview Mode"
-          options={INTERVIEW_MODES}
+          options={lists.options("interviewMode")}
           value={form.interviewMode}
           onSelect={(v) => setField("interviewMode", v)}
         />
@@ -103,6 +103,7 @@ const HiringPreferences = ({ form, setField }) => (
       </div>
     </div>
   </SectionCard>
-);
+  );
+};
 
 export default HiringPreferences;

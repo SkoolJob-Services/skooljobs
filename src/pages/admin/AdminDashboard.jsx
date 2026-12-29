@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import {
   BriefcaseBusiness,
@@ -8,11 +9,13 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  FileUser,
   Inbox,
   ThumbsUp,
   UserPlus,
   XCircle,
 } from "lucide-react";
+import { listApplications } from "../../services/applicationService";
 import ui from "../../styles/common.module.css";
 import styles from "./styles/AdminDashboard.module.css";
 import { LIVE_STATUSES, PENDING, REJECTED } from "./jobStatus";
@@ -20,8 +23,22 @@ import { LIVE_STATUSES, PENDING, REJECTED } from "./jobStatus";
 const PREVIEW_LIMIT = 5;
 
 const AdminDashboard = () => {
-  const { jobs } = useOutletContext();
+  const { jobs, serverJobsStatus } = useOutletContext();
   const navigate = useNavigate();
+
+  // Applications waiting for the ADMIN (null while loading, or without a server login).
+  const [toReview, setToReview] = useState(null);
+  const localLogin = serverJobsStatus === "local";
+  useEffect(() => {
+    if (localLogin) return undefined;
+    let cancelled = false;
+    listApplications({ status: "submitted", page: 1, limit: 1 })
+      .then(({ data }) => !cancelled && setToReview(data?.total ?? 0))
+      .catch((error) => console.error("Failed to count the applications to review:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [localLogin]);
 
   const schools = new Set(jobs.map((j) => j.schoolName).filter(Boolean));
   const pendingJobs = jobs
@@ -32,6 +49,7 @@ const AdminDashboard = () => {
   const rejectedCount = jobs.filter((j) => j.status === REJECTED).length;
 
   const stats = [
+    { label: "Applications to Review", value: toReview ?? "—", sub: "teachers waiting for shortlisting", icon: FileUser, tone: styles.toneAmber },
     { label: "Schools", value: schools.size, sub: "with at least one job", icon: Building2, tone: styles.toneNavy },
     { label: "Total Jobs", value: jobs.length, sub: "all statuses", icon: Briefcase, tone: styles.toneBlue },
     { label: "Pending Approval", value: pendingJobs.length, sub: "needs your review", icon: Clock, tone: styles.toneAmber },
@@ -52,6 +70,12 @@ const AdminDashboard = () => {
       text: "Review jobs submitted by schools.",
       icon: ClipboardCheck,
       path: "/admin/job-approvals",
+    },
+    {
+      label: "Applications",
+      text: "Shortlist teachers and share them with the schools.",
+      icon: FileUser,
+      path: "/admin/applications",
     },
     {
       label: "All Jobs",

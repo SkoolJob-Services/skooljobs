@@ -55,7 +55,8 @@ export const config = {
   clientId: pick(runtime.CLIENT_ID, env.VITE_CLIENT_ID) ?? "",
   tenantCode: resolveTenantCode(),
   defaultCountryCode: pick(runtime.DEFAULT_COUNTRY_CODE, env.VITE_DEFAULT_COUNTRY_CODE) ?? "+91",
-  useMockApi: pick(runtime.USE_MOCK_API, env.VITE_USE_MOCK_API) === "true",
+  /** Only `npm run dev:mock`. A production build always uses the server, whatever the settings say. */
+  useMockApi: env.DEV && pick(runtime.USE_MOCK_API, env.VITE_USE_MOCK_API) === "true",
   /**
    * Re-reading the profile after a save (the services store it a moment after their 202):
    * wait this long before each read (VITE_PROFILE_REFRESH_DELAY_MS, default 2500 ms)…

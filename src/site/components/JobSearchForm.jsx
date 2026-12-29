@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CITY_OPTIONS, EXPERIENCE_OPTIONS, SUBJECT_OPTIONS } from "../data/searchOptions";
+import SearchSelect from "../../components/ui/SearchSelect";
+import { sessionStore } from "../../features/auth/sessionStore";
+import { useLists } from "../../features/lists/useLists";
+import { useTenant } from "../../features/tenant/TenantContext";
+import { config } from "../../config/env";
 import styles from "./JobSearchForm.module.css";
 
 /**
@@ -9,6 +13,12 @@ import styles from "./JobSearchForm.module.css";
  */
 export default function JobSearchForm({ initial = {}, onSearch, variant = "hero" }) {
   const navigate = useNavigate();
+  // Same lists as Post a New Job, so a search matches the posted jobs. Visitors are answered for
+  // this deployment's tenant: wait until it is known (like usePublicJobs).
+  const { tenant } = useTenant();
+  const lists = useLists("job", {
+    enabled: config.useMockApi || Boolean(tenant?.tenantId) || Boolean(sessionStore.load()?.accessToken),
+  });
   const [values, setValues] = useState({
     q: initial.q || "",
     subject: initial.subject || "",
@@ -16,7 +26,7 @@ export default function JobSearchForm({ initial = {}, onSearch, variant = "hero"
     experience: initial.experience || "",
   });
 
-  const set = (key) => (e) => setValues((v) => ({ ...v, [key]: e.target.value }));
+  const setValue = (key) => (value) => setValues((v) => ({ ...v, [key]: value }));
 
   const submit = (e) => {
     e.preventDefault();
@@ -36,32 +46,35 @@ export default function JobSearchForm({ initial = {}, onSearch, variant = "hero"
         placeholder="Search Keywords"
         aria-label="Search keywords"
         value={values.q}
-        onChange={set("q")}
+        onChange={(e) => setValue("q")(e.target.value)}
       />
-      <select aria-label="Subject" value={values.subject} onChange={set("subject")}>
-        <option value="">Select Subject</option>
-        {SUBJECT_OPTIONS.map((s) => (
-          <option key={s} value={s}>
-            {s}
-          </option>
-        ))}
-      </select>
-      <select aria-label="City" value={values.location} onChange={set("location")}>
-        <option value="">All Locations</option>
-        {CITY_OPTIONS.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
-      <select aria-label="Experience" value={values.experience} onChange={set("experience")}>
-        <option value="">Experience</option>
-        {EXPERIENCE_OPTIONS.map((x) => (
-          <option key={x} value={x}>
-            {x}
-          </option>
-        ))}
-      </select>
+      <SearchSelect
+        aria-label="Subject"
+        className={styles.select}
+        value={values.subject}
+        onChange={setValue("subject")}
+        options={lists.options("subject")}
+        placeholder="Select Subject"
+        clearable
+      />
+      <SearchSelect
+        aria-label="City"
+        className={styles.select}
+        value={values.location}
+        onChange={setValue("location")}
+        options={lists.options("city")}
+        placeholder="All Locations"
+        clearable
+      />
+      <SearchSelect
+        aria-label="Experience"
+        className={styles.select}
+        value={values.experience}
+        onChange={setValue("experience")}
+        options={lists.options("experienceRange")}
+        placeholder="Experience"
+        clearable
+      />
       <button type="submit">Find Job</button>
     </form>
   );

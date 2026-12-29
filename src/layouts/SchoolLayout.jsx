@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import Topbar from "../components/topbar";
+import { mockApiEnabled } from "../api";
 import { withoutDemoJobs } from "../lib/schooldata";
 import { useSchoolApplications } from "../features/school/schoolApplications";
 import { useImageUpload } from "../lib/useImageUpload";
@@ -102,7 +103,9 @@ const SchoolLayout = () => {
     setMobileNavOpen(false);
   }
 
+  // From the job service below; `npm run dev:mock` also keeps a copy in this browser.
   const [jobs, setJobs] = useState(() => {
+    if (!mockApiEnabled) return [];
     try {
       return withoutDemoJobs(JSON.parse(localStorage.getItem("skooljobs_jobs") || "[]"));
     } catch {
@@ -117,7 +120,7 @@ const SchoolLayout = () => {
 
 
   useEffect(() => {
-    localStorage.setItem("skooljobs_jobs", JSON.stringify(jobs));
+    if (mockApiEnabled) localStorage.setItem("skooljobs_jobs", JSON.stringify(jobs));
   }, [jobs]);
 
 

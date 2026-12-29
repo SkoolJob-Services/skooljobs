@@ -19,8 +19,7 @@
   box-shadow: 0 15px 40px rgba(21, 41, 63, 0.12);
 }
 
-.filter input,
-.filter select {
+.filter > input {
   height: 58px;
   min-width: 200px;
   flex: 1;
@@ -32,15 +31,37 @@
   color: var(--color-primary-text);
   font-size: 16px;
 }
+.select {
+  flex: 1;
+  min-width: 200px;
+  height: 58px;
+  border-radius: 10px;
+  background: var(--color-cream-light);
+}
+/* The library field, drawn like the keyword box beside it. */
+.select :global(.cst-input) {
+  --cst-input-radius: 10px;
+  --cst-input-text-size: 16px;
+  --cst-input-leading-space: 20px;
+  --cst-input-trailing-space: 14px;
+  --cst-input-top-space: 17px;
+  --cst-input-bottom-space: 17px;
+  --cst-input-icon-color: var(--color-primary-text);
+}
+.select md-outlined-text-field {
+  --md-outlined-text-field-outline-color: transparent;
+  --md-outlined-text-field-hover-outline-color: transparent;
+  --md-outlined-text-field-focus-outline-color: var(--color-accent);
+  --md-outlined-text-field-input-text-placeholder-color: var(--color-primary-text);
+}
 .filter input::placeholder {
   color: var(--color-primary-text);
 }
-.filter input:focus-visible,
-.filter select:focus-visible {
+.filter > input:focus-visible {
   box-shadow: 0 0 0 3px var(--color-accent);
 }
 
-.filter button {
+.filter > button {
   height: 58px;
   padding: 0 38px;
   border: none;
@@ -51,7 +72,7 @@
   font-weight: 800;
   transition: 0.35s ease;
 }
-.filter button:hover {
+.filter > button:hover {
   background: var(--color-accent);
   transform: translateY(-3px);
   box-shadow: 0 12px 25px rgba(0, 0, 0, 0.25);
@@ -63,10 +84,14 @@
     padding: 16px;
     gap: 12px;
   }
-  .filter input,
-  .filter select,
-  .filter button {
+  .filter > input,
+  .select,
+  .filter > button {
     min-width: 100%;
     height: 52px;
+  }
+  .select :global(.cst-input) {
+    --cst-input-top-space: 14px;
+    --cst-input-bottom-space: 14px;
   }
 }
