@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { formatRelativeTime } from "../../lib/teacherdata";
+import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
 import styles from "./styles/TeacherActivity.module.css";
 
 const TeacherActivity = () => {
@@ -15,37 +16,39 @@ const TeacherActivity = () => {
   }, [activities]);
 
   return (
-    <section className={styles.section}>
-      <div className={styles.header}>
-        <div>
-          <h2 className={styles.heading}>Recent Activity</h2>
-          <p className={styles.subtext}>
-            Jobs searched and applications submitted in the last 30 days (max 10 entries).
-          </p>
+    <div className={styles.page}>
+      <TeacherPageHeader group="Workspace" title="Recent Activity" />
+      <section className={styles.section}>
+        <div className={styles.header}>
+          <div>
+            <p className={styles.subtext}>
+              Jobs searched and applications submitted in the last 30 days (max 10 entries).
+            </p>
+          </div>
+          <span className={styles.countBadge}>
+            {recentActivities.length} / 10
+          </span>
         </div>
-        <span className={styles.countBadge}>
-          {recentActivities.length} / 10
-        </span>
-      </div>
-      {recentActivities.length === 0 ? (
-        <p className={styles.emptyMessage}>No activity in the last 30 days.</p>
-      ) : (
-        <div className={styles.list}>
-          {recentActivities.map((activity, index) => (
-            <div
-              key={`${activity.message}-${index}`}
-              className={styles.activityRow}
-            >
-              <div className={styles.activityMain}>
-                <span className={styles.dot} />
-                <span className={styles.activityMessage}>{activity.message}</span>
+        {recentActivities.length === 0 ? (
+          <p className={styles.emptyMessage}>No activity in the last 30 days.</p>
+        ) : (
+          <div className={styles.list}>
+            {recentActivities.map((activity, index) => (
+              <div
+                key={`${activity.message}-${index}`}
+                className={styles.activityRow}
+              >
+                <div className={styles.activityMain}>
+                  <span className={styles.dot} />
+                  <span className={styles.activityMessage}>{activity.message}</span>
+                </div>
+                <span className={styles.activityTime}>{formatRelativeTime(activity.date)}</span>
               </div>
-              <span className={styles.activityTime}>{formatRelativeTime(activity.date)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 };
 

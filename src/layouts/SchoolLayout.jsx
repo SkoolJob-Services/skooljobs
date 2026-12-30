@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
 import {
   BriefcaseBusiness,
@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import Topbar from "../components/topbar";
+import { NotificationBell } from "../features/notifications/NotificationBell";
 import { mockApiEnabled } from "../api";
 import { withoutDemoJobs } from "../lib/schooldata";
 import { useSchoolApplications } from "../features/school/schoolApplications";
@@ -134,9 +135,7 @@ const SchoolLayout = () => {
     validating: logoImageValidating,
     validateAndProcess: validateLogoImage,
   } = useImageUpload("logo");
-  const [showNotifDropdown, setShowNotifDropdown] = useState(false);
-  // Real notifications arrive as toasts from the notification socket.
-  const [notifications, setNotifications] = useState([]);
+  const { notificationCenter } = useOutletContext();
 
   const currentUser = useMemo(() => {
     try { return JSON.parse(localStorage.getItem("currentUser") || "{}"); } catch { return {}; }
@@ -190,7 +189,6 @@ const SchoolLayout = () => {
 
   const schoolName =
     schoolProfile?.schoolName || currentUser.companyName || currentUser.schoolName || currentUser.firstName || "Your school";
-  const unreadCount = notifications.filter((n) => !n.read).length;
 
   // Ends the signup-service session (POST /auth/logout) and clears "currentUser".
   const handleLogout = async () => {
@@ -231,67 +229,7 @@ const SchoolLayout = () => {
     }
   };
 
-  const handleMarkRead = (id) => {
-    setNotifications((p) => p.map((n) => (n.id === id ? { ...n, read: true } : n)));
-  };
-
-  const handleDeleteNotification = (id) => {
-    setNotifications((p) => p.filter((n) => n.id !== id));
-  };
-
   const handleSaveCandidate = (id) => toggleSaved(id);
-
-  const notificationDropdown = showNotifDropdown && (
-    <div className={styles.notifDropdown}>
-      <div className={styles.notifHeader}>
-        <p className={styles.notifHeaderTitle}>
-          Notifications {unreadCount > 0 && <span className={styles.notifHeaderBadge}>({unreadCount} new)</span>}
-        </p>
-        <div className={styles.notifHeaderActions}>
-          <button
-            type="button"
-            onClick={() => setNotifications((p) => p.map((n) => ({ ...n, read: true })))}
-            className={styles.notifMarkAllRead}
-          >
-            Mark all read
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowNotifDropdown(false)}
-            className={styles.notifCloseButton}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      </div>
-      <div className={styles.notifList}>
-        {notifications.length === 0 ? (
-          <p className={styles.notifEmpty}>No notifications</p>
-        ) : (
-          notifications.map((n) => (
-            <div
-              key={n.id}
-              onClick={() => handleMarkRead(n.id)}
-              className={`${styles.notifItem} ${n.read ? "" : styles.notifItemUnread}`}
-            >
-              <span className={`${styles.notifDot} ${n.read ? "" : styles.notifDotUnread}`} />
-              <div className={styles.notifBody}>
-                <p className={styles.notifMessage}>{n.msg}</p>
-                <p className={styles.notifTime}>{n.time}</p>
-              </div>
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); handleDeleteNotification(n.id); }}
-                className={styles.notifDeleteButton}
-              >
-                <X size={13} />
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
 
   const outletCtx = {
     jobs,
@@ -306,8 +244,6 @@ const SchoolLayout = () => {
     logoImage,
     schoolProfile,
     refreshSchoolProfile,
-    notifications,
-    setNotifications,
     interviews,
     saveInterview,
     setInterviewStatus,
@@ -392,9 +328,7 @@ const SchoolLayout = () => {
           <Topbar
             title="School Dashboard"
             subtitle="Manage your job postings and track applicants."
-            unreadCount={unreadCount}
-            onNotificationClick={() => setShowNotifDropdown((v) => !v)}
-            notificationDropdown={notificationDropdown}
+            notificationBell={<NotificationBell center={notificationCenter} />}
             fallbackName={schoolName}
             onSettingsClick={() => navigate("/school/settings")}
             onProfileClick={() => navigate(currentUser.isMember ? "/school/view-profile" : "/school/profile")}

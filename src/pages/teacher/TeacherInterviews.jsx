@@ -1,192 +1,161 @@
 import { useOutletContext, useSearchParams } from "react-router-dom";
-import { Calendar, Clock, MapPin, Video, Clipboard } from "lucide-react";
+import { Calendar, Clock, MapPin, Phone, Video } from "lucide-react";
+import { Button } from "@cloudstrytech/ui-components";
+import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
+import { TeacherTabs } from "../../features/teacher/nav/TeacherTabs";
+import { buildInterviewCards, isUpcomingInterview } from "../../lib/teacherInterviews";
 import styles from "./styles/TeacherInterviews.module.css";
-import { buildInterviewCards } from "../../lib/teacherInterviews";
+import { showError, showSuccess } from "../../features/notifications/messages";
 
+const MODES = {
+  Online: { label: "Online", icon: Video, className: styles.modeOnline },
+  "In-Person": { label: "In-Person", icon: MapPin, className: styles.modeInPerson },
+  Telephonic: { label: "Telephonic", icon: Phone, className: styles.modePhone },
+};
+
+const STATUS_CLASS = { Completed: styles.statusCompleted, Cancelled: styles.statusCancelled };
+
+const inviteText = (iv) =>
+  [
+    `Interview for ${iv.role || "Teacher"} at ${iv.school || "School"}`,
+    `Date: ${iv.date} at ${iv.time}`,
+    `Mode: ${iv.mode}${iv.mode === "Online" && iv.platform ? ` (${iv.platform})` : ""}`,
+    iv.mode === "Online" && iv.link && `Link: ${iv.link}`,
+    iv.mode === "In-Person" && iv.location && `Location: ${iv.location}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+/** Interviews from the application service (POST /applications/interviews/search, loaded by TeacherLayout). */
 const TeacherInterviews = () => {
-  // Interviews from the application service (POST /applications/interviews/search, loaded by TeacherLayout).
   const { myInterviews = [], appliedJobs = [], allJobs = [], applicationsStatus } = useOutletContext();
   const interviews = buildInterviewCards(myInterviews, [...allJobs, ...appliedJobs]);
-
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get("tab") || "upcoming";
-  const setActiveTab = (id) =>
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("tab", id);
-        return next;
-      },
-      { replace: true },
-    );
-
-  const handleCopyDetails = (iv) => {
-    const roleName = iv.role || iv.jobTitle || "Teacher";
-    const schoolName = iv.school || "School";
-    const meetingLink = iv.link || iv.meetingLink || "";
-    const text =
-      iv.mode === "Online"
-        ? `Interview for ${roleName} at ${schoolName}\nDate: ${iv.date} at ${iv.time}\nMode: Online${iv.platform ? ` (${iv.platform})` : ""}${meetingLink ? `\nLink: ${meetingLink}` : ""}`
-        : `Interview for ${roleName} at ${schoolName}\nDate: ${iv.date} at ${iv.time}\nMode: In-Person\nLocation: ${iv.location}`;
-    navigator.clipboard.writeText(text);
-    alert("Interview invitation details copied to clipboard!");
+  const lists = {
+    all: interviews,
+    upcoming: interviews.filter(isUpcomingInterview),
+    past: interviews.filter((iv) => !isUpcomingInterview(iv)),
   };
 
-  const upcomingInterviews = interviews.filter(
-    (iv) => iv.status !== "Completed" && iv.status !== "Cancelled",
-  );
-  const pastInterviews = interviews.filter(
-    (iv) => iv.status === "Completed" || iv.status === "Cancelled",
-  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get("tab");
+  const tab = lists[requested] ? requested : "upcoming";
 
-  const activeInterviews =
-    activeTab === "upcoming" ? upcomingInterviews : pastInterviews;
+  const copyDetails = async (iv) => {
+    try {
+      await navigator.clipboard.writeText(inviteText(iv));
+      showSuccess("Interview invitation details copied to clipboard!");
+    } catch (error) {
+      console.error("Copying the interview details failed:", error);
+      showError("Couldn't copy the interview details. Please try again.");
+    }
+  };
+
+  const emptyMessage =
+    applicationsStatus === "loading"
+      ? "Loading your interviews…"
+      : applicationsStatus === "error"
+        ? "Couldn't load your interviews. Please try again later."
+        : tab === "all"
+          ? "No interviews yet. Schools schedule them here when they shortlist you."
+          : `No ${tab} interviews.`;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.headerRow}>
-        <div>
-          <h2 className={styles.title}>Interviews</h2>
-          <p className={styles.subtitle}>
-            Track your scheduled interviews and communicate with recruiters.
-          </p>
-        </div>
+    <div className={styles.page}>
+      <TeacherPageHeader
+        group="Track"
+        title="Interviews"
+        description="Track your scheduled interviews and communicate with recruiters."
+      />
+      <section className={styles.section}>
+        <TeacherTabs
+          tabs={[
+            { id: "all", label: "All", count: lists.all.length },
+            { id: "upcoming", label: "Upcoming", count: lists.upcoming.length },
+            { id: "past", label: "Past", count: lists.past.length },
+          ]}
+          active={tab}
+          onChange={(id) => setSearchParams({ tab: id }, { replace: true })}
+          label="Interviews"
+        />
 
-        {/* Tab switcher */}
-        <div className={styles.tabSwitcher}>
-          <button
-            onClick={() => setActiveTab("upcoming")}
-            className={
-              activeTab === "upcoming" ? styles.tabButtonActive : styles.tabButton
-            }
-          >
-            Upcoming ({upcomingInterviews.length})
-          </button>
-          <button
-            onClick={() => setActiveTab("past")}
-            className={
-              activeTab === "past" ? styles.tabButtonActive : styles.tabButton
-            }
-          >
-            Past ({pastInterviews.length})
-          </button>
-        </div>
-      </div>
-
-      {activeInterviews.length === 0 ? (
-        <p className={styles.emptyState}>
-          {applicationsStatus === "loading"
-            ? "Loading your interviews…"
-            : applicationsStatus === "error"
-              ? "Couldn't load your interviews. Please try again later."
-              : `No ${activeTab} interviews scheduled.`}
-        </p>
-      ) : (
-        <div className={styles.listWrap}>
-          {activeInterviews.map((iv) => (
-            <div key={iv.id} className={styles.card}>
-              <div className={styles.cardTopRow}>
-                <div className={styles.cardTopInfo}>
-                  <h3 className={styles.jobTitle}>
-                    {iv.role || iv.jobTitle}
-                  </h3>
-                  <p className={styles.schoolName}>
-                    {iv.school || "School"}
-                  </p>
-
-                  <div className={styles.metaRow}>
-                    <span className={styles.metaItem}>
-                      <Calendar size={14} className={styles.metaIconMuted} />
-                      {iv.date}
-                    </span>
-                    <span className={styles.metaItem}>
-                      <Clock size={14} className={styles.metaIconMuted} />
-                      {iv.time}
-                    </span>
-                    <span className={styles.metaItem}>
-                      {iv.mode === "Online" ? (
-                        <>
-                          <Video size={14} className={styles.metaIconOnline} />
-                          <span className={styles.modeBadgeOnline}>
-                            Online
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <MapPin size={14} className={styles.metaIconInPerson} />
-                          <span className={styles.modeBadgeInPerson}>
-                            In-Person
-                          </span>
-                        </>
-                      )}
-                    </span>
+        {lists[tab].length === 0 ? (
+          <p className={styles.emptyState}>{emptyMessage}</p>
+        ) : (
+          lists[tab].map((iv) => {
+            const mode = MODES[iv.mode];
+            const ModeIcon = mode.icon;
+            const showLink = iv.mode === "Online" && iv.link;
+            const showLocation = iv.mode === "In-Person" && iv.location;
+            return (
+              <article key={iv.id} className={styles.card}>
+                <div className={styles.cardTop}>
+                  <div className={styles.cardInfo}>
+                    <h2 className={styles.jobTitle}>{iv.role}</h2>
+                    <p className={styles.schoolName}>{iv.school || "School"}</p>
+                    <div className={styles.metaRow}>
+                      <span className={styles.metaItem}>
+                        <Calendar size={14} aria-hidden="true" /> {iv.date}
+                      </span>
+                      <span className={styles.metaItem}>
+                        <Clock size={14} aria-hidden="true" /> {iv.time}
+                        {iv.duration && ` · ${iv.duration}`}
+                      </span>
+                      <span className={`${styles.mode} ${mode.className}`}>
+                        <ModeIcon size={14} aria-hidden="true" /> {mode.label}
+                      </span>
+                    </div>
+                  </div>
+                  <div className={styles.statusCol}>
+                    <span className={`${styles.status} ${STATUS_CLASS[iv.status] || ""}`}>{iv.status}</span>
+                    {iv.round && <span className={styles.round}>{iv.round}</span>}
                   </div>
                 </div>
 
-                <div className={styles.statusCol}>
-                  <span
-                    className={`${styles.statusBadge} ${
-                      iv.status === "Scheduled" || iv.status === "Confirmed"
-                        ? styles.statusScheduled
-                        : iv.status === "Completed"
-                          ? styles.statusCompleted
-                          : styles.statusCancelled
-                    }`}
-                  >
-                    {iv.status}
-                  </span>
-                  <span className={styles.roundLabel}>
-                    {iv.round}
-                  </span>
-                </div>
-              </div>
+                {(iv.notes || showLink || showLocation) && (
+                  <div className={styles.notes}>
+                    {iv.notes && (
+                      <p>
+                        <strong>Recruiter notes:</strong> {iv.notes}
+                      </p>
+                    )}
+                    {showLink && (
+                      <p>
+                        <strong>Meeting link:</strong>{" "}
+                        <a href={iv.link} target="_blank" rel="noopener noreferrer">
+                          {iv.link}
+                        </a>
+                      </p>
+                    )}
+                    {showLocation && (
+                      <p>
+                        <strong>Location:</strong> {iv.location}
+                      </p>
+                    )}
+                  </div>
+                )}
 
-              {(iv.notes || iv.notesForCandidate) && (
-                <div className={styles.notesBox}>
-                  <p className={styles.notesTitle}>
-                    Recruiter Notes:
-                  </p>
-                  <p>{iv.notes || iv.notesForCandidate}</p>
-                  {iv.mode === "Online" && (iv.link || iv.meetingLink) && (
-                    <div className={styles.meetingLinkRow}>
-                      Meeting Link:{" "}
-                      <a
-                        href={iv.link || iv.meetingLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.meetingLinkAnchor}
+                {isUpcomingInterview(iv) && (
+                  <div className={styles.actions}>
+                    <Button type="button" variant="outlined" onClick={() => void copyDetails(iv)}>
+                      Copy Invite Details
+                    </Button>
+                    {showLink && (
+                      <Button
+                        type="button"
+                        variant="filled"
+                        onClick={() => window.open(iv.link, "_blank", "noopener,noreferrer")}
                       >
-                        {iv.link || iv.meetingLink}
-                      </a>
-                    </div>
-                  )}
-                  {iv.mode === "In-Person" && iv.location && (
-                    <div className={styles.locationRow}>
-                      Location:{" "}
-                      <span className={styles.locationValue}>
-                        {iv.location}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {activeTab === "upcoming" && (
-                <div className={styles.actionsRow}>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyDetails(iv)}
-                    className={styles.copyButton}
-                  >
-                    <Clipboard size={14} /> Copy Invite Details
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+                        Join meeting
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })
+        )}
+      </section>
+    </div>
   );
 };
 

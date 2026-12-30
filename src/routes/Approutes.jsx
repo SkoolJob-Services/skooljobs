@@ -55,7 +55,6 @@ import SchoolSettings from "../pages/school/SchoolSettings";
 import SchoolProfile from "../pages/school/SchoolProfile";
 import TeacherHome from "../pages/teacher/TeacherHome";
 import TeacherAllJobs from "../pages/teacher/TeacherAllJobs";
-import TeacherRecommendation from "../pages/teacher/TeacherRecommendation";
 import TeacherResume from "../pages/teacher/TeacherResume";
 import TeacherActivity from "../pages/teacher/TeacherActivity";
 import TeacherProfile from "../pages/teacher/TeacherProfile";
@@ -63,7 +62,6 @@ import TeacherApplications from "../pages/teacher/TeacherApplications";
 import TeacherInterviews from "../pages/teacher/TeacherInterviews";
 import TeacherJobDetail from "../pages/teacher/TeacherJobDetail";
 import TeacherSettings from "../pages/teacher/TeacherSettings";
-import TeacherSavedJobs from "../pages/teacher/TeacherSavedJobs";
 
 
 /** Login, signup and invite need the tenant (GET /tenants/current) before they render. */
@@ -156,16 +154,18 @@ function AppRoutes() {
           <Route index element={<Navigate to="/teacher/dashboard" replace />} />
           <Route path="dashboard" element={<TeacherHome />} />
           <Route path="all-jobs" element={<TeacherAllJobs />} />
-          <Route path="recommendation" element={<TeacherRecommendation />} />
           <Route path="resume" element={<TeacherResume />} />
           <Route path="activity" element={<TeacherActivity />} />
           <Route path="applications" element={<TeacherApplications />} />
           <Route path="interviews" element={<TeacherInterviews />} />
-          <Route path="saved-jobs" element={<TeacherSavedJobs />} />
           <Route path="jobs/:jobId" element={<TeacherJobDetail />} />
           <Route path="settings" element={<TeacherSettings />} />
+          <Route path="profile" element={<TeacherProfile />} />
+          {/* Their own pages before; now tabs of All Jobs */}
+          <Route path="recommendation" element={<Navigate to="/teacher/all-jobs?tab=recommended" replace />} />
+          <Route path="saved-jobs" element={<Navigate to="/teacher/all-jobs?tab=saved" replace />} />
+          <Route path="*" element={<Navigate to="/teacher/dashboard" replace />} />
         </Route>
-        <Route path="/teacher/profile" element={<TeacherProfile />} />
       </Route>
 
       {/* SkoolJobs ADMIN module — reviews jobs submitted by schools and posts jobs for several schools */}

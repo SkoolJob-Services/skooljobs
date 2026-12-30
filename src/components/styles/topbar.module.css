@@ -69,10 +69,6 @@
   }
 }
 
-.notificationWrapper {
-  position: relative;
-}
-
 .iconButton {
   position: relative;
   border-radius: var(--radius-lg);
@@ -83,22 +79,6 @@
 
 .iconButton:hover {
   background-color: var(--color-light);
-}
-
-.unreadBadge {
-  position: absolute;
-  right: -0.25rem;
-  top: -0.25rem;
-  display: flex;
-  height: 1.25rem;
-  width: 1.25rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-danger);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: #fff;
 }
 
 .profilePhoto {
@@ -232,25 +212,6 @@
 .iconButton svg {
   width: var(--header-button-icon);
   height: var(--header-button-icon);
-}
-
-.unreadBadge {
-  position: absolute;
-  top: -0.375rem;
-  right: -0.375rem;
-  display: flex;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  align-items: center;
-  justify-content: center;
-  padding: 0 0.3rem;
-  border: 2px solid var(--color-surface);
-  border-radius: var(--radius-pill);
-  background-color: var(--color-danger);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1;
-  color: #fff;
 }
 
 .profilePhoto {

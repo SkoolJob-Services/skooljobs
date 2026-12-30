@@ -69,7 +69,7 @@ Built and deployed like every UI app (ci-library):
   written into `/env.js` when the container starts — one image for every environment.
 - Routes (domain, `/api/<service>/`, HTTPS) come from the edge pipeline: `/` → `skooljobs:<APP_PORT>`,
   `/api/signup/`, `/api/job/`, `/api/school-profile/`, `/api/teacher-profile/`, `/api/application/`,
-  `/ws/notifications`.
+  `/api/async-notification/`, `/ws/notifications` (WebSocket upgrade).
 
 ## Applications: admin first, then the school
 

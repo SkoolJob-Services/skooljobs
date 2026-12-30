@@ -3,34 +3,27 @@ import { EmptyValue, EMPTY_TEXT } from "../../components/EmptyValue";
 import { refreshAfterSave, saveStartedAt } from "../../lib/profileRefresh";
 import {
   fetchOwnTeacherProfile,
-  profileCompletion,
-  useOwnTeacherProfile,
 } from "../../features/teacher/ownTeacherProfile";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import "@cloudstrytech/ui-components/styles.css";
 import { Button, Input } from "@cloudstrytech/ui-components";
 import SearchSelect from "../../components/ui/SearchSelect";
 import {
-  Award,
   BookOpen,
-  BriefcaseBusiness,
-  CheckCircle2,
-  Eye,
   FileText,
-  GraduationCap,
   MapPin,
-  Menu,
   Phone,
   RotateCcw,
   Sparkles,
   Trophy,
   Upload,
-  User,
   X,
   Wand2,
-  UserRound,
 } from "lucide-react";
 import SelectOrOther from "../../components/ui/SelectOrOther";
+import { DiscardDialog } from "../../features/teacher/nav/DiscardDialog";
+import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
+import { TeacherTabs } from "../../features/teacher/nav/TeacherTabs";
 import { ReadOnlyField, ReadOnlyGrid, ReadOnlyTags } from "../../features/teacher/ReadOnlyFields";
 import { UndoAiButton } from "../../components/UndoAiButton";
 import { NumericInput } from "../../components/NumericInput";
@@ -48,7 +41,6 @@ import {
   downloadDocument,
   uploadDocumentRef,
 } from "../../services/documentService";
-import { DocumentImage } from "../../components/DocumentImage";
 import { PersonAvatar } from "../../components/PersonAvatar";
 import { PhoneNumberInput } from "../../components/PhoneNumberInput";
 import {
@@ -82,6 +74,10 @@ import { useResumeBuilderStorage } from "../../features/teacher/resumeBuilder/us
 import ResumeBuilderStudio from "../../features/teacher/resumeBuilder/ResumeBuilderStudio";
 
 import { formatIndianNumber } from "../../lib/formatMoney";
+import { showError, showSuccess, showWarning } from "../../features/notifications/messages";
+
+// teacher-profile confirms every save with a pushed message too.
+const SAVED = { confirmedBy: "UPDATE_TEACHER_PROFILE" };
 
 const CURRENT_YEAR = new Date().getFullYear();
 const BIRTH_YEARS = Array.from({ length: 83 }, (_, i) =>
@@ -97,14 +93,15 @@ const WRITE_UP_MIN_WORDS = 50;
 const WRITE_UP_MAX_WORDS = 100;
 const countWords = (text) => String(text || "").split(/\s+/).filter(Boolean).length;
 
-const navItems = [
-  { id: "basic", label: "My Profile", icon: User },
-  { id: "contact", label: "Contact Details", icon: Phone },
-  { id: "qualification", label: "Qualification", icon: GraduationCap },
-  { id: "experience", label: "Experience", icon: BriefcaseBusiness },
-  { id: "achievements", label: "Achievements", icon: Award },
-  { id: "viewProfile", label: "View Profile", icon: Eye },
-  { id: "resume", label: "Resume", icon: FileText },
+// Shown on the same page, but opened from their own menu item instead of a tab.
+const VIEW_PROFILE = "viewProfile";
+const RESUME = "resume";
+const PROFILE_TABS = [
+  { id: "basic", label: "Profile" },
+  { id: "contact", label: "Contact" },
+  { id: "qualification", label: "Qualification" },
+  { id: "experience", label: "Experience" },
+  { id: "achievements", label: "Achievements" },
 ];
 
 const inputClass = styles.input;
@@ -280,7 +277,8 @@ const ENTRY_FORMS = {
 };
 const NO_ENTRY_ERRORS = { award: {}, course: {} };
 
-const validSectionIds = navItems.map((item) => item.id);
+const PROFILE_PATH = "/teacher/profile";
+const validSectionIds = [...PROFILE_TABS.map((tab) => tab.id), VIEW_PROFILE, RESUME];
 
 const TeacherProfile = () => {
   // Saved values are the lists' codes; labelOf turns them into the text to show.
@@ -304,21 +302,25 @@ const TeacherProfile = () => {
   const [editingSection, setEditingSection] = useState(null);
   const editSnapshotRef = useRef(null);
   const setActiveSection = (id) => {
-    if (editingSection && id !== editingSection) cancelEdit();
-    setEntryErrors(NO_ENTRY_ERRORS);
-    setActiveSectionState(id);
-    setSearchParams(id === "basic" ? {} : { section: id }, { replace: true });
+    if (id === activeSection) return;
+    askBeforeLeaving(() => {
+      setEntryErrors(NO_ENTRY_ERRORS);
+      setActiveSectionState(id);
+      setSearchParams(id === "basic" ? {} : { section: id }, { replace: true });
+    }, PROFILE_PATH);
   };
   const [prevSearchParams, setPrevSearchParams] = useState(searchParams);
   if (searchParams !== prevSearchParams) {
     setPrevSearchParams(searchParams);
-    const requested = searchParams.get("section");
+    // "My Profile" in the menu has no ?section.
+    const requested = searchParams.get("section") || "basic";
     if (validSectionIds.includes(requested) && requested !== activeSection) {
       setActiveSectionState(requested);
     }
   }
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const { profile: sharedTeacherProfile } = useOwnTeacherProfile();
+  const { setLeaveGuard } = useOutletContext();
+  // Set while "Discard changes?" is open: what to do when the teacher chooses Discard.
+  const [leaving, setLeaving] = useState(null);
   // Text replaced by "AI Generate" (write-up, cover letter), so it can be restored.
   const writeUpHistory = useUndoHistory();
   const coverLetterHistory = useUndoHistory();
@@ -1198,6 +1200,32 @@ const TeacherProfile = () => {
     setEditingSection(null);
   };
 
+  /**
+   * Runs `proceed` (open another tab or page), asking first when something typed here would be lost:
+   * changes in My Profile / Contact, and, when leaving the profile, an open qualification or
+   * experience form (its entries stay when only the tab changes).
+   */
+  const askBeforeLeaving = (proceed, path = "") => {
+    const snapshot = editSnapshotRef.current;
+    const edited =
+      Boolean(editingSection && snapshot) &&
+      (teacherData !== snapshot.teacherData ||
+        dynamicLanguages !== snapshot.dynamicLanguages ||
+        selectedAdditionalSubjects !== snapshot.selectedAdditionalSubjects);
+    const formOpen = !path.startsWith(PROFILE_PATH) && (showQualificationForm || showExperienceForm);
+    if (edited || formOpen) {
+      setLeaving(() => proceed);
+      return;
+    }
+    if (editingSection) cancelEdit();
+    proceed();
+  };
+  // The menu and the top bar ask through the layout.
+  useEffect(() => {
+    setLeaveGuard(askBeforeLeaving);
+  });
+  useEffect(() => () => setLeaveGuard(null), [setLeaveGuard]);
+
   const updateQualification = (field, value) => {
     setQualificationDraft((prev) => ({ ...prev, [field]: value }));
     setQualificationErrors((prev) => withoutErrors(prev, field));
@@ -1275,7 +1303,7 @@ const TeacherProfile = () => {
     setQualificationErrors(errors);
     const messages = Object.values(errors);
     if (messages.length > 0) {
-      alert(`Please correct the highlighted fields: ${messages[0]}`);
+      showWarning(`Please correct the highlighted fields: ${messages[0]}`);
       return false;
     }
     return true;
@@ -1328,7 +1356,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to save qualifications:", error);
-      alert(
+      showError(
         "Qualification was added, but saving it to the server failed. Please try again.",
       );
       return false;
@@ -1373,7 +1401,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to save qualifications:", error);
-      alert(
+      showError(
         "Qualification was added, but saving it to the server failed. Please try again.",
       );
     }
@@ -1415,7 +1443,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to remove qualification on the server:", error);
-      alert("Removed locally, but the server update failed. Please try again.");
+      showError("Removed locally, but the server update failed. Please try again.");
     }
   };
 
@@ -1439,7 +1467,7 @@ const TeacherProfile = () => {
     setExperienceErrors(errors);
     const messages = Object.values(errors);
     if (messages.length > 0) {
-      alert(`Please correct the highlighted fields: ${messages[0]}`);
+      showWarning(`Please correct the highlighted fields: ${messages[0]}`);
       return false;
     }
 
@@ -1465,7 +1493,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to save experiences:", error);
-      alert(
+      showError(
         "Experience was added, but saving it to the server failed. Please try again.",
       );
       return false;
@@ -1529,7 +1557,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to remove experience on the server:", error);
-      alert("Removed locally, but the server update failed. Please try again.");
+      showError("Removed locally, but the server update failed. Please try again.");
     }
   };
 
@@ -1728,7 +1756,7 @@ const TeacherProfile = () => {
   const addResume = async () => {
     if (resumeMode === "create") {
       if (!resumeDraft.title.trim()) {
-        alert("Please add a resume title.");
+        showWarning("Please add a resume title.");
         return;
       }
       const resumeContent = validateFields({
@@ -1736,7 +1764,7 @@ const TeacherProfile = () => {
         notes: resumeDraft.notes,
       });
       if (!resumeContent.valid) {
-        alert(Object.values(resumeContent.errors)[0]);
+        showWarning(Object.values(resumeContent.errors)[0]);
         return;
       }
 
@@ -1805,18 +1833,18 @@ const TeacherProfile = () => {
         await submitSections(["resumes"], {
           resumes: updated.map(toBackendResume),
         });
-        alert("Resume created successfully!");
+        showSuccess("Resume created successfully!", SAVED);
       } catch (error) {
         console.error("Failed to save resume:", error);
-        alert("Resume was created, but saving it to the server failed. Please try again.");
+        showError("Resume was created, but saving it to the server failed. Please try again.");
       }
     } else {
       if (!resumeDraft.title.trim() && !resumeDraft.fileName.trim()) {
-        alert("Please enter a resume title or choose a file.");
+        showWarning("Please enter a resume title or choose a file.");
         return;
       }
       if (!resumeDraft.fileName.trim() || !resumeFileRef.current) {
-        alert("Please choose a file to upload.");
+        showWarning("Please choose a file to upload.");
         return;
       }
       const uploadResumeContent = validateFields({
@@ -1824,14 +1852,14 @@ const TeacherProfile = () => {
         notes: resumeDraft.notes,
       });
       if (!uploadResumeContent.valid) {
-        alert(Object.values(uploadResumeContent.errors)[0]);
+        showWarning(Object.values(uploadResumeContent.errors)[0]);
         return;
       }
       const cleanTitle =
         resumeDraft.title.trim() ||
         resumeDraft.fileName.replace(/\.[^/.]+$/, "");
       if (!storedUser.id) {
-        alert("Your session is missing a user id. Please log in again before uploading.");
+        showError("Your session is missing a user id. Please log in again before uploading.");
         return;
       }
       // The file goes to document-management; the resume keeps its reference (file_url).
@@ -1846,7 +1874,7 @@ const TeacherProfile = () => {
         });
       } catch (error) {
         console.error("Failed to upload resume file:", error);
-        alert("Couldn't upload the resume file. Please try again.");
+        showError("Couldn't upload the resume file. Please try again.");
         return;
       } finally {
         setResumeUploading(false);
@@ -1894,10 +1922,10 @@ const TeacherProfile = () => {
         await submitSections(["resumes"], {
           resumes: updated.map(toBackendResume),
         });
-        alert("Resume uploaded successfully!");
+        showSuccess("Resume uploaded successfully!", SAVED);
       } catch (error) {
         console.error("Failed to save resume:", error);
-        alert("Resume was added, but saving it to the server failed. Please try again.");
+        showError("Resume was added, but saving it to the server failed. Please try again.");
       }
     }
   };
@@ -1914,7 +1942,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to delete resume on the server:", error);
-      alert("Removed locally, but the server update failed. Please try again.");
+      showError("Removed locally, but the server update failed. Please try again.");
     }
   };
 
@@ -1924,7 +1952,7 @@ const TeacherProfile = () => {
     if (documentId) {
       downloadDocument(documentId, resume.fileName || `${resume.title || "resume"}`).catch((error) => {
         console.error("Failed to download resume:", error);
-        alert("Couldn't download the resume. Please try again.");
+        showError("Couldn't download the resume. Please try again.");
       });
       return;
     }
@@ -1935,7 +1963,7 @@ const TeacherProfile = () => {
     if (resume.format === "PDF") {
       const printWindow = window.open("", "_blank");
       if (!printWindow) {
-        alert("Please allow pop-ups for this site to download your resume as a PDF.");
+        showWarning("Please allow pop-ups for this site to download your resume as a PDF.");
         return;
       }
       printWindow.document.write(buildResumeHtmlDocument(resume, style));
@@ -2024,7 +2052,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to save achievement:", error);
-      alert(
+      showError(
         editing !== null
           ? "Award was updated, but saving it to the server failed. Please try again."
           : "Award was added, but saving it to the server failed. Please try again.",
@@ -2068,7 +2096,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to delete achievement:", error);
-      alert("Removed here, but the server update failed. Please try again.");
+      showError("Removed here, but the server update failed. Please try again.");
     }
   };
 
@@ -2091,7 +2119,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to save achievement:", error);
-      alert(
+      showError(
         editing !== null
           ? "Course was updated, but saving it to the server failed. Please try again."
           : "Course was added, but saving it to the server failed. Please try again.",
@@ -2135,7 +2163,7 @@ const TeacherProfile = () => {
       });
     } catch (error) {
       console.error("Failed to delete achievement:", error);
-      alert("Removed here, but the server update failed. Please try again.");
+      showError("Removed here, but the server update failed. Please try again.");
     }
   };
 
@@ -2404,10 +2432,10 @@ const TeacherProfile = () => {
   };
 
   const saveQualification = async () => {
-    if (await saveQualificationDraft()) alert("Qualification saved successfully");
+    if (await saveQualificationDraft()) showSuccess("Qualification saved successfully", SAVED);
   };
   const saveExperience = async () => {
-    if (await saveExperienceDraft()) alert("Experience saved successfully");
+    if (await saveExperienceDraft()) showSuccess("Experience saved successfully", SAVED);
   };
 
   // "Save Changes" and Enter in a field. Every other button in this form needs type="button":
@@ -2438,7 +2466,7 @@ const TeacherProfile = () => {
     setProfileErrors(sectionErrors);
     const sectionMessages = Object.values(sectionErrors);
     if (sectionMessages.length > 0) {
-      alert(`Please correct the highlighted fields: ${sectionMessages[0]}`);
+      showWarning(`Please correct the highlighted fields: ${sectionMessages[0]}`);
       return;
     }
 
@@ -2447,7 +2475,7 @@ const TeacherProfile = () => {
       address: teacherData.address,
     });
     if (!profileContent.valid) {
-      alert(Object.values(profileContent.errors)[0]);
+      showWarning(Object.values(profileContent.errors)[0]);
       return;
     }
 
@@ -2472,7 +2500,7 @@ const TeacherProfile = () => {
     }
 
     if (!storedUser.id) {
-      alert("Your session is missing a user id. Please log in again before saving.");
+      showError("Your session is missing a user id. Please log in again before saving.");
       return;
     }
 
@@ -2495,12 +2523,12 @@ const TeacherProfile = () => {
       await refreshProfileFromBackend({}, savedAt);
       editSnapshotRef.current = null;
       setEditingSection(null);
-      alert("Profile saved successfully");
+      showSuccess("Profile saved successfully", SAVED);
     } catch (error) {
       console.error("Error saving teacher profile:", error);
       // ErrorResponse { code, message } from the API, when present.
       const serverMessage = error?.response?.data?.message;
-      alert(
+      showError(
         serverMessage
           ? `Failed to save profile: ${serverMessage}`
           : "Failed to save profile. Please try again.",
@@ -2511,13 +2539,10 @@ const TeacherProfile = () => {
     }
   };
 
-  // Same score as the dashboard and side menu: calculated from the saved profile
-  // (GET /teachers/me, shared), so every teacher screen shows the same number.
-  const completion = profileCompletion(sharedTeacherProfile);
   const renderBasicInfo = () => (
     <>
       <SectionHeader
-        title="My Profile"
+        title="Personal Details"
         description="Keep your identity, teaching preferences, and profile details accurate for schools."
       />
       <div className={styles.basicInfoNameGrid}>
@@ -4058,10 +4083,6 @@ const TeacherProfile = () => {
 
   const renderResume = () => (
     <>
-      <SectionHeader
-        title="Resume"
-        description="Upload your CV in Word (.docx) or PDF format, use the CV Builder to create one, or generate an AI-powered cover letter."
-      />
       <div className={styles.resumeSectionStack}>
         <div className={styles.resumeMainCard}>
           <div className={styles.resumeHeaderRow}>
@@ -4988,7 +5009,7 @@ const TeacherProfile = () => {
                             coverLetterState.generated,
                           );
                           if (!coverLetterContent.valid) {
-                            alert(coverLetterContent.reason);
+                            showWarning(coverLetterContent.reason);
                             return;
                           }
                           const linkedResume = savedResumes.find(
@@ -5011,10 +5032,10 @@ const TeacherProfile = () => {
                             await submitSections(["coverLetters"], {
                               coverLetters: updated.map(toBackendCoverLetter),
                             });
-                            alert("Cover letter saved!");
+                            showSuccess("Cover letter saved!", SAVED);
                           } catch (error) {
                             console.error("Failed to save cover letter:", error);
-                            alert(
+                            showError(
                               "Cover letter was added, but saving it to the server failed. Please try again.",
                             );
                           }
@@ -5031,7 +5052,7 @@ const TeacherProfile = () => {
                           navigator.clipboard.writeText(
                             coverLetterState.generated,
                           );
-                          alert("Copied to clipboard!");
+                          showSuccess("Copied to clipboard!");
                         }}
                         startIcon="copyIcon"
                       >
@@ -5080,7 +5101,7 @@ const TeacherProfile = () => {
                             size="sm"
                             onClick={() => {
                               navigator.clipboard.writeText(cl.content);
-                              alert("Copied to clipboard!");
+                              showSuccess("Copied to clipboard!");
                             }}
                             className={styles.copyOutlineBtn}
                           >
@@ -5105,7 +5126,7 @@ const TeacherProfile = () => {
                                   "Failed to delete cover letter on the server:",
                                   error,
                                 );
-                                alert(
+                                showError(
                                   "Removed locally, but the server update failed. Please try again.",
                                 );
                               }
@@ -5282,11 +5303,6 @@ const TeacherProfile = () => {
 
     return (
       <>
-        <SectionHeader
-          title="View Profile"
-          description="This is how your profile appears to recruiters before you give consent to share full details."
-        />
-
         <div className={styles.viewProfileCard}>
           <div className={styles.viewProfileBanner} />
           <div className={styles.viewProfileBody}>
@@ -5431,7 +5447,6 @@ const TeacherProfile = () => {
       );
     return (
       <>
-        <SectionHeader title="My Profile" />
         <ReadOnlyGrid>
           <ReadOnlyField label="Title">{lists.labelOf("title", teacherData.title)}</ReadOnlyField>
           <ReadOnlyField label="First Name">{teacherData.firstName}</ReadOnlyField>
@@ -5504,218 +5519,151 @@ const TeacherProfile = () => {
     return renderBasicInfo();
   };
 
-  return (
-    <div className={styles.pageWrap}>
-      <form onSubmit={handleSubmit} className={styles.formLayoutRow}>
-        <aside className={styles.sidebar}>
-          <div className={styles.sidebarProfileCard}>
-            <div className={styles.sidebarProfileInner}>
-              <div className={styles.sidebarAvatarWrap}>
-                {profileImage ? (
-                  <DocumentImage
-                    src={profileImage}
-                    alt="profile"
-                    className={styles.sidebarAvatarImg}
-                  />
-                ) : (
-                  <span
-                    className={styles.sidebarAvatarImg}
-                    aria-hidden="true"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "var(--color-light)",
-                      color: "var(--color-primary)",
-                    }}
-                  >
-                    <UserRound size={36} />
-                  </span>
-                )}
-                <span className={styles.sidebarAvatarBadge}>
-                  <CheckCircle2 size={18} />
-                </span>
-              </div>
-              <label className={styles.sidebarUploadLabel}>
-                {profileImageValidating
-                  ? "Checking Photo..."
-                  : photoUploading
-                    ? "Uploading Photo..."
-                    : profileImage
-                      ? "Change Photo"
-                      : "Upload Photo"}
-                <input
-                  type="file"
-                  hidden
-                  accept="image/*"
-                  disabled={profileImageValidating || photoUploading}
-                  onChange={handleProfileImage}
-                />
-              </label>
-              {(profileImageError || photoUploadError) && (
-                <p className={styles.errorTextSm}>{profileImageError || photoUploadError}</p>
-              )}
-              <h1 className={styles.sidebarName}>
-                {teacherData.title} {teacherData.firstName}{" "}
-                {teacherData.lastName}
-              </h1>
-              <p className={styles.sidebarJobTitle}>
-                {teacherData.currentJob}
-              </p>
-            </div>
-          </div>
+  const isViewProfile = activeSection === VIEW_PROFILE;
+  const isResume = activeSection === RESUME;
+  const header = isViewProfile
+    ? {
+        title: "View Profile",
+        description: "This is how your profile appears to recruiters before you give consent to share full details.",
+      }
+    : isResume
+      ? {
+          title: "Resume",
+          description:
+            "Upload your CV in Word (.docx) or PDF format, use the CV Builder to create one, or generate an AI-powered cover letter.",
+        }
+      : {
+          title: "My Profile",
+          description: "Complete your profile sections so schools can evaluate you faster.",
+        };
 
-          <div className={styles.sidebarScoreCard}>
-            <div className={styles.sidebarScoreHeaderRow}>
-              <span>Profile Score</span>
-              <span>{completion}%</span>
-            </div>
-            <div className={styles.sidebarScoreTrack}>
-              <div
-                className={styles.sidebarScoreFill}
-                style={{ width: `${completion}%` }}
+  /** Photo, name and job title above My Profile; the photo is saved as soon as it is chosen. */
+  const renderPhotoRow = () => {
+    const name = [lists.labelOf("title", teacherData.title), teacherData.firstName, teacherData.lastName]
+      .map((part) => (part || "").trim())
+      .filter(Boolean)
+      .join(" ");
+    const busy = profileImageValidating || photoUploading;
+    return (
+      <div className={styles.photoRow}>
+        <PersonAvatar
+          src={profileImage}
+          name={[teacherData.firstName, teacherData.lastName].filter(Boolean).join(" ")}
+          className={styles.photo}
+        />
+        <div className={styles.photoText}>
+          <h2 className={styles.photoName}>{name || "Your name"}</h2>
+          <p className={styles.photoJob}>{effectiveValue(teacherData.currentJob, teacherData.currentJobOther)}</p>
+          {(profileImageError || photoUploadError) && (
+            <p className={styles.errorTextSm} role="alert">
+              {profileImageError || photoUploadError}
+            </p>
+          )}
+        </div>
+        <label className={styles.photoButton}>
+          {profileImageValidating
+            ? "Checking Photo..."
+            : photoUploading
+              ? "Uploading Photo..."
+              : profileImage
+                ? "Change Photo"
+                : "Upload Photo"}
+          <input
+            type="file"
+            className={styles.photoInput}
+            accept="image/*"
+            disabled={busy}
+            onChange={handleProfileImage}
+          />
+        </label>
+      </div>
+    );
+  };
+
+  return (
+    <div className={styles.page}>
+      <TeacherPageHeader
+        group="Profile"
+        title={header.title}
+        description={header.description}
+      >
+        {isViewProfile ? (
+          <Button type="button" variant="outlined" onClick={() => setActiveSection("basic")}>
+            Back to My Profile
+          </Button>
+        ) : (
+          <>
+            <Button type="button" variant="outlined" onClick={() => setActiveSection(VIEW_PROFILE)}>
+              View Profile
+            </Button>
+            {sectionLocked && (
+              <Button type="button" variant="filled" startIcon="editIcon" onClick={startEdit}>
+                Edit Profile
+              </Button>
+            )}
+          </>
+        )}
+      </TeacherPageHeader>
+
+      <form onSubmit={handleSubmit}>
+        <div className={styles.contentCard}>
+          {!isViewProfile && !isResume && (
+            <div className={styles.tabsWrap}>
+              <TeacherTabs
+                tabs={PROFILE_TABS}
+                active={activeSection}
+                onChange={setActiveSection}
+                label="Profile sections"
               />
             </div>
-          </div>
-
-          <nav className={styles.sidebarNav}>
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
+          )}
+          <ListsNotice lists={lists} />
+          {activeSection === "basic" && renderPhotoRow()}
+          {EDITABLE_SECTIONS.includes(activeSection) && !sectionLocked && (
+            <div className={styles.editBar}>
+              <p className={`${styles.editBarText} ${styles.editBarTextActive}`}>
+                Editing. Click <strong>Save Changes</strong> to keep your changes, or Cancel to discard them.
+              </p>
+            </div>
+          )}
+          {renderActiveSection()}
+          {!["qualification", "experience", "achievements", VIEW_PROFILE].includes(
+            activeSection,
+          ) && !sectionLocked && (
+              <div className={styles.formFooterActions}>
+                <Button
                   type="button"
-                  onClick={() => setActiveSection(item.id)}
-                  className={`${styles.sidebarNavBtn} ${isActive ? styles.sidebarNavBtnActive : ""}`}
+                  variant="filled"
+                  onClick={() =>
+                    EDITABLE_SECTIONS.includes(activeSection) ? cancelEdit() : navigate(-1)
+                  }
                 >
-                  <Icon size={18} />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className={styles.sidebarFooter}>
-            <Button
-              type="button"
-              variant="filled"
-              startIcon="arrowBackIcon"
-              onClick={() => navigate("/teacher/dashboard")}
-            >
-              Back to Dashboard
-            </Button>
-          </div>
-        </aside>
-
-        <main className={styles.mainContent}>
-          <div className={styles.mainHeaderCard}>
-            <div>
-              <p className={styles.mainHeaderEyebrow}>
-                Profile Workspace
-              </p>
-              <h1 className={styles.mainHeaderTitle}>
-                Teacher Profile
-              </h1>
-              <p className={styles.mainHeaderSubtext}>
-                Complete your profile sections so schools can evaluate you
-                faster.
-              </p>
-            </div>
-          </div>
-
-          <div className={styles.mobileNavWrap}>
-            <div className={styles.mobileNavBar}>
-              <span className={styles.mobileNavLabel}>
-                {navItems.find((item) => item.id === activeSection)?.label || "Menu"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen((o) => !o)}
-                aria-label="Toggle navigation menu"
-                aria-expanded={mobileNavOpen}
-                className={styles.mobileNavToggleBtn}
-              >
-                {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
-            </div>
-
-            {mobileNavOpen && (
-              <div className={styles.mobileNavDropdown}>
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeSection === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveSection(item.id);
-                        setMobileNavOpen(false);
-                      }}
-                      className={`${styles.mobileNavItemBtn} ${isActive ? styles.mobileNavItemBtnActive : ""}`}
-                    >
-                      <Icon size={17} />
-                      {item.label}
-                    </button>
-                  );
-                })}
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="filled"
+                  startIcon="saveIcon"
+                  disabled={saving}
+                >
+                  {saving ? "Saving..." : "Save Changes"}
+                </Button>
               </div>
             )}
-          </div>
-
-          <div className={styles.contentCard}>
-            <ListsNotice lists={lists} />
-            {EDITABLE_SECTIONS.includes(activeSection) && (
-              <div className={styles.editBar}>
-                {sectionLocked ? (
-                  <>
-                    <p className={styles.editBarText}>
-                      View only. Click <strong>Edit Profile</strong> to make changes.
-                    </p>
-                    <Button
-                      type="button"
-                      variant="filled"
-                      startIcon="editIcon"
-                      onClick={startEdit}
-                    >
-                      Edit Profile
-                    </Button>
-                  </>
-                ) : (
-                  <p className={`${styles.editBarText} ${styles.editBarTextActive}`}>
-                    Editing. Click <strong>Save Changes</strong> to keep your changes, or Cancel to discard them.
-                  </p>
-                )}
-              </div>
-            )}
-            {renderActiveSection()}
-            {!["qualification", "experience", "achievements", "viewProfile"].includes(
-              activeSection,
-            ) && !sectionLocked && (
-                <div className={styles.formFooterActions}>
-                  <Button
-                    type="button"
-                    variant="filled"
-                    onClick={() =>
-                      EDITABLE_SECTIONS.includes(activeSection) ? cancelEdit() : navigate(-1)
-                    }
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="filled"
-                    startIcon="saveIcon"
-                    disabled={saving}
-                  >
-                    {saving ? "Saving..." : "Save Changes"}
-                  </Button>
-                </div>
-              )}
-          </div>
-        </main>
+        </div>
       </form>
+
+      {leaving && (
+        <DiscardDialog
+          onStay={() => setLeaving(null)}
+          onDiscard={() => {
+            const proceed = leaving;
+            setLeaving(null);
+            if (editingSection) cancelEdit();
+            proceed();
+          }}
+        />
+      )}
     </div>
   );
 };

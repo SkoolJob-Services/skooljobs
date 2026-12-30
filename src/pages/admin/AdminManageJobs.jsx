@@ -7,6 +7,7 @@ import { toOptions } from "../../lib/selectOptions";
 import { changeJobStatus } from "../../services/jobService";
 import { JOB_STATUS_OPTIONS } from "../../lib/statusOptions";
 import styles from "../school/styles/SchoolManageJobs.module.css";
+import { showError } from "../../features/notifications/messages";
 
 const jobStatusChip = {
   Active: styles.statusActive,
@@ -47,7 +48,7 @@ const AdminManageJobs = () => {
     } catch (error) {
       console.error("Job status change failed:", error);
       const message = error?.response?.data?.message;
-      alert(message ? `Couldn't change the job: ${message}` : "Couldn't change the job. Please try again.");
+      showError(message ? `Couldn't change the job: ${message}` : "Couldn't change the job. Please try again.");
     } finally {
       setBusyId(null);
     }

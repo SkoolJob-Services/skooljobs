@@ -16,6 +16,7 @@ import { createJob } from "../../services/jobService";
 import { buildJobApiPayload } from "../../lib/jobPayload";
 import { getMySchoolProfile } from "../../services/schoolProfileService";
 import styles from "./styles/SchoolPostJob.module.css";
+import { showError, showSuccess, showWarning } from "../../features/notifications/messages";
 
 
 const blankForm = {
@@ -119,7 +120,7 @@ const SchoolPostJob = () => {
       description: form.description,
     });
     if (!valid) {
-      alert(Object.values(errors)[0]);
+      showWarning(Object.values(errors)[0]);
       return false;
     }
     return true;
@@ -127,7 +128,7 @@ const SchoolPostJob = () => {
 
   const handleGenerateJD = () => {
     if (!form.jobTitle) {
-      alert("Enter a Job Title first.");
+      showWarning("Enter a Job Title first.");
       return;
     }
     setGenerating(true);
@@ -160,7 +161,7 @@ const SchoolPostJob = () => {
     } catch (error) {
       if (error?.response?.status === 404) return { ok: true, schoolProfileId: undefined };
       console.error("Failed to load school profile:", error);
-      alert("Couldn't load your school. Please try again.");
+      showError("Couldn't load your school. Please try again.");
       return { ok: false };
     }
   };
@@ -189,7 +190,7 @@ const SchoolPostJob = () => {
       console.error("Job API error:", error);
       // ErrorResponse { code, message } from the job service, when present.
       const serverMessage = error?.response?.data?.message;
-      alert(serverMessage ? `Failed to save the job: ${serverMessage}` : "Failed to save the job to SkoolJobs. Please try again.");
+      showError(serverMessage ? `Failed to save the job: ${serverMessage}` : "Failed to save the job to SkoolJobs. Please try again.");
       return false;
     } finally {
       setIsPosting(false);
@@ -199,12 +200,12 @@ const SchoolPostJob = () => {
   const handleSaveDraft = async () => {
     if (isPosting) return;
     if (!form.jobTitle) {
-      alert("Enter a Job Title before saving as draft.");
+      showWarning("Enter a Job Title before saving as draft.");
       return;
     }
     if (!checkContent()) return;
     if (await saveToJobService("DRAFT")) {
-      alert("Job saved as draft. Open it from Manage Jobs to send it for approval.");
+      showSuccess("Job saved as draft. Open it from Manage Jobs to send it for approval.");
       navigate("/school/manage-jobs");
     }
   };
@@ -212,17 +213,17 @@ const SchoolPostJob = () => {
   const handlePublish = async () => {
     if (isPosting) return;
     if (!form.jobTitle || !form.location || !form.employmentType) {
-      alert("Job Title, Location and Employment Type are required to publish.");
+      showWarning("Job Title, Location and Employment Type are required to publish.");
       return;
     }
     const scheduled = form.publishOption === "Publish Later";
     if (scheduled && (!form.publishDate || !form.publishTime)) {
-      alert("Please select a date and time to schedule the job.");
+      showWarning("Please select a date and time to schedule the job.");
       return;
     }
     if (!checkContent()) return;
     if (await saveToJobService()) {
-      alert("Job sent to SkoolJobs for approval. Once approved, you can publish it from Manage Jobs.");
+      showSuccess("Job sent to SkoolJobs for approval. Once approved, you can publish it from Manage Jobs.");
       navigate("/school/manage-jobs");
     }
   };

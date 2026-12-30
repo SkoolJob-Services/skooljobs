@@ -1,22 +1,7 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
-import {
-  BriefcaseBusiness,
-  ChevronDown,
-  Clock3,
-  FileText,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Sparkles,
-  UserRound,
-  Calendar,
-  ClipboardList,
-  Settings,
-  Bookmark,
-  X,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 import { resumesData } from "../lib/teacherdata";
 import { computeJobMatch, loadTeacherMatchProfile } from "../lib/jobMatch";
 import { applyToJob, withdrawApplication } from "../services/applicationService";
@@ -35,19 +20,20 @@ import { mapPublicJob, usePublicJobs } from "../site/hooks/usePublicJobs";
 import { updateTeacherProfile } from "../services/teacherprofileService";
 import styles from "./TeacherLayout.module.css";
 import { DocumentImage } from "../components/DocumentImage";
-import { BrandLogo } from "../components/BrandLogo";
 import { refreshAfterSave, saveStartedAt, setNotificationStatus, signalProfileUpdated } from "../lib/profileRefresh";
-import {
-  connect as connectNotificationSocket,
-  disconnect as disconnectNotificationSocket,
-  isConnected as notificationSocketOpen,
-} from "../services/websocketservice";
-import NotificationToasts from "../components/NotificationToasts";
+import { isConnected as notificationSocketOpen } from "../services/websocketservice";
+import { NotificationCenter } from "../features/notifications/NotificationCenter";
+import { useNotifications } from "../features/notifications/useNotifications";
 import { ApplyDialog } from "../features/teacher/ApplyDialog";
 import { DOCUMENT_TYPES, uploadDocumentRef } from "../services/documentService";
 import { InstallAppButton } from "../components/InstallAppButton";
+import { TeacherMenu } from "../features/teacher/nav/TeacherMenu";
+import { TeacherTopBar } from "../features/teacher/nav/TeacherTopBar";
+import { activeMenuItem } from "../features/teacher/nav/menuItems";
+import { buildInterviewCards, isUpcomingInterview } from "../lib/teacherInterviews";
 
 import { formatSalaryText } from "../lib/formatMoney";
+import { showError, showWarning } from "../features/notifications/messages";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -87,56 +73,30 @@ const resumeFormatOf = (file) =>
       ? "DOCX"
       : "Text";
 
-const profileSections = [
-  { id: "basic", label: "My Profile" },
-  { id: "viewProfile", label: "View Profile" },
-  { id: "contact", label: "Contact Details" },
-  { id: "qualification", label: "Qualification" },
-  { id: "experience", label: "Experience" },
-  { id: "achievements", label: "Achievements" },
-  { id: "resume", label: "Resume" },
-];
-
-const navItems = [
-  {
-    label: "My Profile",
-    icon: UserRound,
-    path: "/teacher/profile",
-    children: profileSections,
-  },
-  { label: "Dashboard", icon: LayoutDashboard, path: "/teacher/dashboard" },
-  { label: "All Jobs", icon: BriefcaseBusiness, path: "/teacher/all-jobs" },
-  { label: "Saved Jobs", icon: Bookmark, path: "/teacher/saved-jobs" },
-  { label: "Applied Jobs", icon: ClipboardList, path: "/teacher/applications" },
-  { label: "Interviews", icon: Calendar, path: "/teacher/interviews" },
-  { label: "Recommendation", icon: Sparkles, path: "/teacher/recommendation" },
-  { label: "Resume", icon: FileText, path: "/teacher/resume" },
-  { label: "Recent Activity", icon: Clock3, path: "/teacher/activity" },
-];
-
 const TeacherLayout = () => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const location = useLocation();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(
-    location.pathname === "/teacher/profile",
-  );
   const [prevPathname, setPrevPathname] = useState(location.pathname);
   if (location.pathname !== prevPathname) {
     setPrevPathname(location.pathname);
     setMobileNavOpen(false);
   }
 
-  const activeProfileSection =
-    location.pathname === "/teacher/profile"
-      ? new URLSearchParams(location.search).get("section") || "basic"
-      : null;
-
-  const goToProfileSection = (sectionId) => {
-    navigate(`/teacher/profile?section=${sectionId}`);
+  // A page with a form open sets a guard: guard(proceed, path) asks about unsaved changes and
+  // calls proceed() when the teacher may leave (My Profile's "Discard changes?").
+  const leaveGuardRef = useRef(null);
+  const setLeaveGuard = useCallback((guard) => {
+    leaveGuardRef.current = guard;
+  }, []);
+  const guarded = (proceed, path = "") => {
+    setMobileNavOpen(false);
+    if (leaveGuardRef.current) leaveGuardRef.current(proceed, path);
+    else proceed();
   };
+  const goTo = (path) => guarded(() => navigate(path), path);
 
   // The teacher's own profile (GET /teachers/me) and the live job list (GET /jobs).
   const {
@@ -215,40 +175,26 @@ const TeacherLayout = () => {
     try { return JSON.parse(localStorage.getItem("currentUser") || "{}"); } catch { return {}; }
   });
 
-  // Notifications (WebSocket, async-notification service) for the teacher area. teacher-profile
-  // sends one when a saved change is stored: the screens waiting after a save then read the
-  // profile once (refreshAfterSave), and an update nobody here started (an admin edit, a login
-  // email change) is read once too, instead of polling GET /teachers/me. Other notifications
-  // are shown as toasts.
-  const [toasts, setToasts] = useState([]);
-  const notificationUserId = currentUser?.id ? String(currentUser.id) : null;
-  useEffect(() => {
-    if (!notificationUserId || mockApiEnabled) return undefined;
-    let toastId = 0;
-    setNotificationStatus(notificationSocketOpen);
-    connectNotificationSocket(notificationUserId, (notification) => {
+  // Notifications (async-notification service). teacher-profile sends one when a saved change is
+  // stored: a screen waiting after a save then reads the profile once (refreshAfterSave) and says
+  // itself that it is saved. An update nobody here waits for (an admin edit, a login email change)
+  // is read once too, instead of polling GET /teachers/me, and its message is shown.
+  const notifications = useNotifications(currentUser?.id ? String(currentUser.id) : null, {
+    onMessage: (notification) => {
       const fromTeacherProfile =
-        notification?.appName === "teacher-profile" ||
-        /TEACHER_PROFILE/.test(String(notification?.function || "")) ||
-        (!notification?.appName && /teacher profile/i.test(String(notification?.message || "")));
-      if (fromTeacherProfile) {
-        if (signalProfileUpdated() === 0) {
-          fetchOwnTeacherProfile({ fresh: true }).catch((error) =>
-            console.warn("Couldn't read the profile after its update notification:", error),
-          );
-        }
-        return;
-      }
-      if (!notification?.message) return;
-      toastId += 1;
-      const id = toastId;
-      setToasts((prev) => [...prev, { id, message: notification.message, msgType: notification.msgType }]);
-    });
-    return () => {
-      setNotificationStatus(null);
-      disconnectNotificationSocket();
-    };
-  }, [notificationUserId]);
+        notification?.appName === "teacher-profile" || /TEACHER_PROFILE/.test(String(notification?.function || ""));
+      if (!fromTeacherProfile) return false;
+      if (signalProfileUpdated() > 0) return true;
+      fetchOwnTeacherProfile({ fresh: true }).catch((error) =>
+        console.warn("Couldn't read the profile after its update notification:", error),
+      );
+      return false;
+    },
+  });
+  useEffect(() => {
+    setNotificationStatus(notificationSocketOpen);
+    return () => setNotificationStatus(null);
+  }, []);
 
   // Applications and interviews (application service).
   const {
@@ -283,11 +229,10 @@ const TeacherLayout = () => {
     };
   }, [applications, allJobs, extraJobs]);
 
-  /** Applied jobs (not withdrawn) as job cards, with the application's id and status. */
-  const appliedJobs = useMemo(() => {
+  /** Every application as a job card, with the application's id and status, newest first. */
+  const applicationJobs = useMemo(() => {
     const byId = new Map(allJobs.map((j) => [String(j.id), j]));
     return applications
-      .filter((a) => a.status !== "withdrawn")
       .map((a) => {
         const jobId = String(a.job_id);
         const job = byId.get(jobId) || withMatch(extraJobs[jobId]) || { id: jobId, role: "Job", school: "" };
@@ -303,6 +248,15 @@ const TeacherLayout = () => {
       })
       .sort((x, y) => String(y.appliedDate || "").localeCompare(String(x.appliedDate || "")));
   }, [applications, allJobs, extraJobs, withMatch]);
+  /** The ones not withdrawn: a job in this list can't be applied for again. */
+  const appliedJobs = useMemo(
+    () => applicationJobs.filter((job) => job.applicationStatus !== "withdrawn"),
+    [applicationJobs],
+  );
+  const upcomingInterviewCount = useMemo(
+    () => buildInterviewCards(myInterviews).filter(isUpcomingInterview).length,
+    [myInterviews],
+  );
 
   // Persist candidate states
 
@@ -334,7 +288,7 @@ const TeacherLayout = () => {
   // this browser. Before, it showed only actions taken in this browser, so it was
   // empty on a new device, after clearing the browser, or for school-side events.
   const mergedActivities = useMemo(() => {
-    const byId = new Map([...allJobs, ...Object.values(extraJobs)].map((j) => [String(j.id), j]));
+    const byId = new Map([...allJobs, ...Object.values(extraJobs).filter(Boolean)].map((j) => [String(j.id), j]));
     const jobName = (jobId) => {
       const job = byId.get(String(jobId));
       if (!job) return "a job";
@@ -458,7 +412,7 @@ const TeacherLayout = () => {
   const handleApply = (job) => {
     if (appliedJobs.some((item) => String(item.id) === String(job.id))) return;
     if (!UUID_PATTERN.test(String(job.id))) {
-      alert("This is a sample job and can't be applied to.");
+      showWarning("This is a sample job and can't be applied to.");
       return;
     }
     setApplyingJob(job);
@@ -622,7 +576,7 @@ const TeacherLayout = () => {
   /** POST /applications/withdraw; true when the service accepted it. */
   const handleWithdraw = async (job) => {
     if (!job.applicationId) {
-      alert("Your application is still being saved. Please try again in a moment.");
+      showWarning("Your application is still being saved. Please try again in a moment.");
       refreshApplications();
       return false;
     }
@@ -631,7 +585,7 @@ const TeacherLayout = () => {
     } catch (error) {
       console.error("Application API withdraw failed:", error);
       const message = error?.response?.data?.message;
-      alert(message ? `Couldn't withdraw: ${message}` : "Could not withdraw the application. Please try again.");
+      showError(message ? `Couldn't withdraw: ${message}` : "Could not withdraw the application. Please try again.");
       return false;
     }
     patchApplications((prev) =>
@@ -696,7 +650,9 @@ const TeacherLayout = () => {
   const outletCtx = {
     profileImage,
     setProfileImage,
+    setLeaveGuard,
     appliedJobs,
+    applicationJobs,
     applicationsStatus,
     refreshApplications,
     handleWithdraw,
@@ -726,28 +682,52 @@ const TeacherLayout = () => {
     jobsLoading,
   };
 
+  const activeId = activeMenuItem(location);
+  const badges = { applications: appliedJobs.length, interviews: upcomingInterviewCount };
+  const logout = () => guarded(() => void handleLogout());
+
   return (
     <div className={styles.page}>
+      <TeacherTopBar
+        name={displayName}
+        photo={avatarUrl}
+        onGo={goTo}
+        onLogout={logout}
+        notifications={notifications}
+        menuOpen={mobileNavOpen}
+        onToggleMenu={() => setMobileNavOpen((open) => !open)}
+      />
+
+      {mobileNavOpen && (
+        <div className={styles.phoneMenu}>
+          <TeacherMenu variant="phone" activeId={activeId} badges={badges} onGo={goTo} />
+          <div className={styles.phoneMenuFooter}>
+            <InstallAppButton variant="header" />
+            <button type="button" onClick={logout} className={styles.logoutButton}>
+              <LogOut size={18} aria-hidden="true" /> Logout
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className={styles.shell}>
         <aside className={styles.sidebar}>
           <div className={styles.profileCard}>
             <div className={styles.profileRow}>
               {avatarUrl ? (
-                <DocumentImage src={avatarUrl} alt="profile" className={styles.profileAvatar} />
+                <DocumentImage src={avatarUrl} alt="" className={styles.profileAvatar} />
               ) : (
                 <span className={`${styles.profileAvatar} ${styles.profileInitials}`} aria-hidden="true">
                   {initials}
                 </span>
               )}
-              <div>
-                <h1 className={styles.profileName}>{displayName}</h1>
+              <div className={styles.profileText}>
+                <p className={styles.profileName} title={displayName}>
+                  {displayName}
+                </p>
                 <p className={styles.profileSubtitle}>Teacher Account</p>
               </div>
             </div>
-          </div>
-
-          <div className={styles.scoreCard}>
-            {/* Same layout as the Profile Score card on the Teacher Profile page. */}
             <div className={styles.scoreHeader}>
               <span>Profile Score</span>
               <span>{completion}%</span>
@@ -756,204 +736,42 @@ const TeacherLayout = () => {
               <div className={styles.scoreFill} style={{ width: `${completion}%` }} />
             </div>
             {completion < 100 && (
-              <button
-                type="button"
-                onClick={() => navigate("/teacher/profile")}
-                className={styles.completeButton}
-              >
-                <UserRound size={12} /> Complete your profile
+              <button type="button" onClick={() => goTo("/teacher/profile")} className={styles.completeButton}>
+                Complete your profile
               </button>
             )}
           </div>
 
-          <nav className={styles.nav}>
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname === item.path || location.pathname.startsWith(item.path + '/');
-
-              if (item.children) {
-                return (
-                  <div key={item.path} className={styles.navGroup}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!isActive) navigate(item.path);
-                        setProfileMenuOpen((open) => !open);
-                      }}
-                      aria-expanded={profileMenuOpen}
-                      className={`${styles.navButton} ${styles.navGroupButton} ${
-                        isActive ? styles.navButtonActive : ""
-                      }`}
-                    >
-                      <Icon size={18} /> {item.label}
-                      <ChevronDown
-                        size={14}
-                        className={`${styles.navChevron} ${
-                          profileMenuOpen ? styles.navChevronOpen : ""
-                        }`}
-                      />
-                    </button>
-                    {profileMenuOpen && (
-                      <div className={styles.subNav}>
-                        {item.children.map((child) => (
-                          <button
-                            key={child.id}
-                            type="button"
-                            onClick={() => goToProfileSection(child.id)}
-                            className={`${styles.subNavButton} ${
-                              activeProfileSection === child.id
-                                ? styles.subNavButtonActive
-                                : ""
-                            }`}
-                          >
-                            {child.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-
-              return (
-                <button
-                  key={item.path}
-                  type="button"
-                  onClick={() => navigate(item.path)}
-                  className={`${styles.navButton} ${
-                    isActive ? styles.navButtonActive : ""
-                  }`}
-                >
-                  <Icon size={18} /> {item.label}
-                </button>
-              );
-            })}
-          </nav>
+          <div className={styles.menuScroll}>
+            <TeacherMenu activeId={activeId} badges={badges} onGo={goTo} />
+          </div>
 
           <div className={styles.bottomNav}>
-            <button
-              onClick={() => navigate("/teacher/settings")}
-              className={`${styles.navButton} ${
-                (location.pathname === "/teacher/settings" || location.pathname.startsWith("/teacher/settings/")) ? styles.navButtonActive : ""
-              }`}
-              type="button"
-            >
-              <Settings size={18} /> Settings
-            </button>
             <InstallAppButton variant="sidebar" />
-            <button
-              onClick={handleLogout}
-              className={styles.logoutButton}
-              type="button"
-            >
-              <LogOut size={18} /> Logout
+            <button type="button" onClick={logout} className={styles.logoutButton}>
+              <LogOut size={18} aria-hidden="true" /> Logout
             </button>
           </div>
         </aside>
 
         <main className={styles.main}>
-          <div className={styles.mobileNavWrap}>
-            <div className={styles.mobileNavBar}>
-              <BrandLogo height={30} className={styles.mobileNavLogo} />
-              <span className={styles.mobileNavTitle}>
-                {[...navItems, { label: "Settings", path: "/teacher/settings" }].find(
-                  (item) => item.path === location.pathname,
-                )?.label || "Menu"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen((o) => !o)}
-                aria-label="Toggle navigation menu"
-                aria-expanded={mobileNavOpen}
-                className={styles.mobileNavToggle}
-              >
-                {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
-            </div>
-
-            {mobileNavOpen && (
-              <div className={styles.mobileNavMenu}>
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = location.pathname === item.path || location.pathname.startsWith(item.path + '/');
-
-                  if (item.children) {
-                    return (
-                      <div key={item.path} className={styles.mobileNavGroup}>
-                        <button
-                          type="button"
-                          onClick={() => navigate(item.path)}
-                          className={`${styles.mobileNavButton} ${
-                            isActive ? styles.mobileNavButtonActive : ""
-                          }`}
-                        >
-                          <Icon size={17} />
-                          {item.label}
-                        </button>
-                        <div className={styles.mobileSubNav}>
-                          {item.children.map((child) => (
-                            <button
-                              key={child.id}
-                              type="button"
-                              onClick={() => goToProfileSection(child.id)}
-                              className={`${styles.mobileSubNavButton} ${
-                                activeProfileSection === child.id
-                                  ? styles.mobileSubNavButtonActive
-                                  : ""
-                              }`}
-                            >
-                              {child.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <button
-                      key={item.path}
-                      type="button"
-                      onClick={() => navigate(item.path)}
-                      className={`${styles.mobileNavButton} ${
-                        isActive ? styles.mobileNavButtonActive : ""
-                      }`}
-                    >
-                      <Icon size={17} />
-                      {item.label}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => navigate("/teacher/settings")}
-                  className={`${styles.mobileNavButton} ${
-                    (location.pathname === "/teacher/settings" || location.pathname.startsWith("/teacher/settings/")) ? styles.mobileNavButtonActive : ""
-                  }`}
-                >
-                  <Settings size={17} />
-                  Settings
-                </button>
-              </div>
-            )}
-          </div>
-          <NotificationToasts toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
-          <div className={styles.outletWrap}>
-            <Outlet context={outletCtx} />
-          </div>
+          <NotificationCenter center={notifications} />
+          <Outlet context={outletCtx} />
           {applyingJob && (
-            <ApplyDialog
-              job={applyingJob}
-              resumes={resumes}
-              initialResumeId={selectedResume?.id}
-              onAddResume={addResumeForApply}
-              onApply={(resume) => submitApplication(applyingJob, resume)}
-              onCreateOnProfile={() => {
-                setApplyingJob(null);
-                navigate("/teacher/profile?section=resume");
-              }}
-              onClose={() => setApplyingJob(null)}
-            />
+            <div className="over-topbar">
+              <ApplyDialog
+                job={applyingJob}
+                resumes={resumes}
+                initialResumeId={selectedResume?.id}
+                onAddResume={addResumeForApply}
+                onApply={(resume) => submitApplication(applyingJob, resume)}
+                onCreateOnProfile={() => {
+                  setApplyingJob(null);
+                  navigate("/teacher/profile?section=resume");
+                }}
+                onClose={() => setApplyingJob(null)}
+              />
+            </div>
           )}
         </main>
       </div>

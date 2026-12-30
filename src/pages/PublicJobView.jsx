@@ -11,6 +11,7 @@ import { useTenant } from "../features/tenant/TenantContext";
 import { sessionStore } from "../features/auth/sessionStore";
 
 import { formatSalaryText } from "../lib/formatMoney";
+import { showWarning } from "../features/notifications/messages";
 const PublicJobView = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
@@ -58,12 +59,12 @@ const PublicJobView = () => {
 
   const handleApply = () => {
     if (!isLoggedIn) {
-      alert("Please log in or sign up as a Teacher to apply for this job.");
+      showWarning("Please log in or sign up as a Teacher to apply for this job.");
       navigate("/login", { state: { from: `/public-job/${jobId}` } });
       return;
     }
     if (!isCandidate) {
-      alert("Only teachers can apply. Please log in with a Teacher account.");
+      showWarning("Only teachers can apply. Please log in with a Teacher account.");
       return;
     }
     // The job page of the teacher area sends the application, with the chosen resume.

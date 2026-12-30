@@ -44,6 +44,9 @@ export default defineConfig(({ mode }) => {
   if (!remote && env.DEV_APPLICATION_API_TARGET) {
     proxy["/api/application"] = apiProxy(env.DEV_APPLICATION_API_TARGET, /^\/api\/application/);
   }
+  if (!remote && env.DEV_NOTIFICATION_API_TARGET) {
+    proxy["/api/async-notification"] = apiProxy(env.DEV_NOTIFICATION_API_TARGET, /^\/api\/async-notification/);
+  }
   // Signup service (login, signup, invites). Without it, use `npm run dev:mock`.
   if (!remote && env.DEV_SIGNUP_API_TARGET) {
     proxy["/api/signup"] = apiProxy(env.DEV_SIGNUP_API_TARGET, /^\/api\/signup/);

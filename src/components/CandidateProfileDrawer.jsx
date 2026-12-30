@@ -9,6 +9,7 @@ import { PersonAvatar } from "./PersonAvatar";
 import { Button } from "@cloudstrytech/ui-components";
 import SelectOrOther from "./ui/SelectOrOther";
 import { useLists } from "../features/lists/useLists";
+import { showError } from "../features/notifications/messages";
 
 const applicantStatusChipStyle = {
   "Not Reviewed": { backgroundColor: "#eff6ff", color: "#2563eb" },
@@ -65,7 +66,7 @@ export function CandidateProfileDrawer({ applicantId, onClose, onScheduleIntervi
     try {
       await changeApplicantStatus(id, status, reason);
     } catch (error) {
-      alert(error.message);
+      showError(error.message);
     } finally {
       setPendingStatus(null);
     }

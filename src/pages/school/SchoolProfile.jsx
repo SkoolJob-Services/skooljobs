@@ -46,6 +46,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { showError, showWarning } from "../../features/notifications/messages";
 
 const sidebarItems = [
   {
@@ -456,17 +457,17 @@ const SchoolProfile = () => {
     e.preventDefault();
     if (savingRef.current || profileLoading) return;
     if (!loadedProfile?.schoolProfileId) {
-      alert("Your school is still being set up from your invitation. Please refresh in a moment.");
+      showWarning("Your school is still being set up from your invitation. Please refresh in a moment.");
       return;
     }
     if (anyUploadRunning) {
-      alert("Please wait until the images have finished uploading.");
+      showWarning("Please wait until the images have finished uploading.");
       return;
     }
     const problem = firstProblem();
     if (problem) {
       setActiveSection(problem[0]);
-      alert(problem[1]);
+      showWarning(problem[1]);
       return;
     }
 
@@ -484,7 +485,7 @@ const SchoolProfile = () => {
       console.error("API Error:", error);
       // ErrorResponse { code, message } from the API, when present.
       const serverMessage = error?.response?.data?.message;
-      alert(serverMessage ? `Failed to save profile: ${serverMessage}` : "Failed to save profile.");
+      showError(serverMessage ? `Failed to save profile: ${serverMessage}` : "Failed to save profile.");
     } finally {
       savingRef.current = false;
       setSaving(false);

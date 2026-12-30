@@ -231,6 +231,7 @@ ul, ol {
 
   /* Dashboard frame (Teacher, School, Admin) */
   --sidebar-width: 16rem;
+  --topbar-height: 4.5rem;                /* Teacher: bar above the menu and the page */
   --page-padding: 1.25rem;
   --page-padding-lg: 2rem;
 }
@@ -401,3 +402,9 @@ md-outlined-text-field[disabled] .cst-select__adornments { visibility: hidden; }
 }
 .empty-value__action:hover { background: var(--color-primary-soft); border-style: solid; }
 .empty-value__action:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* A library dialog opened inside a page: its backdrop also covers the page's fixed top bar. */
+.over-topbar {
+  position: relative;
+  z-index: 60;
+}

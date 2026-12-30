@@ -17,6 +17,8 @@ export const API_BASE_PATHS = {
     application: `${API_ORIGIN}/api/application`,
     // document-management: teacher photos/resumes, school logo/cover/gallery (documentService.ts).
     document: `${API_ORIGIN}/api/document-management`,
+    // async-notification: the bell and broadcasts (notificationService.js).
+    notification: `${API_ORIGIN}/api/async-notification`,
 };
 
 // WebSocket notifications: same host as the page, ws/wss matching http/https.

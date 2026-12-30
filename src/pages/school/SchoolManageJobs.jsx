@@ -5,6 +5,7 @@ import { JOB_STATUS_OPTIONS } from "../../lib/statusOptions";
 import styles from "./styles/SchoolManageJobs.module.css";
 import { Button } from "@cloudstrytech/ui-components";
 import SearchSelect from "../../components/ui/SearchSelect";
+import { showSuccess } from "../../features/notifications/messages";
 
 const jobStatusChip = {
   Active: styles.statusActive,
@@ -140,7 +141,7 @@ const SchoolManageJobs = () => {
                             onClick={() => {
                               const shareLink = window.location.origin + "/public-job/" + job.id;
                               navigator.clipboard.writeText(shareLink);
-                              alert(`Public sharing link copied to clipboard!\n${shareLink}`);
+                              showSuccess(`Public sharing link copied to clipboard!\n${shareLink}`);
                             }}
                             className={styles.shareButton}
                             title="Copy Link"

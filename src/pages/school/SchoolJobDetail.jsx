@@ -14,6 +14,7 @@ import styles from "./styles/SchoolJobDetail.module.css";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
 import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
+import { showError, showSuccess, showWarning } from "../../features/notifications/messages";
 // Older jobs were saved with the Edit form's former labels.
 const LEGACY_ROLE = {
   teaching: "Teacher",
@@ -126,7 +127,7 @@ const SchoolJobDetail = () => {
     // Drafts saved before drafts went to the job service exist only in this browser (a
     // numeric id, not the service's UUID): the service can't find them (JOB_002).
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(job.id))) {
-      alert(
+      showWarning(
         "This draft was only saved on this device, not on SkoolJobs, so it can't be sent for approval. " +
           "Please create it again from Post a New Job: drafts are now saved on SkoolJobs.",
       );
@@ -138,11 +139,11 @@ const SchoolJobDetail = () => {
     setJobs((p) => p.map((j) => (j.id === job.id ? { ...j, status } : j)));
     try {
       await changeJobStatus(job.id, apiStatus);
-      if (status === "Pending Approval") alert("Sent to SkoolJobs for approval. The job goes live once it's approved.");
+      if (status === "Pending Approval") showSuccess("Sent to SkoolJobs for approval. The job goes live once it's approved.");
     } catch (error) {
       console.error("Failed to change job status:", error);
       setJobs((p) => p.map((j) => (j.id === job.id ? { ...j, status: previous } : j)));
-      alert(statusErrorMessage(error, status));
+      showError(statusErrorMessage(error, status));
     } finally {
       setStatusSaving(false);
     }
@@ -157,7 +158,7 @@ const SchoolJobDetail = () => {
     } catch (error) {
       console.error("Failed to delete job:", error);
       const serverMessage = error?.response?.data?.message;
-      alert(serverMessage ? `Failed to delete job: ${serverMessage}` : "Failed to delete job.");
+      showError(serverMessage ? `Failed to delete job: ${serverMessage}` : "Failed to delete job.");
     }
   };
 
@@ -185,7 +186,7 @@ const SchoolJobDetail = () => {
 
   const handleSaveEdit = async () => {
     if (!editForm.title || !editForm.location || !editForm.employmentType) {
-      alert("Job Title, Location and Employment Type are required.");
+      showWarning("Job Title, Location and Employment Type are required.");
       return;
     }
     const { valid, errors } = validateFields({
@@ -196,7 +197,7 @@ const SchoolJobDetail = () => {
       qualifications: editForm.qualifications,
     });
     if (!valid) {
-      alert(Object.values(errors)[0]);
+      showWarning(Object.values(errors)[0]);
       return;
     }
     setSavingEdit(true);
@@ -223,7 +224,7 @@ const SchoolJobDetail = () => {
     } catch (error) {
       console.error("Failed to update job:", error);
       const serverMessage = error?.response?.data?.message;
-      alert(
+      showError(
         !error?.response
           ? "Couldn't reach the job service. Check your connection and try again."
           : serverMessage

@@ -6,6 +6,7 @@ import { Button } from "@cloudstrytech/ui-components";
 import { validateText } from "../../lib/textValidation";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
+import { showWarning } from "../../features/notifications/messages";
 const SchoolSavedCandidates = () => {
   const navigate = useNavigate();
   const { applicants, handleSaveCandidate } = useOutletContext();
@@ -93,7 +94,7 @@ const SchoolSavedCandidates = () => {
                             onClick={() => {
                               const { valid, reason } = validateText(commentDraft);
                               if (!valid) {
-                                alert(reason);
+                                showWarning(reason);
                                 return;
                               }
                               setCandidateComments((prev) => ({ ...prev, [applicant.id]: commentDraft }));

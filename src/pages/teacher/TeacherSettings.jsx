@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { HelpCircle, Save, Trash2, Bell, Eye } from "lucide-react";
+import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
 import FormField from "../../components/FormField";
 import styles from "./styles/TeacherSettings.module.css";
 import { PinSection } from "../../features/pin/PinSection";
@@ -13,6 +14,7 @@ import {
   updateTeacherProfile,
   deleteOwnAccount,
 } from "../../services/teacherprofileService";
+import { showError, showSuccess } from "../../features/notifications/messages";
 
 const storedUser = (() => {
   try {
@@ -80,7 +82,7 @@ const TeacherSettings = () => {
 
   const saveNotificationPreferences = async () => {
     if (!storedUser.id) {
-      alert("Your session is missing a user id. Please log in again before saving.");
+      showError("Your session is missing a user id. Please log in again before saving.");
       return;
     }
     setSavingNotifPrefs(true);
@@ -95,10 +97,10 @@ const TeacherSettings = () => {
           push: notifPrefs.push,
         },
       });
-      alert("Notification preferences saved successfully");
+      showSuccess("Notification preferences saved successfully", { confirmedBy: "UPDATE_TEACHER_PROFILE" });
     } catch (error) {
       console.error("Failed to save notification preferences:", error);
-      alert("Failed to save notification preferences. Please try again.");
+      showError("Failed to save notification preferences. Please try again.");
     } finally {
       setSavingNotifPrefs(false);
     }
@@ -144,7 +146,7 @@ const TeacherSettings = () => {
 
   return (
     <div className={styles.wrapper}>
-      <h2 className={styles.pageTitle}>Account Settings</h2>
+      <TeacherPageHeader group="Account" title="Settings" />
 
       {/* --- Privacy & Visibility --- */}
       <div className={styles.card}>
@@ -267,7 +269,7 @@ const TeacherSettings = () => {
             },
             {
               q: "How do I update my resume?",
-              a: "Go to the 'Resume' tab in the sidebar where you can edit your skills and experience.",
+              a: "Open 'My Profile' and choose the 'Resume' tab, where you can upload or build a resume.",
             },
             {
               q: "Who can see my profile?",

@@ -17,69 +17,80 @@
   }
 }
 
-.headerRow {
-  margin-bottom: 1.25rem;
+.section {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
-@media (min-width: 640px) {
-  .headerRow {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-.heading {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--color-primary);
-}
-
-@media (min-width: 640px) {
-  .heading {
-    font-size: var(--text-3xl);
-  }
-}
-
-.filterGroup {
+.resumeBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-light);
+  padding: 0.75rem 1rem;
+  font-size: var(--text-base);
+  color: var(--color-body);
+}
+
+.hint {
+  font-size: var(--text-base);
+  color: var(--color-muted);
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-.filterIcon {
-  display: none;
-  color: var(--color-hint);
+.searchBox {
+  display: flex;
+  height: var(--filter-height);
+  min-width: 0;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 0.625rem;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm);
+  padding: 0 0.875rem;
+  color: var(--color-muted);
 }
 
-@media (min-width: 640px) {
-  .filterIcon {
-    display: inline;
+.searchBox:focus-within {
+  border-color: var(--color-primary);
+}
+
+.searchBox input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  font-size: var(--text-base);
+  color: var(--color-heading);
+  outline: none;
+}
+
+.filterSelect {
+  width: 11rem;
+}
+
+@media (max-width: 639px) {
+  .searchBox {
+    flex-basis: 100%;
+  }
+  .filterSelect {
+    flex: 1 1 8rem;
+    width: auto;
   }
 }
 
-.subjectSelect {
-  width: 10rem;
-}
-
-.typeSelect {
-  width: 9rem;
-}
-
-.jobsGrid {
-  display: grid;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
-  gap: 1.25rem;
-}
-
-@media (min-width: 1024px) {
-  .jobsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.jobList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .emptyMessage {
@@ -90,85 +101,37 @@
   color: var(--color-muted);
 }
 
-.historyHeading {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--color-primary);
-}
-
-.historySubtext {
-  margin-top: 0.25rem;
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
   font-size: var(--text-base);
   color: var(--color-muted);
 }
 
-.historyList {
-  margin-top: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+.emptyIcon {
+  color: var(--color-secondary);
 }
 
-.historyRow {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  padding: 1rem;
-}
-
-@media (min-width: 640px) {
-  .historyRow {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-.historyMain {
-  min-width: 0;
-}
-
-.historyRole {
-  word-break: break-word;
-  overflow-wrap: break-word;
+.emptyTitle {
+  font-size: var(--text-lg);
   font-weight: 700;
-  color: var(--color-primary);
-}
-
-.historyMeta {
-  font-size: var(--text-base);
-  color: var(--color-muted);
-}
-
-.historyStatusWrap {
-  text-align: left;
-}
-
-@media (min-width: 640px) {
-  .historyStatusWrap {
-    text-align: right;
-  }
 }
 
 .appliedBadge {
   border-radius: var(--radius-pill);
-  background-color: var(--color-success-soft);
-  padding: 0.25rem 0.75rem;
+  background-color: var(--color-info-soft);
+  padding: 0.2rem 0.625rem;
   font-size: var(--text-xs);
   font-weight: 700;
-  color: var(--color-success);
-}
-
-.appliedDate {
-  margin-top: 0.25rem;
-  font-size: var(--text-xs);
-  color: var(--color-hint);
+  white-space: nowrap;
+  color: var(--color-primary);
 }
 
 .notifHeaderRow {
-  margin-bottom: 1.25rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -214,7 +177,6 @@
 }
 
 .prefsWrap {
-  margin-top: 1rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -303,15 +265,6 @@
 
 .titleTagRemove:hover {
   color: var(--color-primary);
-}
-
-/* ── Shared look (design tokens in index.css; same as every other page) ── */
-.appliedBadge {
-  border-radius: var(--radius-pill);
-  padding: 0.2rem 0.625rem;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .fieldLabel {

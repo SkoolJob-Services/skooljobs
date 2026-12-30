@@ -122,28 +122,33 @@ export function experienceYears(experiences = []) {
 }
 
 // What makes a complete teacher profile: each item is one equal share of 100%.
-const COMPLETION_CHECKS = [
-  (p) => p.firstName && p.lastName,
-  (p) => p.email,
-  (p) => p.mobile,
-  (p) => p.photoUrl,
-  (p) => p.dob,
-  (p) => p.city,
-  (p) => p.mainSubject,
-  (p) => p.highestQualification1,
-  (p) => p.summary,
-  (p) => p.languages.length > 0,
-  (p) => p.qualifications.length > 0,
-  (p) => p.experiences.length > 0,
+// `section`: the My Profile tab where it is filled in.
+const COMPLETION_ITEMS = [
+  { label: "Add your name", section: "basic", done: (p) => p.firstName && p.lastName },
+  { label: "Add your email", section: "contact", done: (p) => p.email },
+  { label: "Add your mobile number", section: "contact", done: (p) => p.mobile },
+  { label: "Add your photo", section: "basic", done: (p) => p.photoUrl },
+  { label: "Add your date of birth", section: "basic", done: (p) => p.dob },
+  { label: "Add your city", section: "contact", done: (p) => p.city },
+  { label: "Choose your main subject", section: "basic", done: (p) => p.mainSubject },
+  { label: "Choose your highest qualification", section: "basic", done: (p) => p.highestQualification1 },
+  { label: "Write your professional write-up", section: "basic", done: (p) => p.summary },
+  { label: "Add the languages you speak", section: "basic", done: (p) => p.languages.length > 0 },
+  { label: "Add a qualification", section: "qualification", done: (p) => p.qualifications.length > 0 },
+  { label: "Add teaching experience", section: "experience", done: (p) => p.experiences.length > 0 },
 ];
+
+/** What is still missing for 100%: [{ label, section }]; empty until the profile is loaded. */
+export const missingProfileItems = (profile) =>
+  profile ? COMPLETION_ITEMS.filter((item) => !item.done(profile)).map(({ label, section }) => ({ label, section })) : [];
 
 /** Profile strength 0–100: the backend's profile_score when it sends one, else computed. */
 export function profileCompletion(profile) {
   if (!profile) return 0;
   const score = Number(profile.profileScore);
   if (Number.isFinite(score) && score > 0) return Math.min(100, Math.round(score));
-  const done = COMPLETION_CHECKS.filter((check) => check(profile)).length;
-  return Math.round((done / COMPLETION_CHECKS.length) * 100);
+  const done = COMPLETION_ITEMS.filter((item) => item.done(profile)).length;
+  return Math.round((done / COMPLETION_ITEMS.length) * 100);
 }
 
 /** Input for computeJobMatch (lib/jobMatch.js) built from the backend profile. */

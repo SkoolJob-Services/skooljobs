@@ -1,0 +1,38 @@
+.row {
+  position: relative;
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.75rem;
+  scrollbar-width: none;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  padding: 0.55rem 0.875rem;
+  font-size: var(--text-base);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-heading);
+}
+
+.tab:hover {
+  background-color: var(--color-light);
+}
+
+.tabActive,
+.tabActive:hover {
+  background-color: var(--color-primary);
+  color: #fff;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: -2px;
+}

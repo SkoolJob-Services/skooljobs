@@ -19,6 +19,7 @@ import { LoginContactSection } from "../../features/account/LoginContactSection"
 import { isTenDigitNumber } from "../../lib/contact";
 import { mockApiEnabled } from "../../api";
 import { PhoneNumberInput } from "../../components/PhoneNumberInput";
+import { showInfo, showSuccess, showWarning } from "../../features/notifications/messages";
 
 /** Demo of team members and account deletion, kept in the browser: `npm run dev:mock` only. */
 const SchoolSettingsDemo = () => {
@@ -92,7 +93,7 @@ const SchoolSettingsDemo = () => {
       otpSent: true,
       error: ""
     }));
-    alert(`Demo OTP sent to ${otpState.selectedPhone}! Use code '123456' to verify.`);
+    showInfo(`Demo OTP sent to ${otpState.selectedPhone}! Use code '123456' to verify.`);
   };
 
   const handleVerifyOtp = (e) => {
@@ -118,7 +119,7 @@ const SchoolSettingsDemo = () => {
       setMembers(updated);
       localStorage.setItem("skooljobs_members", JSON.stringify(updated));
       setEditingMember(null);
-      alert("Team member account created successfully!");
+      showSuccess("Team member account created successfully!");
     }
 
     else if (actionType === "edit") {
@@ -132,14 +133,14 @@ const SchoolSettingsDemo = () => {
       setMembers(updated);
       localStorage.setItem("skooljobs_members", JSON.stringify(updated));
       setEditingMember(null);
-      alert("Team member details updated successfully!");
+      showSuccess("Team member details updated successfully!");
     }
 
     else if (actionType === "delete") {
       const updated = members.filter(m => m.id !== targetMemberId);
       setMembers(updated);
       localStorage.setItem("skooljobs_members", JSON.stringify(updated));
-      alert("Team member account removed successfully!");
+      showSuccess("Team member account removed successfully!");
     }
 
     else if (actionType === "transfer") {
@@ -185,7 +186,7 @@ const SchoolSettingsDemo = () => {
       // 4. Log out session
       localStorage.removeItem("currentUser");
       setOtpState(prev => ({ ...prev, isOpen: false }));
-      alert("Ownership transferred successfully! Logging out. The new Admin logs in with a one-time code.");
+      showSuccess("Ownership transferred successfully! Logging out. The new Admin logs in with a one-time code.");
       handleLogout();
       return;
     }
@@ -342,11 +343,11 @@ const SchoolSettingsDemo = () => {
             onSubmit={(e) => {
               e.preventDefault();
               if (!editingMember.name || !editingMember.email || !editingMember.phone) {
-                alert("Please fill in all required fields.");
+                showWarning("Please fill in all required fields.");
                 return;
               }
               if (!isTenDigitNumber(editingMember.phone)) {
-                alert("Enter a 10-digit mobile number.");
+                showWarning("Enter a 10-digit mobile number.");
                 return;
               }
               triggerOtpVerification(editingMember.id ? "edit" : "add", editingMember.id, editingMember);
@@ -678,7 +679,7 @@ const SchoolSettingsDemo = () => {
                 onClick={() => {
                   setDeleteStep(2);
                   setDeleteOtpSent(true);
-                  alert("Demo OTP sent! Use code 123456 to confirm deletion.");
+                  showInfo("Demo OTP sent! Use code 123456 to confirm deletion.");
                 }}
                 className={styles.primaryDangerButton}
               >
@@ -726,10 +727,10 @@ const SchoolSettingsDemo = () => {
                 variant="filled"
                 onClick={() => {
                   if (deleteOtp !== "123456") {
-                    alert("Invalid OTP. Try 123456 for demo.");
+                    showWarning("Invalid OTP. Try 123456 for demo.");
                     return;
                   }
-                  alert("Account deleted. Redirecting...");
+                  showSuccess("Account deleted. Redirecting...");
                   handleLogout();
                 }}
                 className={styles.primaryDangerButton}

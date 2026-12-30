@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Building2, LogOut, Settings, UserRound } from "lucide-react";
+import { Building2, LogOut, Settings, UserRound } from "lucide-react";
 import styles from "./styles/topbar.module.css";
 import { DocumentImage } from "./DocumentImage";
 
@@ -19,9 +19,7 @@ const AVATAR_FALLBACK = {
 const Topbar = ({
   title = "Teacher Dashboard",
   subtitle = "Find your next teaching opportunity today.",
-  unreadCount = 0,
-  onNotificationClick,
-  notificationDropdown,
+  notificationBell,
   fallbackName = "",
   onSettingsClick,
   onProfileClick,
@@ -77,13 +75,7 @@ const Topbar = ({
         </div>
 
         <div className={styles.actionsRow}>
-          <div className={styles.notificationWrapper}>
-            <button className={styles.iconButton} type="button" onClick={onNotificationClick} aria-label="Notifications">
-              <Bell size={18} />
-              {unreadCount > 0 && <span className={styles.unreadBadge}>{unreadCount}</span>}
-            </button>
-            {notificationDropdown}
-          </div>
+          {notificationBell}
           {onSettingsClick && (
             <button className={styles.iconButton} type="button" onClick={onSettingsClick} aria-label="Settings">
               <Settings size={18} />

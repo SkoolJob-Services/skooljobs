@@ -15,6 +15,7 @@ import { INTERVIEW_STATUS_OPTIONS } from "../../lib/statusOptions";
 import styles from "./styles/SchoolInterviews.module.css";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
+import { showError, showSuccess, showWarning } from "../../features/notifications/messages";
 // Icon and colour by interview mode code; a mode added in configuration shows without an icon.
 const MODE_META = {
   Online: { icon: <Video size={15} />, color: styles.modeIconBlueText },
@@ -110,9 +111,9 @@ const SchoolInterviews = () => {
   };
 
   const handleSubmit = async () => {
-    if (!form.date || !form.time) { alert("Date and Time are required."); return; }
+    if (!form.date || !form.time) { showWarning("Date and Time are required."); return; }
     if (form.mode === "Online" && platformNeedsLink && !form.meetingLink) {
-      alert(`Please add a Meeting Link for ${form.onlinePlatform} interviews.`);
+      showWarning(`Please add a Meeting Link for ${form.onlinePlatform} interviews.`);
       return;
     }
     const { valid, errors } = validateFields({
@@ -120,7 +121,7 @@ const SchoolInterviews = () => {
       internalNotes: form.internalNotes,
     });
     if (!valid) {
-      alert(Object.values(errors)[0]);
+      showWarning(Object.values(errors)[0]);
       return;
     }
 
@@ -130,13 +131,13 @@ const SchoolInterviews = () => {
       await saveInterview(applicationId, form, editingId);
       setSchedulingFor(null);
       setEditingId(null);
-      alert(
+      showSuccess(
         editingId
           ? "Interview updated. The candidate sees the change on their Interviews page."
           : "Interview scheduled. The candidate sees it on their Interviews page.",
       );
     } catch (error) {
-      alert(error.message);
+      showError(error.message);
     } finally {
       setSaving(false);
     }
@@ -146,7 +147,7 @@ const SchoolInterviews = () => {
     try {
       await setInterviewStatus(id, status);
     } catch (error) {
-      alert(error.message);
+      showError(error.message);
     }
   };
 

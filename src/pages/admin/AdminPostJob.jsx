@@ -15,6 +15,7 @@ import { generateJobBannerDataUrl } from "../../lib/generateJobImage";
 import styles from "../school/styles/SchoolPostJob.module.css";
 import { createJob } from "../../services/jobService";
 import { buildJobApiPayload } from "../../lib/jobPayload";
+import { showError, showSuccess, showWarning } from "../../features/notifications/messages";
 
 const blankForm = {
   // Section 1 — Role & Basic Info
@@ -102,7 +103,7 @@ const AdminPostJob = () => {
   const postToJobService = async (publishOption, doneMessage) => {
     const schoolProfileId = schoolIdOf(form.branchSchool);
     if (!schoolProfileId) {
-      alert("Select a registered school for this job.");
+      showWarning("Select a registered school for this job.");
       return;
     }
     setPosting(true);
@@ -112,12 +113,12 @@ const AdminPostJob = () => {
       );
       setForm(blankForm);
       setTimeout(() => refreshServerJobs?.(), 2000);
-      alert(doneMessage);
+      showSuccess(doneMessage);
       navigate("/admin/manage-jobs");
     } catch (error) {
       console.error("Job API error:", error);
       const message = error?.response?.data?.message;
-      alert(message ? `Couldn't post the job: ${message}` : "Couldn't post the job. Please try again.");
+      showError(message ? `Couldn't post the job: ${message}` : "Couldn't post the job. Please try again.");
     } finally {
       setPosting(false);
     }
@@ -139,7 +140,7 @@ const AdminPostJob = () => {
       description: form.description,
     });
     if (!valid) {
-      alert(Object.values(errors)[0]);
+      showWarning(Object.values(errors)[0]);
       return false;
     }
     return true;
@@ -147,7 +148,7 @@ const AdminPostJob = () => {
 
   const handleGenerateJD = () => {
     if (!form.jobTitle) {
-      alert("Enter a Job Title first.");
+      showWarning("Enter a Job Title first.");
       return;
     }
     setGenerating(true);
@@ -201,13 +202,13 @@ const AdminPostJob = () => {
 
   const handleSaveDraft = () => {
     if (!form.jobTitle) {
-      alert("Enter a Job Title before saving as draft.");
+      showWarning("Enter a Job Title before saving as draft.");
       return;
     }
     if (!checkContent()) return;
     if (useJobService) {
       if (!form.branchSchool) {
-        alert("Select which school this job is for.");
+        showWarning("Select which school this job is for.");
         return;
       }
       void postToJobService("Save as Draft", "Job saved as draft!");
@@ -215,22 +216,22 @@ const AdminPostJob = () => {
     }
     setJobs((p) => [buildJob("Draft"), ...p]);
     setForm(blankForm);
-    alert("Job saved as draft!");
+    showSuccess("Job saved as draft!");
     navigate("/admin/manage-jobs");
   };
 
   const handlePublish = () => {
     if (!form.branchSchool) {
-      alert("Select which school this job is for.");
+      showWarning("Select which school this job is for.");
       return;
     }
     if (!form.jobTitle || !form.location || !form.employmentType) {
-      alert("Job Title, Location and Employment Type are required to publish.");
+      showWarning("Job Title, Location and Employment Type are required to publish.");
       return;
     }
     const scheduled = form.publishOption === "Publish Later";
     if (scheduled && (!form.publishDate || !form.publishTime)) {
-      alert("Please select a date and time to schedule the job.");
+      showWarning("Please select a date and time to schedule the job.");
       return;
     }
     if (!checkContent()) return;
@@ -242,7 +243,7 @@ const AdminPostJob = () => {
     // The admin is the approver, so their own job skips the approval queue.
     setJobs((p) => [buildJob(scheduled ? "Scheduled" : "Active"), ...p]);
     setForm(blankForm);
-    alert(scheduled ? "Job scheduled." : "Job published.");
+    showSuccess(scheduled ? "Job scheduled." : "Job published.");
     navigate("/admin/manage-jobs");
   };
 

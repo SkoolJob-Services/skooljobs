@@ -1,3 +1,9 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
 .section {
   border-radius: var(--radius-xl);
   background-color: var(--color-bg);
@@ -11,18 +17,6 @@
   }
 }
 
-.heading {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--color-primary);
-}
-
-@media (min-width: 640px) {
-  .heading {
-    font-size: var(--text-3xl);
-  }
-}
-
 .subtext {
   margin-top: 0.25rem;
   font-size: var(--text-base);
@@ -30,7 +24,6 @@
 }
 
 .grid {
-  margin-top: 1.5rem;
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
   gap: 1.25rem;
@@ -89,4 +82,16 @@ button.resumeCard {
   margin-top: 0.5rem;
   font-size: var(--text-base);
   color: var(--color-muted);
+}
+
+button.resumeCard.resumeCardInUse {
+  border-color: var(--color-primary);
+  background-color: var(--color-light);
+}
+
+.inUse {
+  margin-top: 0.5rem;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-primary);
 }

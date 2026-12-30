@@ -1,5 +1,8 @@
 import { PersonAvatar } from "../components/PersonAvatar";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { NotificationBell } from "../features/notifications/NotificationBell";
+import { NotificationCenter } from "../features/notifications/NotificationCenter";
+import { useNotifications } from "../features/notifications/useNotifications";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
 import {
@@ -159,6 +162,8 @@ const AdminLayout = () => {
     }
   }, []);
 
+  const notifications = useNotifications(!localSession && currentUser.id ? String(currentUser.id) : null);
+
   if (!localStorage.getItem("currentUser") || currentUser.role !== "admin") {
     return <Navigate to="/app" replace />;
   }
@@ -299,20 +304,24 @@ const AdminLayout = () => {
             </div>
           </div>
 
-          {adminLabel && (
-            <div className={styles.profile}>
-              <div className={styles.profileText}>
-                <p className={styles.profileName}>{adminLabel}</p>
-                {adminName && adminContact && (
-                  <p className={styles.profileSub}>{adminContact}</p>
-                )}
+          <div className={styles.headerRight}>
+            <NotificationBell center={notifications} />
+            {adminLabel && (
+              <div className={styles.profile}>
+                <div className={styles.profileText}>
+                  <p className={styles.profileName}>{adminLabel}</p>
+                  {adminName && adminContact && (
+                    <p className={styles.profileSub}>{adminContact}</p>
+                  )}
+                </div>
+                <PersonAvatar src={currentUser.profilePhoto} name={adminLabel} className={styles.avatar} />
               </div>
-              <PersonAvatar src={currentUser.profilePhoto} name={adminLabel} className={styles.avatar} />
-            </div>
-          )}
+            )}
+          </div>
         </header>
 
         <main className={styles.content}>
+          <NotificationCenter center={notifications} />
           <Outlet context={outletCtx} />
         </main>
       </div>

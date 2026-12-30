@@ -5,6 +5,7 @@ export declare const API_BASE_PATHS: {
   readonly teacherProfile: string;
   readonly application: string;
   readonly document: string;
+  readonly notification: string;
 };
 
 export declare const getWebSocketOrigin: () => string;
