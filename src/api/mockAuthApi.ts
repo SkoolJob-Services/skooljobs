@@ -39,6 +39,8 @@ interface MockInvite extends InviteResponse {
 
 interface MockAccount {
   role: string;
+  /** Set by mockSchoolProfileService when the School Admin deactivates the member. */
+  suspended?: boolean;
 }
 
 function loadStored<T>(key: string, fallback: T): T {
@@ -226,6 +228,9 @@ export const mockAuthApi: AuthApi = {
     await delay();
     if (body.identifier.includes("unknown")) {
       throw new ApiError(404, "USER_NOT_FOUND", "User not found.");
+    }
+    if (loadStored<Record<string, MockAccount>>(ACCOUNTS_KEY, {})[identifierKey(body.identifier)]?.suspended) {
+      throw new ApiError(400, "LOGIN_ACCOUNT_DISABLED", "This account cannot log in.");
     }
     return { sessionId: newFlowSessionId(), result: { success: true, message: "Login OTP sent successfully." } };
   },

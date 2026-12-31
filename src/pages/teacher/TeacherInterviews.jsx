@@ -1,8 +1,8 @@
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { Calendar, Clock, MapPin, Phone, Video } from "lucide-react";
 import { Button } from "@cloudstrytech/ui-components";
-import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
-import { TeacherTabs } from "../../features/teacher/nav/TeacherTabs";
+import { PageHeader } from "../../components/portal/PageHeader";
+import { PageTabs } from "../../components/portal/PageTabs";
 import { buildInterviewCards, isUpcomingInterview } from "../../lib/teacherInterviews";
 import styles from "./styles/TeacherInterviews.module.css";
 import { showError, showSuccess } from "../../features/notifications/messages";
@@ -61,13 +61,13 @@ const TeacherInterviews = () => {
 
   return (
     <div className={styles.page}>
-      <TeacherPageHeader
+      <PageHeader
         group="Track"
         title="Interviews"
         description="Track your scheduled interviews and communicate with recruiters."
       />
       <section className={styles.section}>
-        <TeacherTabs
+        <PageTabs
           tabs={[
             { id: "all", label: "All", count: lists.all.length },
             { id: "upcoming", label: "Upcoming", count: lists.upcoming.length },

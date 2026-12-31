@@ -51,6 +51,8 @@ export function normalizeTeacherProfile(data) {
     resumes: list(data, "resumes"),
     resumeTemplates: list(data, "resume_templates"),
     savedJobs: list(data, "saved_jobs", "savedJobs"),
+    // "Schools can find me": off until the teacher turned it on.
+    profileVisible: pick(data, "isProfileVisible", "is_profile_visible") === true,
     profileScore: pick(data, "profile_score", "profileScore"),
   };
 }

@@ -2,8 +2,8 @@ import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom
 import { Briefcase } from "lucide-react";
 import { Button } from "@cloudstrytech/ui-components";
 import TeacherJobRow from "../../components/TeacherJobRow";
-import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
-import { TeacherTabs } from "../../features/teacher/nav/TeacherTabs";
+import { PageHeader } from "../../components/portal/PageHeader";
+import { PageTabs } from "../../components/portal/PageTabs";
 import { APPLICATION_TABS, applicationsInTab } from "../../features/teacher/nav/menuItems";
 import styles from "./styles/TeacherApplications.module.css";
 import { showSuccess } from "../../features/notifications/messages";
@@ -86,13 +86,13 @@ const TeacherApplications = () => {
 
   return (
     <div className={styles.page}>
-      <TeacherPageHeader
+      <PageHeader
         group="Track"
         title="My Applications"
         description="Monitor your job application history and current status."
       />
       <section className={styles.section}>
-        <TeacherTabs
+        <PageTabs
           tabs={APPLICATION_TABS.map((t) => ({ ...t, count: applicationsInTab(applicationJobs, t.id).length }))}
           active={tab}
           onChange={(id) => setSearchParams(id === "all" ? {} : { status: id }, { replace: true })}

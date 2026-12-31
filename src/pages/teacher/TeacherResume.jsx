@@ -1,7 +1,7 @@
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { FileText } from "lucide-react";
 import { Button } from "@cloudstrytech/ui-components";
-import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
+import { PageHeader } from "../../components/portal/PageHeader";
 import styles from "./styles/TeacherResume.module.css";
 
 const TeacherResume = () => {
@@ -10,7 +10,7 @@ const TeacherResume = () => {
 
   return (
     <div className={styles.page}>
-      <TeacherPageHeader
+      <PageHeader
         group="Workspace"
         title="Resume Match Center"
         description="Select a resume to update recommendations."
@@ -21,7 +21,7 @@ const TeacherResume = () => {
         <Button type="button" variant="filled" onClick={() => navigate("/teacher/all-jobs?tab=recommended")}>
           See recommended jobs
         </Button>
-      </TeacherPageHeader>
+      </PageHeader>
       <section className={styles.section}>
         {resumes.length === 0 && (
           <p className={styles.subtext}>You have no resume yet. Add one on your profile to get matching jobs.</p>

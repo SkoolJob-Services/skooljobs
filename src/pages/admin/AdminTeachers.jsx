@@ -233,7 +233,7 @@ const AdminTeachers = () => {
     setSaving(true);
     try {
       if (editor.mode === "create") {
-        await createTeacherProfile({ ...formSections(form), status: "ACTIVE", is_profile_visible: true });
+        await createTeacherProfile({ ...formSections(form), status: "ACTIVE" });
         setNotice(`Teacher profile for ${form.first_name} ${form.last_name} created.`);
       } else {
         const t = editor.teacher;
@@ -248,7 +248,6 @@ const AdminTeachers = () => {
           classes_taught: t.classes_taught ?? [],
           languages: t.languages ?? [],
           profile_photo_url: t.profile_photo_url ?? null,
-          isProfileVisible: pick(t, "isProfileVisible", "is_profile_visible") ?? true,
           ...formSections(form),
         });
         setNotice(`Changes to ${form.first_name} ${form.last_name} saved.`);

@@ -1,3 +1,5 @@
+import { mockPlanLimits, planLimitReached } from "./mockBillingService";
+
 /**
  * In-browser stand-in for the teacher-profile calls of Admin → Teachers, under
  * `npm run dev:mock` only (see teacherprofileService.js). Same response shapes as the
@@ -19,6 +21,10 @@ const SAMPLES = [
     nationality: "Indian",
     summary: "Mathematics teacher with 6 years of CBSE experience.",
     status: "ACTIVE",
+    profile_verified: true,
+    isProfileVisible: true,
+    talent_id: "9a1c2a3e-1111-4a1b-9c1d-000000000001",
+    experiences: [{ start_date: "2020-06-01", is_current_employer: true }],
     contact: { mobile: "+919876500001", primary_email: "ananya.sharma@example.com" },
     address: { city: "Bhopal", state: "Madhya Pradesh", pin_code: "462001" },
   },
@@ -32,6 +38,9 @@ const SAMPLES = [
     highest_qualification_1: "M.Sc Physics",
     nationality: "Indian",
     status: "ACTIVE",
+    isProfileVisible: true,
+    talent_id: "9a1c2a3e-2222-4a1b-9c1d-000000000002",
+    experiences: [{ start_date: "2023-06-01", is_current_employer: true }],
     contact: { mobile: "+919876500002", primary_email: "rahul.verma@example.com" },
     address: { city: "Indore", state: "Madhya Pradesh", pin_code: "452001" },
   },
@@ -74,7 +83,78 @@ const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 const accepted = (message) => ({ status: 202, data: { commandId: crypto.randomUUID(), status: "ACCEPTED", message } });
 const has = (text, query) => !query || String(text || "").toLowerCase().includes(String(query).toLowerCase());
 
+/** Like TalentProfileTransformer: nothing that tells who it is. */
+const masked = (t) => {
+  const initials = [t.first_name, t.last_name].filter(Boolean).map((name) => `${name[0].toUpperCase()}.`).join(" ");
+  const days = (t.experiences || []).reduce((sum, e) => {
+    const end = e.is_current_employer || !e.end_date ? new Date() : new Date(e.end_date);
+    return e.start_date ? sum + Math.max(0, (end - new Date(e.start_date)) / 86400000) : sum;
+  }, 0);
+  return {
+    talent_id: t.talent_id,
+    masked_name: initials ? [t.title, initials].filter(Boolean).join(" ") : "Teacher",
+    main_subject: t.main_subject || null,
+    additional_subjects: t.additional_subjects || [],
+    current_job_title: t.current_job_title || null,
+    highest_qualification: t.highest_qualification_1 || null,
+    experience_years: Math.floor(days / 365),
+    city: t.address?.city || null,
+    state: t.address?.state || null,
+    profile_verified: t.profile_verified === true,
+  };
+};
+const inPool = (t) => t.status === "ACTIVE" && t.isProfileVisible === true && t.talent_id;
+
 export const mockTeacherService = {
+  async searchTalentPool({ subject, city, min_experience, text, verified_only, page = 1, limit = 20 } = {}) {
+    await delay();
+    if ((await mockPlanLimits()).talentPool === false) throw planLimitReached("The Talent Pool isn't part of your plan.");
+    const subjects = (p) => [p.main_subject, ...p.additional_subjects].join(" ");
+    const found = load()
+      .filter(inPool)
+      .map(masked)
+      .filter(
+        (p) =>
+          has(subjects(p), subject) &&
+          has(p.city, city) &&
+          p.experience_years >= (Number(min_experience) || 0) &&
+          (!verified_only || p.profile_verified) &&
+          has([subjects(p), p.highest_qualification, p.current_job_title, p.city, p.state].join(" "), text),
+      )
+      .sort((a, b) => b.profile_verified - a.profile_verified || b.experience_years - a.experience_years);
+    return {
+      status: 200,
+      data: { data: found.slice((page - 1) * limit, page * limit), total: found.length, page, limit },
+    };
+  },
+
+  /** Only for mockInvitationService: who a talent_id is. */
+  talentReference(talentId) {
+    const teacher = load().find((t) => inPool(t) && t.talent_id === talentId);
+    return teacher ? { teacher_user_id: teacher.teacherId, profile: masked(teacher) } : null;
+  },
+
+  async setProfileVisible(teacherId, visible, profile = {}) {
+    await delay();
+    const list = load();
+    let own = list.find((t) => t.teacherId === String(teacherId));
+    if (!own) {
+      own = {
+        teacherId: String(teacherId),
+        first_name: profile.firstName,
+        last_name: profile.lastName,
+        main_subject: profile.mainSubject,
+        address: { city: profile.city },
+        status: "ACTIVE",
+      };
+      list.unshift(own);
+    }
+    own.isProfileVisible = visible;
+    if (visible) own.talent_id ||= crypto.randomUUID();
+    save(list);
+    return accepted("Update teacher command accepted.");
+  },
+
   async searchTeachers({ name, subject, city, qualification, status } = {}) {
     await delay();
     const list = load().filter(

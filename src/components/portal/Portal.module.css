@@ -183,3 +183,14 @@
     display: none;
   }
 }
+
+/* Button in the top bar; on a phone the same button is on the page. */
+.topAction {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .topAction {
+    display: inline-flex;
+  }
+}

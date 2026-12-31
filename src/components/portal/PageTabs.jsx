@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import styles from "./TeacherTabs.module.css";
+import styles from "./PageTabs.module.css";
 
 /** Tabs at the top of a page's card. `tabs`: [{ id, label, count? }]. They scroll sideways on a phone. */
-export function TeacherTabs({ tabs, active, onChange, label }) {
+export function PageTabs({ tabs, active, onChange, label }) {
   const rowRef = useRef(null);
 
   // The chosen tab may be outside the visible part on a phone (opened from a link).

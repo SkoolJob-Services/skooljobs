@@ -1,164 +1,172 @@
 import { useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
-import { ChevronRight, PlusCircle, Search, Share2 } from "lucide-react";
-import { JOB_STATUS_OPTIONS } from "../../lib/statusOptions";
-import styles from "./styles/SchoolManageJobs.module.css";
+import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import { BriefcaseBusiness, Search } from "lucide-react";
 import { Button } from "@cloudstrytech/ui-components";
-import SearchSelect from "../../components/ui/SearchSelect";
-import { showSuccess } from "../../features/notifications/messages";
+import { ListRow } from "../../components/portal/ListRow";
+import { PageHeader } from "../../components/portal/PageHeader";
+import { PageTabs } from "../../components/portal/PageTabs";
+import { showSuccess, showWarning } from "../../features/notifications/messages";
+import { useJobStatus } from "../../features/school/useJobStatus";
+import { formatDay } from "../../lib/formatDay";
+import styles from "./styles/SchoolPages.module.css";
 
-const jobStatusChip = {
-  Active: styles.statusActive,
-  Draft: styles.statusDraft,
-  Closed: styles.statusClosed,
-  Paused: styles.statusPaused,
-  Scheduled: styles.statusScheduled,
-  "Pending Approval": styles.statusPending,
-  Approved: styles.statusApproved,
-  Rejected: styles.statusRejected,
+/** The tabs. A job in any other status (draft, waiting for approval, rejected, …) shows under All. */
+const TAB_STATUSES = ["Active", "Paused", "Closed"];
+const TABS = [{ id: "all", label: "All" }, ...TAB_STATUSES.map((status) => ({ id: status, label: status }))];
+
+const copyLink = async (job) => {
+  const link = `${window.location.origin}/public-job/${job.id}`;
+  try {
+    await navigator.clipboard.writeText(link);
+    showSuccess(`Public sharing link copied to clipboard!\n${link}`);
+  } catch {
+    showWarning(`Couldn't copy. The public link is ${link}`);
+  }
 };
 
+/** The school's jobs, with tabs for the main statuses (?status=…). Edit, delete and the applicants: on the job's own page. */
 const SchoolManageJobs = () => {
   const navigate = useNavigate();
-  const { jobs, setJobs, applicants } = useOutletContext();
+  const { jobs, setJobs, jobsLoading, jobsError, refreshJobs, applicants } = useOutletContext();
+  const { saving, setJobStatus } = useJobStatus(setJobs);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [search, setSearch] = useState("");
 
-  const [jobSearch, setJobSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const tab = TAB_STATUSES.includes(searchParams.get("status")) ? searchParams.get("status") : "all";
+  const shown = jobs.filter(
+    (job) =>
+      (tab === "all" || job.status === tab) && (job.title || "").toLowerCase().includes(search.trim().toLowerCase()),
+  );
 
-  const draftCount = jobs.filter((j) => j.status === "Draft").length;
+  const publishApprovedJob = (id) =>
+    setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, status: j.requestedStatus || "Active" } : j)));
 
-  const publishApprovedJob = (id) => {
-    setJobs((prev) =>
-      prev.map((j) =>
-        j.id === id ? { ...j, status: j.requestedStatus || "Active" } : j,
-      ),
+  const row = (job) => {
+    const candidates = applicants.filter((a) => a.jobId === job.id);
+    const shortlisted = candidates.filter((a) => a.status === "Shortlisted").length;
+    const applied = candidates.length || job.applicants || 0;
+    const open = () => navigate(`/school/manage-jobs/${job.id}`);
+    return (
+      <ListRow
+        key={job.id}
+        avatar={
+          <span className={styles.jobIcon} aria-hidden="true">
+            <BriefcaseBusiness size={20} />
+          </span>
+        }
+        title={job.title}
+        status={job.status}
+        onOpen={open}
+        lines={[
+          [job.subject, job.employmentType, job.location].filter(Boolean).join(" · "),
+          [
+            job.salaryRange,
+            `${applied} applied`,
+            `${shortlisted} shortlisted`,
+            job.date && `Posted ${formatDay(job.date)}`,
+            `Expiry ${formatDay(job.expiryDate) || "not set"}`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          job.status === "Rejected" && job.rejectionReason && (
+            <span className={styles.rejection}>Reason: {job.rejectionReason}</span>
+          ),
+        ]}
+      >
+        {applied > 0 && (
+          <Button
+            type="button"
+            variant="outlined"
+            onClick={() => navigate(`/school/all-applicants?job=${encodeURIComponent(job.title)}`)}
+          >
+            Applicants ({applied})
+          </Button>
+        )}
+        {job.status === "Approved" && (
+          <Button type="button" variant="filled" onClick={() => publishApprovedJob(job.id)}>
+            Publish Now
+          </Button>
+        )}
+        {job.status === "Active" && (
+          <Button type="button" variant="outlined" disabled={saving} onClick={() => void setJobStatus(job, "Paused")}>
+            Pause
+          </Button>
+        )}
+        {job.status === "Paused" && (
+          <Button type="button" variant="outlined" disabled={saving} onClick={() => void setJobStatus(job, "Active")}>
+            Resume
+          </Button>
+        )}
+        {(job.status === "Active" || job.status === "Paused") && (
+          <Button type="button" variant="outlined" disabled={saving} onClick={() => void setJobStatus(job, "Closed")}>
+            Close
+          </Button>
+        )}
+        <Button type="button" variant="outlined" onClick={() => void copyLink(job)}>
+          Copy link
+        </Button>
+        <Button type="button" variant="outlined" onClick={open}>
+          View
+        </Button>
+      </ListRow>
     );
   };
 
-  const filteredJobs = jobs
-    .filter((j) => j.title.toLowerCase().includes(jobSearch.toLowerCase()))
-    .filter((j) => !statusFilter || j.status === statusFilter);
+  const content = () => {
+    if (jobs.length === 0 && jobsLoading) return <p className={styles.message}>Loading your jobs…</p>;
+    if (jobs.length === 0 && jobsError) {
+      return (
+        <p className={styles.message} role="alert">
+          Couldn&apos;t load your jobs.{" "}
+          <Button type="button" variant="text" onClick={refreshJobs}>
+            Try again
+          </Button>
+        </p>
+      );
+    }
+    if (jobs.length === 0) {
+      return (
+        <div className={styles.emptyState}>
+          <BriefcaseBusiness size={40} className={styles.emptyIcon} aria-hidden="true" />
+          <p>You haven&apos;t posted a job yet.</p>
+          <Button type="button" variant="filled" onClick={() => navigate("/school/post-job")}>
+            Post a Job
+          </Button>
+        </div>
+      );
+    }
+    if (shown.length === 0) return <p className={styles.message}>No jobs found.</p>;
+    return <div className={styles.list}>{shown.map(row)}</div>;
+  };
 
   return (
     <div className={styles.page}>
-
-      <div className={styles.headerRow}>
-        <div>
-          <h2 className={styles.title}>Manage Jobs</h2>
-          {draftCount > 0 && (
-            <p className={styles.draftNotice}>
-              {draftCount} draft{draftCount > 1 ? "s" : ""} awaiting publication
-            </p>
-          )}
-        </div>
-        <Button
-          variant="filled"
-          onClick={() => navigate("/school/post-job")}
-          className={styles.postJobButton}
-          startIcon={<PlusCircle size={16} />}
-        >
-          Post New Job
+      <PageHeader title="Jobs" description="Manage your vacancies and see how many teachers applied.">
+        <Button type="button" variant="filled" onClick={() => navigate("/school/post-job")}>
+          Post a Job
         </Button>
-      </div>
-
-      <div className={styles.filterRow}>
-        <div className={styles.searchBox}>
-          <Search size={16} className={styles.searchIcon} />
-          <input value={jobSearch} onChange={(e) => setJobSearch(e.target.value)} placeholder="Search jobs..." className={styles.searchInput} />
-        </div>
-        <SearchSelect
-          value={statusFilter}
-          onChange={(value) => setStatusFilter(value)}
-          placeholder="All Status"
-          options={JOB_STATUS_OPTIONS}
-          clearable
+      </PageHeader>
+      <section className={styles.section}>
+        <PageTabs
+          tabs={TABS}
+          active={tab}
+          onChange={(id) => setSearchParams(id === "all" ? {} : { status: id }, { replace: true })}
+          label="Job status"
         />
-      </div>
-
-      <div className={styles.tableWrap}>
-        <div className={styles.tableScroll}>
-          <table className={styles.table}>
-            <thead className={styles.tableHead}>
-              <tr>
-                <th className={styles.th}>Job Title</th>
-                <th className={styles.th}>Applied</th>
-                <th className={styles.th}>Shortlisted</th>
-                <th className={styles.th}>Status</th>
-                <th className={styles.th}>Posted</th>
-                <th className={styles.th}>Expiry</th>
-                <th className={styles.thActions}>Actions</th>
-              </tr>
-            </thead>
-            <tbody className={styles.tableBody}>
-              {filteredJobs.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className={styles.emptyCell}>
-                    No jobs found.
-                  </td>
-                </tr>
-              ) : (
-                filteredJobs.map((job) => {
-                  const candidates = applicants.filter((a) => a.jobTitle === job.title);
-                  const shortlisted = candidates.filter((a) => a.status === "Shortlisted").length;
-                  return (
-                    <tr
-                      key={job.id}
-                      onClick={() => navigate(`/school/manage-jobs/${job.id}`)}
-                      className={styles.row}
-                    >
-                      <td className={styles.td}>
-                        <p className={styles.tdTitle}>{job.title}</p>
-                        {job.subject && <p className={styles.tdSubject}>{job.subject}</p>}
-                      </td>
-                      <td className={styles.tdMuted}>{candidates.length || job.applicants}</td>
-                      <td className={styles.tdMuted}>{shortlisted}</td>
-                      <td className={styles.td}>
-                        <span className={`${styles.statusChip} ${jobStatusChip[job.status] || styles.statusDefault}`}>
-                          {job.status}
-                        </span>
-                        {job.status === "Rejected" && job.rejectionReason && (
-                          <p className={styles.tdSubject} title={job.rejectionReason}>
-                            {job.rejectionReason}
-                          </p>
-                        )}
-                      </td>
-                      <td className={styles.tdLight}>{job.date}</td>
-                      <td className={styles.tdLight}>{job.expiryDate || "—"}</td>
-                      <td className={styles.tdActions} onClick={(e) => e.stopPropagation()}>
-                        <div className={styles.actionsInner}>
-                          {job.status === "Approved" && (
-                            <button
-                              type="button"
-                              onClick={() => publishApprovedJob(job.id)}
-                              className={styles.publishButton}
-                              title="Publish Now"
-                            >
-                              Publish Now
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const shareLink = window.location.origin + "/public-job/" + job.id;
-                              navigator.clipboard.writeText(shareLink);
-                              showSuccess(`Public sharing link copied to clipboard!\n${shareLink}`);
-                            }}
-                            className={styles.shareButton}
-                            title="Copy Link"
-                          >
-                            <Share2 size={15} />
-                          </button>
-                          <ChevronRight size={16} className={styles.chevron} />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        {jobs.length > 0 && (
+          <label className={styles.searchBox}>
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search jobs"
+              aria-label="Search jobs"
+            />
+          </label>
+        )}
+        {content()}
+      </section>
     </div>
   );
 };

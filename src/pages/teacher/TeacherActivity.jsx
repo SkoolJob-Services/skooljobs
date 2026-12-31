@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { formatRelativeTime } from "../../lib/teacherdata";
-import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
+import { PageHeader } from "../../components/portal/PageHeader";
 import styles from "./styles/TeacherActivity.module.css";
 
 const TeacherActivity = () => {
@@ -17,7 +17,7 @@ const TeacherActivity = () => {
 
   return (
     <div className={styles.page}>
-      <TeacherPageHeader group="Workspace" title="Recent Activity" />
+      <PageHeader group="Workspace" title="Recent Activity" />
       <section className={styles.section}>
         <div className={styles.header}>
           <div>

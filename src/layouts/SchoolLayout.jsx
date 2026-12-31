@@ -1,39 +1,25 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
-import {
-  BriefcaseBusiness,
-  Building2,
-  Calendar,
-  CreditCard,
-  Eye,
-  Heart,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Package,
-  PlusCircle,
-  Settings,
-  Upload,
-  Users,
-  X,
-} from "lucide-react";
-import Topbar from "../components/topbar";
-import { NotificationBell } from "../features/notifications/NotificationBell";
-import { mockApiEnabled } from "../api";
-import { withoutDemoJobs } from "../lib/schooldata";
-import { useSchoolApplications } from "../features/school/schoolApplications";
-import { useImageUpload } from "../lib/useImageUpload";
-import { listJobs } from "../services/jobService";
-import { BrandLogo } from "../components/BrandLogo";
+import { Building2, LogOut, Settings } from "lucide-react";
+import { Button } from "@cloudstrytech/ui-components";
+import { PlanCard } from "../components/portal/PlanCard";
+import { SideMenu } from "../components/portal/SideMenu";
+import { TopBar } from "../components/portal/TopBar";
+import styles from "../components/portal/Portal.module.css";
 import { DocumentImage } from "../components/DocumentImage";
-import { rememberSavedSchoolProfile, useOwnSchoolProfile } from "../features/school/ownSchoolProfile";
-import { DOCUMENT_TYPES, uploadDocumentRef } from "../services/documentService";
-import { updateSchoolProfile } from "../services/schoolProfileService";
-import styles from "./SchoolLayout.module.css";
 import { InstallAppButton } from "../components/InstallAppButton";
-
-
+import { NotificationCenter } from "../features/notifications/NotificationCenter";
+import { useNotifications } from "../features/notifications/useNotifications";
+import { useOwnSchoolProfile } from "../features/school/ownSchoolProfile";
+import { useSchoolApplications } from "../features/school/schoolApplications";
+import { planUsage } from "../features/billing/billing";
+import { useSchoolBilling } from "../features/billing/useSchoolBilling";
+import { isInvitationNews, useInvitations } from "../features/invitations/useInvitations";
+import { activeSchoolItem, SCHOOL_MENU, schoolBadges } from "../features/school/nav/schoolMenu";
+import { mockApiEnabled } from "../api";
+import { listJobs } from "../services/jobService";
+import { withoutDemoJobs } from "../lib/schooldata";
 import { formatSalaryText } from "../lib/formatMoney";
 // Real JobResponse (job service) -> the shape SchoolManageJobs/SchoolJobDetail
 // already render. Status-transition fields (Active/Paused/Closed/Draft as a
@@ -78,20 +64,17 @@ const mapJobResponse = (job) => ({
 });
 
 
-const sidebarItems = [
-  { label: "Dashboard", icon: LayoutDashboard, path: "/school/dashboard" },
-  { label: "Institute Profile", icon: Building2, path: "/school/profile" },
-  { label: "View Profile", icon: Eye, path: "/school/view-profile" },
-  { label: "Post a New Job", icon: PlusCircle, path: "/school/post-job" },
-  { label: "Manage Jobs", icon: BriefcaseBusiness, path: "/school/manage-jobs" },
-  { label: "All Applicants", icon: Users, path: "/school/all-applicants" },
-  { label: "Interviews", icon: Calendar, path: "/school/interviews" },
-  { label: "Saved Candidates", icon: Heart, path: "/school/saved-candidates" },
-  { label: "Packages", icon: Package, path: "/school/packages" },
-  { label: "Transactions", icon: CreditCard, path: "/school/transactions" },
-  { label: "Settings", icon: Settings, path: "/school/settings" },
-];
+const PROFILE_PATH = "/school/profile";
 
+const APPLICANT_SEARCH = {
+  placeholder: "Search applicants by name or subject",
+  path: (text) => (text ? `/school/all-applicants?q=${encodeURIComponent(text)}` : "/school/all-applicants"),
+};
+
+/**
+ * The school area: top bar and side menu around every /school page. Loads the school's jobs,
+ * applicants, interviews and notifications, which the pages read with useOutletContext().
+ */
 const SchoolLayout = () => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
@@ -125,21 +108,36 @@ const SchoolLayout = () => {
   }, [jobs]);
 
 
+  // A page with unsaved changes sets a guard: guard(proceed, path) asks about them and calls
+  // proceed() when the user may leave (School Settings' "Discard changes?").
+  const leaveGuardRef = useRef(null);
+  const setLeaveGuard = useCallback((guard) => {
+    leaveGuardRef.current = guard;
+  }, []);
+  const guarded = (proceed, path = "") => {
+    setMobileNavOpen(false);
+    if (leaveGuardRef.current) leaveGuardRef.current(proceed, path);
+    else proceed();
+  };
+  const goTo = (path) => guarded(() => navigate(path), path);
+
   // The School Admin's own school (GET /school-profiles/me): name and logo for the sidebar.
   const { profile: schoolProfile, refresh: refreshSchoolProfile } = useOwnSchoolProfile();
   const logoImage = schoolProfile?.logoUrl || null;
-  const [logoUploading, setLogoUploading] = useState(false);
-  const [logoUploadError, setLogoUploadError] = useState(null);
-  const {
-    error: logoImageError,
-    validating: logoImageValidating,
-    validateAndProcess: validateLogoImage,
-  } = useImageUpload("logo");
-  const { notificationCenter } = useOutletContext();
-
   const currentUser = useMemo(() => {
     try { return JSON.parse(localStorage.getItem("currentUser") || "{}"); } catch { return {}; }
   }, []);
+
+  const notifications = useNotifications(currentUser.id ? String(currentUser.id) : null, {
+    // A teacher answered an invitation: an accepted one is also a new applicant.
+    onMessage: (notification) => {
+      if (isInvitationNews(notification)) {
+        invitations.refresh();
+        refreshApplications();
+      }
+      return false;
+    },
+  });
 
   // This school's jobs from the job service (GET /jobs?schoolProfileId=… — every status for
   // the school's own team). A School Member has no /school-profiles/me, so they see the jobs
@@ -182,6 +180,9 @@ const SchoolLayout = () => {
     saveInterview,
     setInterviewStatus,
   } = useSchoolApplications(applicationsSchoolId, jobs);
+  const invitations = useInvitations({ enabled: Boolean(applicationsSchoolId), schoolId: applicationsSchoolId });
+
+  const billing = useSchoolBilling({ enabled: Boolean(currentUser.id), refreshOn: notifications.items[0]?.id });
 
   if (!localStorage.getItem("currentUser")) {
     return <Navigate to="/app" replace />;
@@ -198,38 +199,17 @@ const SchoolLayout = () => {
     await signOut();
   };
 
-  const handleLogoUpload = async (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    const url = await validateLogoImage(file);
-    if (!url) return;
-    URL.revokeObjectURL(url);
-    if (!schoolProfile?.schoolProfileId) return;
-    setLogoUploadError(null);
-    setLogoUploading(true);
-    try {
-      // Store the file, then save its reference as the school's logo (unsent fields are kept).
-      const logoUrl = await uploadDocumentRef({
-        ownerId: schoolProfile.schoolProfileId,
-        documentType: DOCUMENT_TYPES.SCHOOL_LOGO,
-        file,
-      });
-      await updateSchoolProfile({
-        schoolProfileId: schoolProfile.schoolProfileId,
-        schoolName: schoolProfile.schoolName,
-        logoUrl,
-      });
-      rememberSavedSchoolProfile({ ...schoolProfile, logoUrl });
-    } catch (error) {
-      console.error("Failed to update the school logo:", error);
-      setLogoUploadError("Couldn't update the logo. Please try again.");
-    } finally {
-      setLogoUploading(false);
-    }
-  };
-
   const handleSaveCandidate = (id) => toggleSaved(id);
+
+  // Only the School Admin has the school profile; a member works with jobs and applicants.
+  const isAdmin = !currentUser.isMember;
+  const usage = planUsage({
+    limits: billing.entitlements?.limits,
+    // A member's list holds only their own jobs: the school's number isn't known then.
+    jobs: ownSchoolId && !jobsLoading && !jobsError ? jobs : null,
+    invitationsSent: invitations.sentThisMonth,
+    teamMembersUsed: isAdmin && billing.entitlements?.source !== "NONE" ? billing.teamMembersUsed : null,
+  });
 
   const outletCtx = {
     jobs,
@@ -247,142 +227,108 @@ const SchoolLayout = () => {
     interviews,
     saveInterview,
     setInterviewStatus,
+    invitations,
+    billing,
+    planUsage: usage,
     currentUser,
     schoolName,
     handleLogout,
     handleSaveCandidate,
+    notifications,
+    setLeaveGuard,
   };
+
+  const about = [schoolProfile?.board, schoolProfile?.address?.city].filter(Boolean).join(" · ");
+  const accountItems = [
+    isAdmin
+      ? { label: "School Settings", path: PROFILE_PATH, icon: Settings }
+      : { label: "Settings", path: "/school/settings", icon: Settings },
+    { label: "View Profile", path: "/school/view-profile", icon: Building2 },
+  ];
+  const menuProps = {
+    menu: SCHOOL_MENU,
+    label: "School menu",
+    activeId: activeSchoolItem(location),
+    badges: schoolBadges({
+      jobs,
+      applicants,
+      invitations: invitations.invitations,
+      interviews,
+      unread: notifications.unread,
+    }),
+    onGo: (path) => goTo(path === PROFILE_PATH && !isAdmin ? "/school/settings" : path),
+  };
+  const planCard = { billing, usage, canChange: isAdmin, onOpen: () => goTo("/school/plans") };
+  const logout = () => guarded(() => void handleLogout());
 
   return (
     <div className={styles.page}>
+      <TopBar
+        name={schoolName}
+        photo={logoImage}
+        accountItems={accountItems}
+        search={APPLICANT_SEARCH}
+        onGo={goTo}
+        onLogout={logout}
+        notifications={notifications}
+        menuOpen={mobileNavOpen}
+        onToggleMenu={() => setMobileNavOpen((open) => !open)}
+      >
+        <span className={styles.topAction}>
+          <Button type="button" variant="filled" onClick={() => goTo("/school/post-job")}>
+            Post a Job
+          </Button>
+        </span>
+      </TopBar>
+
+      {mobileNavOpen && (
+        <div className={styles.phoneMenu}>
+          <PlanCard variant="phone" {...planCard} />
+          <SideMenu variant="phone" {...menuProps} />
+          <div className={styles.phoneMenuFooter}>
+            <InstallAppButton variant="header" />
+            <button type="button" onClick={logout} className={styles.logoutButton}>
+              <LogOut size={18} aria-hidden="true" /> Logout
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className={styles.shell}>
         <aside className={styles.sidebar}>
-          <div className={styles.sidebarInner}>
-            <BrandLogo onDark height={44} className={styles.brandLogo} />
-            {/* Only the School Admin has the profile (and may change the logo). */}
-            {schoolProfile?.schoolProfileId && (
-              <label className={styles.logoUploadLabel}>
-                <Upload size={13} />
-                {logoImageValidating ? "Checking..." : logoUploading ? "Uploading..." : logoImage ? "Change Institute Logo" : "Upload Institute Logo"}
-                <input
-                  type="file"
-                  hidden
-                  accept="image/*"
-                  disabled={logoImageValidating || logoUploading}
-                  onChange={handleLogoUpload}
-                />
-              </label>
-            )}
-            {(logoImageError || logoUploadError) && (
-              <p className={styles.uploadError}>{logoImageError || logoUploadError}</p>
-            )}
-
-            <div className={styles.schoolInfoRow}>
-              <div className={styles.logoBox}>
-                {logoImage ? (
-                  <DocumentImage src={logoImage} alt="logo" className={styles.logoImage} />
-                ) : (
-                  <Building2 size={22} className={styles.logoIcon} />
-                )}
-              </div>
-              <div className={styles.schoolInfoText}>
-                <p className={styles.schoolName}>{schoolName}</p>
-                <p className={styles.schoolAccountLabel}>School Account</p>
+          <div className={styles.profileCard}>
+            <div className={styles.profileRow}>
+              {logoImage ? (
+                <DocumentImage src={logoImage} alt="" className={styles.profileAvatar} />
+              ) : (
+                <span className={`${styles.profileAvatar} ${styles.profileInitials}`} aria-hidden="true">
+                  <Building2 size={20} />
+                </span>
+              )}
+              <div className={styles.profileText}>
+                <p className={styles.profileName} title={schoolName}>
+                  {schoolName}
+                </p>
+                <p className={styles.profileSubtitle}>{about || "School Account"}</p>
               </div>
             </div>
+          </div>
 
-            <nav className={styles.nav}>
-              {sidebarItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname === item.path || location.pathname.startsWith(item.path + '/');
-              return (
-                  <button
-                    key={item.path}
-                    type="button"
-                    onClick={() => navigate(item.path)}
-                    className={`${styles.navButton} ${
-                      isActive ? styles.navButtonActive : ""
-                    }`}
-                  >
-                    <Icon size={17} />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </nav>
+          <div className={styles.menuScroll}>
+            <PlanCard {...planCard} />
+            <SideMenu {...menuProps} />
+          </div>
 
-            <div className={styles.sidebarFooter}>
-              <InstallAppButton variant="sidebar" />
-              <button
-                type="button"
-                onClick={handleLogout}
-                className={styles.logoutButton}
-              >
-                <LogOut size={17} /> Logout
-              </button>
-            </div>
+          <div className={styles.bottomNav}>
+            <button type="button" onClick={logout} className={styles.logoutButton}>
+              <LogOut size={18} aria-hidden="true" /> Logout
+            </button>
           </div>
         </aside>
 
         <main className={styles.main}>
-          <Topbar
-            title="School Dashboard"
-            subtitle="Manage your job postings and track applicants."
-            notificationBell={<NotificationBell center={notificationCenter} />}
-            fallbackName={schoolName}
-            onSettingsClick={() => navigate("/school/settings")}
-            onProfileClick={() => navigate(currentUser.isMember ? "/school/view-profile" : "/school/profile")}
-            profileLabel={currentUser.isMember ? "View Institute Profile" : "Institute Profile"}
-            onLogout={handleLogout}
-          />
-
-          <div className={styles.mobileNavWrap}>
-            <div className={styles.mobileNavBar}>
-              <BrandLogo height={30} className={styles.mobileNavLogo} />
-              <span className={styles.mobileNavTitle}>
-                {sidebarItems.find((item) => item.path === location.pathname)?.label || "Menu"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen((o) => !o)}
-                aria-label="Toggle navigation menu"
-                aria-expanded={mobileNavOpen}
-                className={styles.mobileNavToggle}
-              >
-                {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
-            </div>
-
-            {mobileNavOpen && (
-              <div className={styles.mobileNavMenu}>
-                {sidebarItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = location.pathname === item.path || location.pathname.startsWith(item.path + '/');
-                  return (
-                    <button
-                      key={item.path}
-                      type="button"
-                      onClick={() => navigate(item.path)}
-                      className={`${styles.mobileNavButton} ${
-                        isActive ? styles.mobileNavButtonActive : ""
-                      }`}
-                    >
-                      <Icon size={17} />
-                      {item.label}
-                    </button>
-                  );
-                })}
-                <button type="button" onClick={handleLogout} className={styles.mobileNavButton}>
-                  <LogOut size={17} />
-                  Logout
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className={styles.outletWrap}>
-            <Outlet context={outletCtx} />
-          </div>
+          <NotificationCenter center={notifications} />
+          <Outlet context={outletCtx} />
         </main>
       </div>
     </div>

@@ -8,13 +8,14 @@ import { inputClass, labelClass } from "../../lib/formStyles";
 import { Input } from "@cloudstrytech/ui-components";
 import SearchSelect from "../../components/ui/SearchSelect";
 import { validateFields } from "../../lib/textValidation";
-import { updateJob, deleteJob, changeJobStatus } from "../../services/jobService";
+import { updateJob, deleteJob } from "../../services/jobService";
 import { useLists } from "../../features/lists/useLists";
 import styles from "./styles/SchoolJobDetail.module.css";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
 import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
-import { showError, showSuccess, showWarning } from "../../features/notifications/messages";
+import { useJobStatus } from "../../features/school/useJobStatus";
+import { showError, showWarning } from "../../features/notifications/messages";
 // Older jobs were saved with the Edit form's former labels.
 const LEGACY_ROLE = {
   teaching: "Teacher",
@@ -68,7 +69,7 @@ const SchoolJobDetail = () => {
   const navigate = useNavigate();
   const { jobs, setJobs, applicants, interviews } = useOutletContext();
 
-  const [statusSaving, setStatusSaving] = useState(false);
+  const { saving: statusSaving, setJobStatus } = useJobStatus(setJobs);
   // Shared Candidate Profile panel, opened by clicking an applicant.
   const [profileId, setProfileId] = useState(null);
   // "Copy Link": shows "Copied" on the button for a moment instead of an alert.
@@ -96,58 +97,16 @@ const SchoolJobDetail = () => {
         <p className={styles.notFoundText}>Job not found.</p>
         <button type="button" onClick={() => navigate("/school/manage-jobs")}
           className={styles.notFoundBtn}>
-          Back to Manage Jobs
+          Back to Jobs
         </button>
       </div>
     );
   }
 
-  const candidates = applicants.filter((a) => a.jobTitle === job.title);
+  const candidates = applicants.filter((a) => a.jobId === job.id);
   const shortlisted = candidates.filter((a) => a.status === "Shortlisted").length;
   const rejected = candidates.filter((a) => a.status === "Rejected").length;
   const ivCount = interviews.filter((iv) => iv.jobTitle === job.title).length;
-
-  // Status changes go to the job service (POST /jobs/status). Its rules: ACTIVE needs the
-  // job approved by SkoolJobs; only a Draft (or a rejected job, which is a Draft) can be sent
-  // for approval; only an Active job can be paused; any job can be closed.
-  const STATUS_API = { Active: "ACTIVE", Paused: "PAUSED", Closed: "CLOSED", "Pending Approval": "PENDING_APPROVAL" };
-  const statusErrorMessage = (error, target) => {
-    const message = error?.response?.data?.message || "";
-    if (/not approved/i.test(message)) {
-      return "This job isn't approved by SkoolJobs yet, so it can't go live. It becomes active once it's approved.";
-    }
-    if (error?.response?.status === 409 && message) return `Can't change the status: ${message}`;
-    if (error?.response?.status === 403) return "You don't have permission to change this job's status.";
-    if (!error?.response) return "Couldn't reach the job service. Check your connection and try again.";
-    return message ? `Couldn't change the status to ${target}: ${message}` : `Couldn't change the status to ${target}. Please try again.`;
-  };
-  const setJobStatus = async (status) => {
-    const apiStatus = STATUS_API[status];
-    if (!apiStatus || statusSaving) return;
-    // Drafts saved before drafts went to the job service exist only in this browser (a
-    // numeric id, not the service's UUID): the service can't find them (JOB_002).
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(job.id))) {
-      showWarning(
-        "This draft was only saved on this device, not on SkoolJobs, so it can't be sent for approval. " +
-          "Please create it again from Post a New Job: drafts are now saved on SkoolJobs.",
-      );
-      return;
-    }
-    if (status === "Closed" && !window.confirm("Close this job? Teachers won't be able to apply any more.")) return;
-    const previous = job.status;
-    setStatusSaving(true);
-    setJobs((p) => p.map((j) => (j.id === job.id ? { ...j, status } : j)));
-    try {
-      await changeJobStatus(job.id, apiStatus);
-      if (status === "Pending Approval") showSuccess("Sent to SkoolJobs for approval. The job goes live once it's approved.");
-    } catch (error) {
-      console.error("Failed to change job status:", error);
-      setJobs((p) => p.map((j) => (j.id === job.id ? { ...j, status: previous } : j)));
-      showError(statusErrorMessage(error, status));
-    } finally {
-      setStatusSaving(false);
-    }
-  };
 
   const handleDelete = async () => {
     if (!window.confirm("Permanently delete this job? This cannot be undone.")) return;
@@ -248,7 +207,7 @@ const SchoolJobDetail = () => {
           onClick={() => navigate("/school/manage-jobs")}
           className={styles.backBtn}
         >
-          <ArrowLeft size={16} /> Back to Manage Jobs
+          <ArrowLeft size={16} /> Back to Jobs
         </button>
 
         <div className={styles.headerRow}>
@@ -333,7 +292,7 @@ const SchoolJobDetail = () => {
                     className={styles.candidateStatus}
                     style={applicantStatusChipStyle[a.status] || { backgroundColor: "#f1f5f9", color: "#64748b" }}
                   >
-                    {a.status}
+                    {a.stage}
                   </span>
                 </button>
               ))}
@@ -367,19 +326,19 @@ const SchoolJobDetail = () => {
             <h3 className={styles.statusCardTitle}>Hiring Status</h3>
             <div className={styles.statusBtnGroup}>
               {job.status === "Paused" && (
-                <button type="button" onClick={() => void setJobStatus("Active")} disabled={statusSaving}
+                <button type="button" onClick={() => void setJobStatus(job, "Active")} disabled={statusSaving}
                   className={`${styles.statusBtnBase} ${styles.btnActivate}`}>
                   <PlayCircle size={16} /> Resume Hiring
                 </button>
               )}
               {job.status === "Active" && (
-                <button type="button" onClick={() => void setJobStatus("Paused")} disabled={statusSaving}
+                <button type="button" onClick={() => void setJobStatus(job, "Paused")} disabled={statusSaving}
                   className={`${styles.statusBtnBase} ${styles.btnPause}`}>
                   <PauseCircle size={16} /> Pause Hiring
                 </button>
               )}
               {(job.status === "Draft" || job.status === "Rejected") && (
-                <button type="button" onClick={() => void setJobStatus("Pending Approval")} disabled={statusSaving}
+                <button type="button" onClick={() => void setJobStatus(job, "Pending Approval")} disabled={statusSaving}
                   className={`${styles.statusBtnBase} ${styles.btnPublish}`}>
                   <Send size={16} /> Send for Approval
                 </button>
@@ -388,7 +347,7 @@ const SchoolJobDetail = () => {
                 <p className={styles.statusNote}>Waiting for approval by SkoolJobs. It goes live once approved.</p>
               )}
               {job.status !== "Closed" && job.status !== "Expired" && (
-                <button type="button" onClick={() => void setJobStatus("Closed")} disabled={statusSaving}
+                <button type="button" onClick={() => void setJobStatus(job, "Closed")} disabled={statusSaving}
                   className={`${styles.statusBtnBase} ${styles.btnClose}`}>
                   <XCircle size={16} /> Close Job
                 </button>

@@ -1,0 +1,78 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: min(30rem, 80vw);
+}
+
+.jobs {
+  display: flex;
+  max-height: 16rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.jobs legend {
+  margin-bottom: 0.375rem;
+}
+
+.job {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.625rem 0.75rem;
+  cursor: pointer;
+}
+
+.jobChosen {
+  border-color: var(--color-primary);
+  background-color: var(--color-light);
+}
+
+.job strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: var(--text-base);
+  color: var(--color-heading);
+}
+
+.jobMeta {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.field textarea {
+  min-height: 6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  padding: 0.625rem 0.75rem;
+  font-size: var(--text-base);
+}
+
+.hint {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.error {
+  font-size: var(--text-base);
+  color: var(--color-danger);
+}

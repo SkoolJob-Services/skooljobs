@@ -1,17 +1,23 @@
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
 import { Button, Input } from "@cloudstrytech/ui-components";
 import SearchSelect from "../../components/ui/SearchSelect";
 
 import {
-  Calendar, Clock, Link2, MapPin, MessageCircle,
+  Calendar, Link2, MapPin, MessageCircle,
   PhoneCall, Video, X,
 } from "lucide-react";
 import { validateFields } from "../../lib/textValidation";
 import { useLists } from "../../features/lists/useLists";
 import { ListsNotice } from "../../features/lists/ListsNotice";
 import { INTERVIEW_STATUS_OPTIONS } from "../../lib/statusOptions";
+import { ListRow, StatusChip } from "../../components/portal/ListRow";
+import { PageHeader } from "../../components/portal/PageHeader";
+import { PageTabs } from "../../components/portal/PageTabs";
+import { statusTabs } from "../../features/school/nav/schoolMenu";
+import { formatDay } from "../../lib/formatDay";
+import pages from "./styles/SchoolPages.module.css";
 import styles from "./styles/SchoolInterviews.module.css";
 
 import { PersonAvatar } from "../../components/PersonAvatar";
@@ -26,12 +32,8 @@ const MODE_META = {
 // Reminders are only relevant for Online interviews
 const REMINDERS_ENABLED_MODES = ["Online"];
 
-const statusColor = {
-  Scheduled: styles.statusScheduled,
-  Confirmed: styles.statusConfirmed,
-  Completed: styles.statusCompleted,
-  Cancelled: styles.statusCancelled,
-};
+const STATUSES = INTERVIEW_STATUS_OPTIONS.map((option) => option.value);
+const SHORTLISTED = "shortlisted";
 
 const blankForm = {
   round: "1st Round",
@@ -63,6 +65,8 @@ const SchoolInterviews = () => {
   // Interviews live on the application (application service): the teacher sees them on their
   // Interviews page.
   const { applicants, interviews, saveInterview, setInterviewStatus } = useOutletContext();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   // Clicking a candidate opens the shared Candidate Profile panel on this page.
   const [profileId, setProfileId] = useState(null);
   const openCandidate = (id) => {
@@ -90,6 +94,17 @@ const SchoolInterviews = () => {
     setForm(blankForm);
     setEditingId(null);
   };
+
+  // ?schedule=<applicant> (Applicants page): opens the form for that candidate once.
+  const requested = searchParams.get("schedule");
+  const [openedFromUrl, setOpenedFromUrl] = useState(null);
+  if (requested && openedFromUrl !== requested) {
+    const applicant = shortlisted.find((a) => String(a.id) === requested);
+    if (applicant) {
+      setOpenedFromUrl(requested);
+      if (!scheduledIds.has(applicant.id)) openSchedule(applicant);
+    }
+  }
 
   const openEdit = (iv) => {
     const applicant = applicants.find((a) => a.id === iv.candidateId) || {
@@ -157,175 +172,123 @@ const SchoolInterviews = () => {
     await updateStatus(id, "Cancelled");
   };
 
+  const tabs = [
+    ...statusTabs(interviews, STATUSES),
+    { id: SHORTLISTED, label: "Shortlisted Candidates", count: shortlisted.length },
+  ];
+  const chosen = searchParams.get("tab");
+  const defaultTab = interviews.length === 0 && shortlisted.length > 0 ? SHORTLISTED : "all";
+  const tab = tabs.some((t) => t.id === chosen) ? chosen : defaultTab;
+  const shown = tab === "all" ? interviews : interviews.filter((iv) => iv.status === tab);
+
+  const interviewRow = (iv) => (
+    <ListRow
+      key={iv.id}
+      avatar={
+        <PersonAvatar
+          src={applicants.find((a) => a.id === iv.candidateId)?.avatar}
+          name={iv.candidateName}
+          className={pages.avatar}
+        />
+      }
+      title={iv.candidateName}
+      status={iv.status}
+      onOpen={() => openCandidate(iv.candidateId)}
+      lines={[
+        iv.jobTitle,
+        [
+          `${formatDay(iv.date)}, ${iv.time}`,
+          iv.duration,
+          iv.mode === "Online" ? iv.onlinePlatform || "Online" : iv.mode,
+          iv.round,
+          iv.interviewer,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        iv.notesForCandidate && `Note: ${iv.notesForCandidate}`,
+      ]}
+    >
+      <div className={styles.statusSelect} data-keep>
+        <SearchSelect value={iv.status} onChange={(v) => updateStatus(iv.id, v)} options={INTERVIEW_STATUS_OPTIONS} />
+      </div>
+      <Button variant="outlined" type="button" onClick={() => openEdit(iv)}>
+        Edit
+      </Button>
+      {iv.status === "Scheduled" && (
+        <Button variant="outlined" type="button" onClick={() => updateStatus(iv.id, "Confirmed")}>
+          Confirm
+        </Button>
+      )}
+      <Button
+        variant="outlined"
+        type="button"
+        onClick={() => deleteInterview(iv.id)}
+        disabled={iv.status === "Cancelled"}
+      >
+        Cancel
+      </Button>
+    </ListRow>
+  );
+
+  const candidateRow = (a) => (
+    <ListRow
+      key={a.id}
+      avatar={<PersonAvatar src={a.avatar} name={a.name} className={pages.avatar} />}
+      title={a.name}
+      onOpen={() => openCandidate(a.id)}
+      lines={[a.jobTitle, [a.subject, a.experience].filter(Boolean).join(" · ")]}
+    >
+      {scheduledIds.has(a.id) ? (
+        <StatusChip status="Scheduled" />
+      ) : (
+        <Button type="button" variant="filled" onClick={() => openSchedule(a)}>
+          Schedule Interview
+        </Button>
+      )}
+    </ListRow>
+  );
+
+  const content = () => {
+    if (tab === SHORTLISTED) {
+      return shortlisted.length > 0 ? (
+        <div className={pages.list}>{shortlisted.map(candidateRow)}</div>
+      ) : (
+        <div className={pages.emptyState}>
+          <Calendar size={40} className={pages.emptyIcon} aria-hidden="true" />
+          <p>No shortlisted candidates yet. Shortlist candidates on the Applicants page first.</p>
+          <Button type="button" variant="outlined" onClick={() => navigate("/school/all-applicants")}>
+            Go to Applicants
+          </Button>
+        </div>
+      );
+    }
+    if (shown.length > 0) return <div className={pages.list}>{shown.map(interviewRow)}</div>;
+    if (interviews.length > 0) return <p className={pages.message}>No interviews with this status.</p>;
+    return (
+      <div className={pages.emptyState}>
+        <Calendar size={40} className={pages.emptyIcon} aria-hidden="true" />
+        <p>No interviews scheduled yet. Shortlisted candidates can be scheduled for an interview.</p>
+      </div>
+    );
+  };
+
   return (
-    <div className={styles.page}>
-      <h2 className={styles.title}>Interview Schedule</h2>
+    <div className={pages.page}>
+      <PageHeader
+        title="Interviews"
+        description="Schedule interviews with shortlisted candidates and keep their status up to date."
+      />
       <ListsNotice lists={lists} />
 
-      {/* ── Shortlisted candidates ─────────────────────────────────────────── */}
-      <div className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h3 className={styles.cardHeaderTitle}>Shortlisted Candidates</h3>
-          <p className={styles.cardHeaderSubtitle}>
-            Only shortlisted candidates can be scheduled for an interview.
-          </p>
-        </div>
-
-        {shortlisted.length === 0 ? (
-          <p className={styles.emptyMessage}>
-            No shortlisted candidates yet. Go to All Applicants and shortlist candidates first.
-          </p>
-        ) : (
-          <div className={styles.tableScroll}>
-            <table className={styles.tableShortlisted}>
-              <thead className={styles.tableHead}>
-                <tr>
-                  <th className={styles.th}>Candidate</th>
-                  <th className={styles.th}>Job Title</th>
-                  <th className={styles.th}>Subject</th>
-                  <th className={styles.th}>Experience</th>
-                  <th className={styles.th}>Interview</th>
-                </tr>
-              </thead>
-              <tbody className={styles.tableBody}>
-                {shortlisted.map((a) => {
-                  const isScheduled = scheduledIds.has(a.id);
-                  return (
-                    <tr key={a.id} className={styles.tr}>
-                      <td className={styles.td}>
-                        <button
-                          type="button"
-                          className={`${styles.candidateCell} ${styles.candidateLink}`}
-                          onClick={() => openCandidate(a.id)}
-                          title={`View ${a.name}'s profile`}
-                        >
-                          <PersonAvatar src={a.avatar} name={a.name} className={styles.candidateAvatar} />
-                          <span className={styles.candidateName}>{a.name}</span>
-                        </button>
-                      </td>
-                      <td className={styles.tdMuted}>{a.jobTitle}</td>
-                      <td className={styles.tdMuted}>{a.subject}</td>
-                      <td className={styles.tdMuted}>{a.experience}</td>
-                      <td className={styles.td}>
-                        {isScheduled ? (
-                          <span className={styles.scheduledBadge}>
-                            Scheduled ✓
-                          </span>
-                        ) : (
-                          <Button
-                            type="button"
-                            onClick={() => openSchedule(a)}
-                          >
-                            <Calendar size={13} /> Schedule Interview
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* ── Scheduled interviews list ──────────────────────────────────────── */}
-      {interviews.length > 0 && (
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <h3 className={styles.cardHeaderTitle}>All Scheduled Interviews</h3>
-          </div>
-          <div className={styles.tableScroll}>
-            <table className={styles.tableScheduled}>
-              <thead className={styles.tableHead}>
-                <tr>
-                  <th className={styles.th}>Candidate</th>
-                  <th className={styles.th}>Role</th>
-                  <th className={styles.th}>Date &amp; Time</th>
-                  <th className={styles.th}>Mode</th>
-                  <th className={styles.th}>Round</th>
-                  <th className={styles.th}>Status</th>
-                  <th className={styles.th}>Actions</th>
-                </tr>
-              </thead>
-              <tbody className={styles.tableBody}>
-                {interviews.map((iv) => (
-                  <tr key={iv.id} className={styles.tr}>
-                    <td className={styles.tdBold}>
-                      <button
-                        type="button"
-                        className={`${styles.candidateLink} ${styles.candidateLinkText}`}
-                        onClick={() => openCandidate(iv.candidateId)}
-                        title={`View ${iv.candidateName}'s profile`}
-                      >
-                        {iv.candidateName}
-                      </button>
-                    </td>
-                    <td className={styles.tdMuted}>{iv.jobTitle}</td>
-                    <td className={styles.td}>
-                      <div className={styles.dateTimeCell}>
-                        <Calendar size={13} className={styles.dateTimeIcon} /> {iv.date}
-                        <Clock size={13} className={styles.timeIcon} /> {iv.time}
-                      </div>
-                    </td>
-                    <td className={styles.td}>
-                      <span className={styles.modeCell}>
-                        {iv.mode === "Online" && iv.onlinePlatform === "WhatsApp Video Call" && <MessageCircle size={13} className={styles.modeIconGreen} />}
-                        {iv.mode === "Online" && iv.onlinePlatform !== "WhatsApp Video Call" && <Video size={13} className={styles.modeIconBlue} />}
-                        {iv.mode === "In-Person" && <MapPin size={13} className={styles.modeIconOrange} />}
-                        {iv.mode === "Telephonic" && <PhoneCall size={13} className={styles.modeIconGreen} />}
-                        {iv.mode === "Online" ? iv.onlinePlatform || "Online" : iv.mode}
-                      </span>
-                    </td>
-                    <td className={styles.tdMuted}>{iv.round}</td>
-                    <td className={styles.td}>
-                      <SearchSelect
-                        value={iv.status}
-                        onChange={(v) => updateStatus(iv.id, v)}
-                        options={INTERVIEW_STATUS_OPTIONS}
-                        className={`${styles.statusSelect} ${statusColor[iv.status] || styles.statusCompleted}`}
-                      />
-                    </td>
-                    <td className={styles.td}>
-                      <div className={styles.rowActions}>
-                        <Button
-                          variant="outlined"
-                          startIcon="pencilIcon"
-                          type="button"
-                          onClick={() => openEdit(iv)}
-                        >
-                          Edit
-                        </Button>
-
-                        {iv.status === "Scheduled" && (
-                          <Button
-                            variant="outlined"
-                            startIcon="checkCircleIcon"
-                            type="button"
-                            onClick={() => updateStatus(iv.id, "Confirmed")}
-                          >
-                            Confirm
-                          </Button>
-                        )}
-
-                        <Button
-                          variant="outlined"
-                          startIcon="xCircleIcon"
-                          type="button"
-                          onClick={() => deleteInterview(iv.id)}
-                          disabled={iv.status === "Cancelled"}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <section className={pages.section}>
+        <PageTabs
+          tabs={tabs}
+          active={tab}
+          onChange={(id) => setSearchParams({ tab: id }, { replace: true })}
+          label="Interview status"
+        />
+        {content()}
+      </section>
 
       {/* ══ Schedule / Edit modal ════════════════════════════════════════════ */}
       {schedulingFor && (

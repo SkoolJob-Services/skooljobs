@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { schoolProfileCompletion } from "../../lib/schoolProfileCompletion";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "../../features/auth/AuthContext";
-import { profileSections } from "../../lib/schooldata";
-import { Button, Input, useSnackbar } from "@cloudstrytech/ui-components";
+import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import { Button, Input } from "@cloudstrytech/ui-components";
 import SearchSelect from "../../components/ui/SearchSelect";
 import { toOptions } from "../../lib/selectOptions";
 import { useLists } from "../../features/lists/useLists";
@@ -26,81 +23,12 @@ import {
 } from "../../lib/schoolTimings";
 import { isTenDigitNumber } from "../../lib/contact";
 import { PhoneNumberInput } from "../../components/PhoneNumberInput";
-import {
-  ArrowLeft,
-  BriefcaseBusiness,
-  Building2,
-  Calendar,
-  Camera,
-  CreditCard,
-  Eye,
-  Heart,
-  ImageIcon,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Package,
-  PlusCircle,
-  Settings,
-  Upload,
-  Users,
-  X,
-} from "lucide-react";
-import { showError, showWarning } from "../../features/notifications/messages";
-
-const sidebarItems = [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    route: "/school/dashboard",
-  },
-  { id: "companyProfile", label: "Institute Profile", icon: Building2 },
-  { id: "viewProfile", label: "View Profile", icon: Eye, route: "/school/view-profile" },
-  {
-    id: "postJob",
-    label: "Post a New Job",
-    icon: PlusCircle,
-    route: "/school/post-job",
-  },
-  {
-    id: "manageJobs",
-    label: "Manage Jobs",
-    icon: BriefcaseBusiness,
-    route: "/school/manage-jobs",
-  },
-  {
-    id: "allApplicants",
-    label: "All Applicants",
-    icon: Users,
-    route: "/school/all-applicants",
-  },
-  { id: "interviews", label: "Interviews", icon: Calendar, route: "/school/interviews" },
-  {
-    id: "savedCandidates",
-    label: "Saved Candidates",
-    icon: Heart,
-    route: "/school/saved-candidates",
-  },
-  {
-    id: "packages",
-    label: "Packages",
-    icon: Package,
-    route: "/school/packages",
-  },
-  {
-    id: "transactions",
-    label: "Transactions",
-    icon: CreditCard,
-    route: "/school/transactions",
-  },
-  {
-    id: "settings",
-    label: "Settings",
-    icon: Settings,
-    route: "/school/settings",
-  },
-];
+import { Building2, Camera, ImageIcon, Upload, X } from "lucide-react";
+import { PageHeader } from "../../components/portal/PageHeader";
+import { DiscardDialog } from "../../components/portal/DiscardDialog";
+import { PageTabs } from "../../components/portal/PageTabs";
+import { SETTINGS_TABS, TEAM_TAB } from "../../features/school/nav/schoolMenu";
+import { showError, showSuccess, showWarning } from "../../features/notifications/messages";
 
 const establishmentYears = toOptions(
   Array.from({ length: 76 }, (_, i) => String(2025 - i)),
@@ -126,8 +54,7 @@ const Field = ({ label, required, error, children }) => (
 const SchoolProfile = () => {
   const lists = useLists("school");
   const navigate = useNavigate();
-  const { signOut } = useAuth();
-  const snackbar = useSnackbar();
+  const { setLeaveGuard } = useOutletContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSection = searchParams.get("section") || "basic";
   const setActiveSection = (id) =>
@@ -139,7 +66,9 @@ const SchoolProfile = () => {
       },
       { replace: true },
     );
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Something was changed since the last load or save: leaving asks "Discard changes?" first.
+  const [edited, setEdited] = useState(false);
+  const [leaving, setLeaving] = useState(null);
   const [logoImage, setLogoImage] = useState(null);
   const [coverImage, setCoverImage] = useState(null);
   const [galleryImages, setGalleryImages] = useState([]);
@@ -213,9 +142,6 @@ const SchoolProfile = () => {
     addressLane1: "",
     addressLane2: "",
   });
-  // Name shown in the sidebar: what is typed, else the saved name.
-  const schoolName = formData.companyName || currentUser.companyName || currentUser.schoolName || "Your school";
-
   // The caller's own school comes from the server (GET /school-profiles/me),
   // never from localStorage. Save updates that school; schools are only created
   // by a ADMIN invitation, so there is no create from this page.
@@ -303,13 +229,20 @@ const SchoolProfile = () => {
     };
   }, []);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  /** Every change the user makes to the form (loading the profile uses setFormData). */
+  const editForm = (change) => {
+    setEdited(true);
+    setFormData(change);
   };
 
-  const setField = (name, value) =>
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setField(name, value);
+  };
+
+  const setField = (name, value) => {
+    editForm((prev) => ({ ...prev, [name]: value }));
+  };
 
   // Checked files are uploaded to document-management straight away; "Save" then stores
   // their references in the profile (logoUrl, coverImageUrl, galleryImageUrls).
@@ -324,6 +257,7 @@ const SchoolProfile = () => {
     try {
       const refs = [];
       for (const file of files) refs.push(await uploadDocumentRef({ ownerId, documentType, file }));
+      setEdited(true);
       return refs;
     } catch (error) {
       console.error(`Failed to upload ${kind} image:`, error);
@@ -379,17 +313,16 @@ const SchoolProfile = () => {
     }
   };
 
-  const handleNavClick = (item) => {
-    if (item.route) navigate(item.route);
+  // The menu, the top bar and the "Team & Account" tab ask here before they leave this page.
+  const askBeforeLeaving = (proceed) => {
+    if (edited) setLeaving(() => proceed);
+    else proceed();
   };
+  useEffect(() => {
+    setLeaveGuard(askBeforeLeaving);
+  });
+  useEffect(() => () => setLeaveGuard(null), [setLeaveGuard]);
 
-  // Ends the signup-service session (POST /auth/logout) and clears "currentUser".
-  const handleLogout = async () => {
-    // To the website home page first: ending the session while still on a protected page
-    // would make its route guard send the user to /login instead.
-    navigate("/", { replace: true });
-    await signOut();
-  };
   /** First problem in the whole form (every section is saved together): [section, message]. */
   const firstProblem = () => {
     if (!formData.companyName?.trim()) return ["basic", "Institute Name is required."];
@@ -479,7 +412,8 @@ const SchoolProfile = () => {
       await updateSchoolProfile(payload);
       rememberSavedSchoolProfile({ ...loadedProfile, ...payload });
       setLoadedProfile({ ...loadedProfile, ...payload });
-      snackbar.show({ message: "Profile saved.", type: "success" });
+      // The service confirms the save with a pushed message too.
+      showSuccess("Profile saved successfully", { confirmedBy: "UPDATE_SCHOOL_PROFILE" });
       navigate("/school/view-profile");
     } catch (error) {
       console.error("API Error:", error);
@@ -497,10 +431,6 @@ const SchoolProfile = () => {
     if (loadedProfile) applyProfile(loadedProfile);
     navigate("/school/view-profile");
   };
-
-  // Profile completion: one shared calculation from the saved profile, so it
-  // matches on every school screen (and doesn't jump while editing).
-  const completionPct = schoolProfileCompletion(loadedProfile);
 
   // ─── Render Basic Info ─────────────────────────────────────────────────────
 
@@ -571,7 +501,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.firstName}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 firstName: value,
               }))
@@ -582,7 +512,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.lastName}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 lastName: value,
               }))
@@ -593,7 +523,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.companyName}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 companyName: value,
               }))
@@ -604,7 +534,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.email}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 email: value,
               }))
@@ -627,7 +557,7 @@ const SchoolProfile = () => {
             value={formData.phone}
             aria-label="Phone"
             onChange={(digits) =>
-              setFormData((prev) => ({ ...prev, phone: digits }))
+              editForm((prev) => ({ ...prev, phone: digits }))
             }
           />
         </Field>
@@ -635,7 +565,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.website}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 website: value,
               }))
@@ -727,7 +657,7 @@ const SchoolProfile = () => {
               value={formData.schoolTimings}
               maxLength={SCHOOL_TIMINGS_MAX_LENGTH}
               onChange={(value) =>
-                setFormData((prev) => ({
+                editForm((prev) => ({
                   ...prev,
                   // Only characters a timing can have: no "@", no other symbols.
                   schoolTimings: sanitizeSchoolTimings(value),
@@ -789,11 +719,10 @@ const SchoolProfile = () => {
                 />
                 <button
                   type="button"
-                  onClick={() =>
-                    setGalleryImages((prev) =>
-                      prev.filter((_, idx) => idx !== i),
-                    )
-                  }
+                  onClick={() => {
+                    setEdited(true);
+                    setGalleryImages((prev) => prev.filter((_, idx) => idx !== i));
+                  }}
                   className={styles.galleryRemoveBtn}
                 >
                   <X size={12} />
@@ -887,7 +816,7 @@ const SchoolProfile = () => {
               <Input
                 value={formData.alternateEmail}
                 onChange={(value) =>
-                  setFormData((prev) => ({
+                  editForm((prev) => ({
                     ...prev,
                     alternateEmail: value,
                   }))
@@ -912,7 +841,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.facebook}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 facebook: value,
               }))
@@ -925,7 +854,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.twitter}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 twitter: value,
               }))
@@ -938,7 +867,7 @@ const SchoolProfile = () => {
             <Input
               value={formData.linkedin}
               onChange={(value) =>
-                setFormData((prev) => ({
+                editForm((prev) => ({
                   ...prev,
                   linkedin: value,
                 }))
@@ -966,6 +895,7 @@ const SchoolProfile = () => {
         if (cancelled) return;
         if (data[0].Status === "Success" && data[0].PostOffice?.length > 0) {
           const po = data[0].PostOffice[0];
+          // Not an edit by itself: this also runs for the saved PIN code when the page opens.
           setFormData((p) => ({
             ...p,
             state: po.State,
@@ -1032,7 +962,7 @@ const SchoolProfile = () => {
 
   const handleSelectLocality = (po) => {
     const cleanName = po.Name.replace(/\s*(S\.O|B\.O|H\.O)$/i, "").trim();
-    setFormData((p) => ({
+    editForm((p) => ({
       ...p,
       area: cleanName,
       city: po.District,
@@ -1119,7 +1049,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.area}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 area: value,
               }))
@@ -1132,7 +1062,7 @@ const SchoolProfile = () => {
           <Input
             value={formData.city}
             onChange={(value) =>
-              setFormData((prev) => ({
+              editForm((prev) => ({
                 ...prev,
                 city: value,
               }))
@@ -1157,7 +1087,7 @@ const SchoolProfile = () => {
               value={formData.postalCode}
               onChange={(value) => {
                 setPincodeError("");
-                setFormData((prev) => ({
+                editForm((prev) => ({
                   ...prev,
                   postalCode: value,
                 }));
@@ -1185,7 +1115,7 @@ const SchoolProfile = () => {
             <Input
               value={formData.addressLane1}
               onChange={(value) =>
-                setFormData((prev) => ({
+                editForm((prev) => ({
                   ...prev,
                   addressLane1: value,
                 }))
@@ -1200,7 +1130,7 @@ const SchoolProfile = () => {
             <Input
               value={formData.addressLane2}
               onChange={(value) =>
-                setFormData((prev) => ({
+                editForm((prev) => ({
                   ...prev,
                   addressLane2: value,
                 }))
@@ -1220,90 +1150,9 @@ const SchoolProfile = () => {
     return renderBasicInfo();
   };
 
-  // ─── Sidebar ───────────────────────────────────────────────────────────────
-
-  const sidebarInner = (
-    <div className={styles.sidebarInner}>
-      <div className={styles.sidebarHeader}>
-        <div className={styles.sidebarLogoBox}>
-          {logoImage ? (
-            <DocumentImage
-              src={logoImage}
-              alt="logo"
-              className={styles.sidebarLogoImg}
-            />
-          ) : (
-            <Building2 size={22} className={styles.sidebarLogoIcon} />
-          )}
-        </div>
-        <div className={styles.sidebarNameCol}>
-          <p className={styles.sidebarSchoolName}>
-            {schoolName}
-          </p>
-          <p className={styles.sidebarAccountLabel}>School Account</p>
-        </div>
-      </div>
-
-      {/* Profile completion indicator */}
-      <div className={styles.completionBox}>
-        <div className={styles.completionRow}>
-          <span>Profile Completion</span>
-          <span className={styles.completionPct}>{completionPct}%</span>
-        </div>
-        <div className={styles.completionBarTrack}>
-          <div
-            className={styles.completionBarFill}
-            style={{ width: `${completionPct}%` }}
-          />
-        </div>
-        {completionPct < 100 && (
-          <p className={styles.completionRemaining}>
-            {100 - completionPct}% remaining to complete profile
-          </p>
-        )}
-      </div>
-
-      <nav className={styles.sidebarNav}>
-        {sidebarItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = item.id === "companyProfile";
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleNavClick(item)}
-              className={`${styles.navItem} ${isActive ? styles.navItemActive : ""}`}
-            >
-              <Icon size={17} />
-              {item.label}
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className={styles.sidebarFooter}>
-        <button
-          type="button"
-          onClick={() => navigate("/school/dashboard")}
-          className={styles.footerNavItem}
-        >
-          <ArrowLeft size={17} /> Back to Dashboard
-        </button>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className={styles.footerNavItem}
-        >
-          <LogOut size={17} /> Logout
-        </button>
-        {/* Delete Profile moved to Settings page — no longer in sidebar */}
-      </div>
-    </div>
-  );
-
   if (loadError) {
     return (
-      <div className={styles.pageWrap} role="alert">
+      <div className={styles.contentCard} role="alert">
         <p>Couldn't load your school profile. Please check your connection and try again.</p>
         <Button type="button" onClick={() => window.location.reload()}>
           Try again
@@ -1314,7 +1163,7 @@ const SchoolProfile = () => {
 
   if (schoolPending) {
     return (
-      <div className={styles.pageWrap} role="status">
+      <div className={styles.contentCard} role="status">
         <p>Your school is being set up from your invitation. This can take a moment.</p>
         <Button type="button" onClick={() => window.location.reload()}>
           Refresh
@@ -1324,100 +1173,56 @@ const SchoolProfile = () => {
   }
 
   return (
-    <div className={styles.pageWrap}>
-      <form onSubmit={handleSubmit} className={styles.formLayout}>
-        <aside className={styles.aside}>
-          {sidebarInner}
-        </aside>
+    <div className={styles.page}>
+      <PageHeader
+        title="School Settings"
+        description="Keep your school information up to date to attract the best candidates."
+      >
+        <Button
+          type="button"
+          variant="outlined"
+          onClick={() => askBeforeLeaving(() => navigate("/school/view-profile"))}
+        >
+          View Profile
+        </Button>
+      </PageHeader>
 
-        <main className={styles.main}>
-          <div className={styles.headerCard}>
-            <p className={styles.headerEyebrow}>
-              Employer Workspace
-            </p>
-            <h1 className={styles.headerTitle}>
-              School Profile
-            </h1>
-            <p className={styles.headerSubtitle}>
-              Keep your school information up to date to attract the best
-              candidates.
-            </p>
-          </div>
+      <form onSubmit={handleSubmit} className={styles.contentCard}>
+        <PageTabs
+          tabs={SETTINGS_TABS}
+          active={activeSection}
+          onChange={(id) =>
+            id === TEAM_TAB ? askBeforeLeaving(() => navigate("/school/settings")) : setActiveSection(id)
+          }
+          label="School settings"
+        />
+        <ListsNotice lists={lists} />
+        {renderActiveSection()}
 
-          <div className={styles.sectionNavDesktop}>
-            {profileSections.map((section) => {
-              const isActive = activeSection === section.id;
-              return (
-                <button
-                  key={section.id}
-                  type="button"
-                  onClick={() => setActiveSection(section.id)}
-                  className={`${styles.sectionTabBtn} ${isActive ? styles.sectionTabBtnActive : ""}`}
-                >
-                  {section.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className={styles.mobileNavWrap}>
-            <div className={styles.mobileNavBar}>
-              <span className={styles.mobileNavLabel}>
-                {profileSections.find((section) => section.id === activeSection)?.label || "Menu"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen((o) => !o)}
-                aria-label="Toggle navigation menu"
-                aria-expanded={mobileNavOpen}
-                className={styles.mobileNavToggleBtn}
-              >
-                {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
-            </div>
-
-            {mobileNavOpen && (
-              <div className={styles.mobileNavDropdown}>
-                {profileSections.map((section) => {
-                  const isActive = activeSection === section.id;
-                  return (
-                    <button
-                      key={section.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveSection(section.id);
-                        setMobileNavOpen(false);
-                      }}
-                      className={`${styles.mobileNavItem} ${isActive ? styles.mobileNavItemActive : ""}`}
-                    >
-                      {section.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className={styles.contentCard}>
-            <ListsNotice lists={lists} />
-            {renderActiveSection()}
-
-            <div className={styles.formActions}>
-              <Button variant="outlined" type="button" onClick={handleCancel} disabled={saving}>
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                variant="filled"
-                startIcon="saveIcon"
-                disabled={profileLoading || saving || loadError || anyUploadRunning}
-              >
-                {profileLoading ? "Loading..." : saving ? "Saving..." : "Save Changes"}
-              </Button>
-            </div>
-          </div>
-        </main>
+        <div className={styles.formActions}>
+          <Button variant="outlined" type="button" onClick={handleCancel} disabled={saving}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="filled"
+            startIcon="saveIcon"
+            disabled={profileLoading || saving || loadError || anyUploadRunning}
+          >
+            {profileLoading ? "Loading..." : saving ? "Saving..." : "Save Changes"}
+          </Button>
+        </div>
       </form>
+
+      {leaving && (
+        <DiscardDialog
+          onStay={() => setLeaving(null)}
+          onDiscard={() => {
+            setLeaving(null);
+            leaving();
+          }}
+        />
+      )}
     </div>
   );
 };

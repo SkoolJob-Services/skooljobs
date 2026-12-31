@@ -30,13 +30,6 @@
   }
 }
 
-.draftNotice {
-  margin-top: 0.25rem;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-warning);
-}
-
 .postJobButton {
   display: inline-flex;
   align-items: center;
@@ -90,21 +83,6 @@
 
 .searchInput::placeholder {
   color: var(--color-hint);
-}
-
-.statusSelect {
-  min-width: 11rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-bg);
-  padding: 0.75rem 1rem;
-  font-size: var(--text-base);
-  box-shadow: var(--shadow-sm);
-  outline: none;
-}
-
-.statusSelect:focus {
-  border-color: var(--color-primary);
 }
 
 .tableWrap {
@@ -206,27 +184,6 @@
   padding-right: 1.5rem;
 }
 
-.actionsInner {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.shareButton {
-  border-radius: var(--radius-sm);
-  padding: 0.375rem;
-  color: var(--color-hint);
-  transition-property: all;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.shareButton:hover {
-  background-color: var(--color-surface-muted);
-  color: var(--color-primary);
-}
-
 .publishButton {
   border-radius: var(--radius-sm);
   padding: 0.375rem 0.75rem;
@@ -239,10 +196,6 @@
 
 .publishButton:hover {
   background-color: #d1fae5;
-}
-
-.chevron {
-  color: var(--color-border);
 }
 
 .statusChip {

@@ -1,3 +1,4 @@
+import { mockPlanLimits, planLimitReached } from "./mockBillingService";
 import { decodeJwtClaims } from "../features/auth/roles";
 import { sessionStore } from "../features/auth/sessionStore";
 
@@ -95,6 +96,17 @@ function find(list, jobId) {
   return job;
 }
 
+const OPEN = ["ACTIVE", "SCHEDULED", "PENDING_APPROVAL"];
+
+/** Like the job service: a school can't have more active jobs than its plan allows. */
+async function requirePlan(list, schoolProfileId) {
+  const { activeJobs } = await mockPlanLimits();
+  if (activeJobs == null) return;
+  if (list.filter((j) => j.schoolProfileId === schoolProfileId && OPEN.includes(j.status)).length >= activeJobs) {
+    throw planLimitReached(`Your plan allows ${activeJobs} active jobs. Close or pause a job, or choose a bigger plan.`);
+  }
+}
+
 const isFuture = (iso) => !!iso && new Date(iso) > new Date();
 
 export const mockJobService = {
@@ -136,6 +148,7 @@ export const mockJobService = {
         createdAt: nowIso(),
         updatedAt: nowIso(),
       };
+      if (OPEN.includes(job.status)) await requirePlan(list, job.schoolProfileId);
       list.unshift(job);
       save(list);
       return accepted(`Job creation accepted for processing. jobId=${job.jobId}`);
@@ -198,6 +211,7 @@ export const mockJobService = {
     if (target === "PENDING_APPROVAL" && job.status !== "DRAFT") throw conflict("only a DRAFT can be sent for approval");
     if (target === "DRAFT" && job.status !== "PENDING_APPROVAL") throw conflict("only a job waiting for approval can go back to DRAFT");
     if (target === "PAUSED" && job.status !== "ACTIVE") throw conflict("only an ACTIVE job can be paused");
+    if (OPEN.includes(target) && !OPEN.includes(job.status)) await requirePlan(list, job.schoolProfileId);
     if (publishAt) job.publishAt = publishAt;
     if (expiryDate) job.expiryDate = expiryDate;
     if (target === "PENDING_APPROVAL") {

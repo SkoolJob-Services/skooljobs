@@ -14,6 +14,10 @@ const PROFILES_KEY = "skooljobs_mock_school_profiles";
 const LINKS_KEY = "skooljobs_mock_school_admin_invitations";
 // mockAuthApi's invite store (read only here).
 const INVITES_KEY = "skooljobs_mock_invites";
+// schoolProfileId → [SchoolMember]; mockAuthApi's accounts, to stop a deactivated member's login.
+const MEMBERS_KEY = "skooljobs_mock_school_members";
+const ACCOUNTS_KEY = "skooljobs_mock_accounts";
+const MEMBER_LIMIT_WITHOUT_PLAN = 3;
 
 function load(key, fallback) {
   try {
@@ -53,6 +57,32 @@ function accepted(schoolProfileId, message) {
   };
 }
 
+const contactOf = (member) => (member.email || member.whatsapp || member.phone || "").toLowerCase();
+
+/** The members of a school; an invitation accepted or revoked in signup changes them, as its events do. */
+export function mockMembers(schoolProfileId) {
+  const invites = new Map(load(INVITES_KEY, []).map((invite) => [invite.inviteId, invite]));
+  return (load(MEMBERS_KEY, {})[schoolProfileId] || [])
+    .filter((member) => member.status !== "INVITED" || invites.get(member.inviteId)?.status !== "REVOKED")
+    .map((member) =>
+      member.status === "INVITED" && invites.get(member.inviteId)?.status === "ACCEPTED"
+        ? { ...member, status: "ACTIVE", userId: `mock-${contactOf(member)}`, joinedAt: new Date().toISOString() }
+        : member,
+    );
+}
+const saveMembers = (schoolProfileId, members) =>
+  store(MEMBERS_KEY, { ...load(MEMBERS_KEY, {}), [schoolProfileId]: members });
+export const mockPlacesUsed = (schoolProfileId) =>
+  mockMembers(schoolProfileId).filter((member) => member.status !== "DISABLED").length;
+
+async function requirePlace(schoolProfileId) {
+  const { mockTeamLimit } = await import("./mockBillingService");
+  const limit = mockTeamLimit(schoolProfileId, MEMBER_LIMIT_WITHOUT_PLAN);
+  if (limit != null && mockPlacesUsed(schoolProfileId) >= limit) {
+    throw httpError(409, `Your plan allows ${limit} team members besides the School Admin.`, "SCH_014");
+  }
+}
+
 /** The school of the accepted, linked invite sent to the mock caller (subject `mock-<identifier>`). */
 function mySchool() {
   const subject = decodeJwtClaims(sessionStore.load()?.accessToken)?.sub;
@@ -65,6 +95,12 @@ function mySchool() {
       (candidate.target ?? "").trim().toLowerCase() === identifier &&
       links[candidate.inviteId],
   );
+  if (identifier && !invite) {
+    const memberOf = Object.keys(load(MEMBERS_KEY, {})).find((id) =>
+      mockMembers(id).some((member) => member.userId === subject && member.status === "ACTIVE"),
+    );
+    if (memberOf) return { schoolProfileId: memberOf };
+  }
   if (!identifier || !invite) throw httpError(404, "School Profile not found.", "SCH_006");
   return { schoolProfileId: links[invite.inviteId] };
 }
@@ -118,5 +154,42 @@ export const mockSchoolProfileService = {
     profiles[schoolProfileId] = { ...profiles[schoolProfileId], ...payload };
     saveProfiles(profiles);
     return accepted(schoolProfileId, "Profile saved successfully!");
+  },
+
+  async listSchoolMembers() {
+    const { schoolProfileId } = mySchool();
+    const links = load(LINKS_KEY, {});
+    const admin = load(INVITES_KEY, []).find((i) => i.status === "ACCEPTED" && links[i.inviteId] === schoolProfileId);
+    const adminId = `mock-${(admin?.target ?? "").trim().toLowerCase()}`;
+    return {
+      data: [{ userId: adminId, role: "SCHOOL_ADMIN", status: "ACTIVE", email: admin?.target }, ...mockMembers(schoolProfileId)],
+    };
+  },
+
+  async linkSchoolMemberInvite(schoolProfileId, inviteId, details) {
+    await requirePlace(schoolProfileId);
+    const member = { ...details, inviteId, role: "SCHOOL_MEMBER", status: "INVITED" };
+    saveMembers(schoolProfileId, [...mockMembers(schoolProfileId), member]);
+    return { status: 204, data: "" };
+  },
+
+  async updateSchoolMember({ userId, status }) {
+    const { schoolProfileId } = mySchool();
+    const member = mockMembers(schoolProfileId).find((m) => m.userId === userId);
+    if (!member) throw httpError(404, "No such member in your school.", "SCH_013");
+    if (status === "ACTIVE" && member.status === "DISABLED") await requirePlace(schoolProfileId);
+    saveMembers(schoolProfileId, mockMembers(schoolProfileId).map((m) => (m.userId === userId ? { ...m, status } : m)));
+    const accounts = load(ACCOUNTS_KEY, {});
+    const key = contactOf(member);
+    store(ACCOUNTS_KEY, { ...accounts, [key]: { ...accounts[key], suspended: status === "DISABLED" } });
+    return accepted(schoolProfileId, "Accepted.");
+  },
+
+  async removeSchoolMember({ inviteId }) {
+    const { schoolProfileId } = mySchool();
+    const members = mockMembers(schoolProfileId);
+    if (!members.some((m) => m.inviteId === inviteId)) throw httpError(404, "No such member in your school.", "SCH_013");
+    saveMembers(schoolProfileId, members.filter((m) => m.inviteId !== inviteId));
+    return accepted(schoolProfileId, "Accepted.");
   },
 };

@@ -90,11 +90,6 @@
   font-weight: 700;
 }
 
-.chipDefault {
-  background-color: var(--color-surface-muted);
-  color: var(--color-muted);
-}
-
 .metaRow {
   margin-top: 0.25rem;
   display: flex;

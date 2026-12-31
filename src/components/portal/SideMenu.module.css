@@ -57,6 +57,11 @@
   color: var(--color-primary-text);
 }
 
+.badgeAlert {
+  background-color: var(--color-danger);
+  color: #fff;
+}
+
 /* Blue side menu */
 .side .groupTitle {
   text-transform: uppercase;
@@ -108,5 +113,11 @@
   }
   .side .item {
     padding: 0.4rem 1rem;
+  }
+}
+
+@media (max-height: 720px) {
+  .side .item {
+    padding: 0.25rem 1rem;
   }
 }

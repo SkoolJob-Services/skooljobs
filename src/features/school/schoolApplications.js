@@ -9,6 +9,7 @@ import {
 } from "../../services/applicationService";
 import { getTeachersByIds } from "../../services/teacherprofileService";
 import { PROFILE_REFRESH } from "../../lib/profileRefresh";
+import { applicantStage } from "./applicantStage";
 import { applicantSnapshot, experienceYears, normalizeTeacherProfile } from "../teacher/ownTeacherProfile";
 
 /*
@@ -221,9 +222,15 @@ export function useSchoolApplications(schoolId, jobs) {
 
   const jobsById = new Map((jobs || []).map((j) => [String(j.id), j]));
   const snapshots = localSnapshots();
+  const interviewed = new Set(
+    state.interviewSummaries
+      .filter((s) => s.interview?.interview_id && s.interview.status !== "Cancelled")
+      .map((s) => String(s.application_id)),
+  );
   const applicants = state.applications
     .filter((a) => a.status !== "withdrawn")
-    .map((a) => toApplicant(a, state.profiles, snapshots, jobsById, reviewed, saved));
+    .map((a) => toApplicant(a, state.profiles, snapshots, jobsById, reviewed, saved))
+    .map((a) => ({ ...a, stage: applicantStage(a.status, interviewed.has(String(a.id))) }));
   const applicantsById = new Map(applicants.map((a) => [String(a.id), a]));
   const interviews = state.interviewSummaries
     .filter((s) => s.interview?.interview_id)

@@ -23,7 +23,7 @@ export const TeacherDetails = ({ teacher: t }) => {
         .join(", "),
     ],
     ["Profile score", pick(t, "profileScore", "profile_score")],
-    ["Visible to schools", (pick(t, "isProfileVisible", "is_profile_visible") ?? true) ? "Yes" : "No"],
+    ["Visible to schools", pick(t, "isProfileVisible", "is_profile_visible") === true ? "Yes" : "No"],
     ["Verified", pick(t, "profileVerified", "profile_verified") ? "Yes" : "No"],
     ["Joined", formatDate(pick(t, "createdAt", "created_at"))],
     ["Resumes", (t.resumes || []).length],

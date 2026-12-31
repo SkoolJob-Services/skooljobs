@@ -8,6 +8,7 @@ import { useAuth } from "../features/auth/AuthContext";
 import {
   BriefcaseBusiness,
   ClipboardCheck,
+  CreditCard,
   FileUser,
   GraduationCap,
   LayoutDashboard,
@@ -35,6 +36,7 @@ const sidebarItems = [
   { label: "Post a New Job", icon: PlusCircle, path: "/admin/post-job" },
   { label: "Manage Jobs", icon: BriefcaseBusiness, path: "/admin/manage-jobs" },
   { label: "Teachers", icon: GraduationCap, path: "/admin/teachers" },
+  { label: "Plans & Billing", icon: CreditCard, path: "/admin/billing" },
   { label: "Settings", icon: Settings, path: "/admin/settings" },
 ];
 
@@ -49,6 +51,7 @@ const pageTitles = {
   "/admin/post-job": "Post a New Job",
   "/admin/manage-jobs": "Manage Jobs",
   "/admin/teachers": "Teachers",
+  "/admin/billing": "Plans & Billing",
 };
 
 const isActivePath = (pathname, path) =>

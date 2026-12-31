@@ -15,6 +15,7 @@ import { generateJobBannerDataUrl } from "../../lib/generateJobImage";
 import { createJob } from "../../services/jobService";
 import { buildJobApiPayload } from "../../lib/jobPayload";
 import { getMySchoolProfile } from "../../services/schoolProfileService";
+import { PageHeader } from "../../components/portal/PageHeader";
 import styles from "./styles/SchoolPostJob.module.css";
 import { showError, showSuccess, showWarning } from "../../features/notifications/messages";
 
@@ -205,7 +206,7 @@ const SchoolPostJob = () => {
     }
     if (!checkContent()) return;
     if (await saveToJobService("DRAFT")) {
-      showSuccess("Job saved as draft. Open it from Manage Jobs to send it for approval.");
+      showSuccess("Job saved as draft. Open it from Jobs to send it for approval.");
       navigate("/school/manage-jobs");
     }
   };
@@ -223,7 +224,7 @@ const SchoolPostJob = () => {
     }
     if (!checkContent()) return;
     if (await saveToJobService()) {
-      showSuccess("Job sent to SkoolJobs for approval. Once approved, you can publish it from Manage Jobs.");
+      showSuccess("Job sent to SkoolJobs for approval. Once approved, you can publish it from Jobs.");
       navigate("/school/manage-jobs");
     }
   };
@@ -231,12 +232,7 @@ const SchoolPostJob = () => {
   return (
     <div className={styles.page}>
       {/* Page header */}
-      <div className={styles.headerCard}>
-        <h2 className={styles.headerTitle}>Post a New Job</h2>
-        <p className={styles.headerSubtitle}>
-          Create a detailed job post to attract the right candidates.
-        </p>
-      </div>
+      <PageHeader title="Post a New Job" description="Create a detailed job post to attract the right candidates." />
 
       {/* 7 sections */}
       <RoleBasicInfo form={form} setField={setField} />

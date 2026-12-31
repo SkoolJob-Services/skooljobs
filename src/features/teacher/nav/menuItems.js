@@ -1,3 +1,15 @@
+import {
+  BriefcaseBusiness,
+  Calendar,
+  ClipboardList,
+  Eye,
+  FileText,
+  LayoutDashboard,
+  Mail,
+  Settings,
+  UserRound,
+} from "lucide-react";
+
 /** The teacher area's menu (side menu on a computer, menu button on a phone) and its page tabs. */
 
 /** `badge`: which count from TeacherLayout is shown next to the item. */
@@ -5,28 +17,29 @@ export const TEACHER_MENU = [
   {
     title: "Workspace",
     items: [
-      { id: "dashboard", label: "Dashboard", path: "/teacher/dashboard" },
-      { id: "jobs", label: "All Jobs", path: "/teacher/all-jobs" },
+      { id: "dashboard", label: "Dashboard", path: "/teacher/dashboard", icon: LayoutDashboard },
+      { id: "jobs", label: "All Jobs", path: "/teacher/all-jobs", icon: BriefcaseBusiness },
     ],
   },
   {
     title: "Track",
     items: [
-      { id: "applications", label: "My Applications", path: "/teacher/applications", badge: "applications" },
-      { id: "interviews", label: "Interviews", path: "/teacher/interviews", badge: "interviews" },
+      { id: "applications", label: "My Applications", path: "/teacher/applications", icon: ClipboardList, badge: "applications" },
+      { id: "invitations", label: "Invitations", path: "/teacher/invitations", icon: Mail, badge: "invitations", alert: true },
+      { id: "interviews", label: "Interviews", path: "/teacher/interviews", icon: Calendar, badge: "interviews" },
     ],
   },
   {
     title: "Profile",
     items: [
-      { id: "profile", label: "My Profile", path: "/teacher/profile" },
-      { id: "viewProfile", label: "View Profile", path: "/teacher/profile?section=viewProfile" },
-      { id: "resume", label: "Resume", path: "/teacher/profile?section=resume" },
+      { id: "profile", label: "My Profile", path: "/teacher/profile", icon: UserRound },
+      { id: "viewProfile", label: "View Profile", path: "/teacher/profile?section=viewProfile", icon: Eye },
+      { id: "resume", label: "Resume", path: "/teacher/profile?section=resume", icon: FileText },
     ],
   },
   {
     title: "Settings",
-    items: [{ id: "settings", label: "Settings", path: "/teacher/settings" }],
+    items: [{ id: "settings", label: "Settings", path: "/teacher/settings", icon: Settings }],
   },
 ];
 
@@ -38,6 +51,7 @@ const ITEM_OF_PAGE = {
   jobs: "jobs",
   resume: "jobs",
   applications: "applications",
+  invitations: "invitations",
   interviews: "interviews",
   profile: "profile",
   settings: "settings",

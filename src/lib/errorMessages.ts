@@ -20,6 +20,7 @@ const BY_CODE: Record<string, string> = {
   NETWORK_ERROR: "Unable to reach the server. Check your connection and try again.",
   SIGNUP_OTP_ATTEMPTS_EXCEEDED: "Too many incorrect codes. Please start again.",
   SIGNUP_SESSION_ALREADY_USED: "This signup was already completed. Please log in.",
+  LOGIN_ACCOUNT_DISABLED: "This account is deactivated. Contact your School Admin or SkoolJobs.",
   LOGIN_OTP_ATTEMPTS_EXCEEDED: "Too many incorrect codes. Request a new code.",
   INVITE_INVALID: "This invite is no longer valid. Ask for a new invite.",
   INVITE_CONTEXT_INVALID: "A school admin invite needs the school and a phone number.",

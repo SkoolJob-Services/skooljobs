@@ -1,189 +1,276 @@
 import { useState } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
-import { ChevronRight, Search } from "lucide-react";
-import { useLists } from "../../features/lists/useLists";
-import { APPLICANT_STATUS_OPTIONS } from "../../lib/statusOptions";
-import styles from "./styles/SchoolAllApplicants.module.css";
-import SearchSelect from "../../components/ui/SearchSelect";
-import { toOptions } from "../../lib/selectOptions";
-
-import { PersonAvatar } from "../../components/PersonAvatar";
+import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import { Search, Users } from "lucide-react";
+import { Button } from "@cloudstrytech/ui-components";
 import { CandidateProfileDrawer } from "../../components/CandidateProfileDrawer";
+import { PersonAvatar } from "../../components/PersonAvatar";
+import { ListRow } from "../../components/portal/ListRow";
+import { PageHeader } from "../../components/portal/PageHeader";
+import { PageTabs } from "../../components/portal/PageTabs";
+import SearchSelect from "../../components/ui/SearchSelect";
+import { useLists } from "../../features/lists/useLists";
+import { showError, showWarning } from "../../features/notifications/messages";
+import { APPLICANT_STAGES } from "../../features/school/applicantStage";
+import { isOpenInterview } from "../../features/school/nav/schoolMenu";
+import { formatDay } from "../../lib/formatDay";
+import { toOptions } from "../../lib/selectOptions";
+import { validateText } from "../../lib/textValidation";
+import styles from "./styles/SchoolPages.module.css";
 
-const applicantStatusChipStyle = {
-  "Not Reviewed": { backgroundColor: "#eff6ff", color: "#2563eb" },
-  Reviewed: { backgroundColor: "#faf5ff", color: "#9333ea" },
-  Applied: { backgroundColor: "#eff6ff", color: "#2563eb" },
-  Shortlisted: { backgroundColor: "#f0fdf4", color: "#16a34a" },
-  Rejected: { backgroundColor: "#fef2f2", color: "#ef4444" },
-  Active: { backgroundColor: "#f0fdf4", color: "#16a34a" },
-  Closed: { backgroundColor: "#fef2f2", color: "#ef4444" },
-  Draft: { backgroundColor: "#f1f5f9", color: "#64748b" },
-};
-const defaultStatusChipStyle = { backgroundColor: "#f1f5f9", color: "#64748b" };
 
+/** Private note on a saved candidate. `note`: undefined while there is none. */
+function CandidateNote({ note, onSave }) {
+  const [draft, setDraft] = useState(null);
+
+  if (draft === null) {
+    return (
+      <div className={styles.note}>
+        <span className={styles.noteText}>{note ? `Note: ${note}` : "No notes added yet."}</span>
+        <button type="button" className={styles.textButton} onClick={() => setDraft(note || "")}>
+          {note ? "Edit Note" : "Add Note"}
+        </button>
+      </div>
+    );
+  }
+  const save = () => {
+    const { valid, reason } = validateText(draft);
+    if (!valid) {
+      showWarning(reason);
+      return;
+    }
+    onSave(draft);
+    setDraft(null);
+  };
+  return (
+    <div className={styles.note}>
+      <textarea
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder="Add private notes about this candidate..."
+        aria-label="Private note"
+      />
+      <Button type="button" variant="filled" onClick={save}>
+        Save Note
+      </Button>
+      <Button type="button" variant="outlined" onClick={() => setDraft(null)}>
+        Cancel
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Everyone who applied to the school's jobs, one tab per stage (?status=…); "Saved" shows
+ * only the saved ones, with private notes (?saved=1). ?q= and ?job= fill the search and the job filter; ?applicant=<id> opens
+ * that candidate's profile.
+ */
 const SchoolAllApplicants = () => {
+  const navigate = useNavigate();
   const jobLists = useLists("job");
   const applicationLists = useLists("application");
-  const [searchParams] = useSearchParams();
-  const { applicants } = useOutletContext();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { applicants, applicationsStatus, refreshApplications, interviews, changeApplicantStatus, handleSaveCandidate } =
+    useOutletContext();
 
-  const [applicantSearch, setApplicantSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("q") || "");
+  const [jobTitleFilter, setJobTitleFilter] = useState(searchParams.get("job") || "");
   const [subjectFilter, setSubjectFilter] = useState("");
   const [expFilter, setExpFilter] = useState("");
-  const [jobTitleFilter, setJobTitleFilter] = useState("");
-  // Pre-select status filter from the URL (e.g. ?status=Shortlisted from dashboard card)
-  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "");
-  const [selected, setSelected] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [changingId, setChangingId] = useState(null);
+  const [notes, setNotes] = useState({});
 
+  // The search in the top bar, or an applicant's link, while this page is open.
+  const [seenParams, setSeenParams] = useState(null);
+  if (searchParams !== seenParams) {
+    setSeenParams(searchParams);
+    if (searchParams.has("q")) setSearch(searchParams.get("q"));
+    if (searchParams.has("job")) setJobTitleFilter(searchParams.get("job"));
+  }
+  const requested = searchParams.get("applicant");
+  const [openedFromUrl, setOpenedFromUrl] = useState(null);
+  if (requested && openedFromUrl !== requested && applicants.some((a) => String(a.id) === requested)) {
+    setOpenedFromUrl(requested);
+    setSelectedId(requested);
+  }
 
-
-  const uniqueJobTitles = toOptions([...new Set(applicants.map((a) => a.jobTitle))]);
-
+  const stage = searchParams.get("status");
+  const tab = APPLICANT_STAGES.includes(stage) ? stage : "all";
+  const savedOnly = searchParams.has("saved");
+  const show = (nextTab, nextSaved) =>
+    setSearchParams(
+      { ...(nextTab === "all" ? {} : { status: nextTab }), ...(nextSaved ? { saved: "1" } : {}) },
+      { replace: true },
+    );
+  const jobTitles = toOptions([...new Set(applicants.map((a) => a.jobTitle).filter(Boolean))]);
   // The years of each choice (overYears / upToYears) are part of the list's configuration.
   const expRange = applicationLists.find("experienceFilter", expFilter)?.attributes ?? {};
+  const text = search.trim().toLowerCase();
 
-  const filteredApplicants = applicants.filter((a) => {
-    const matchSearch =
-      a.name.toLowerCase().includes(applicantSearch.toLowerCase()) ||
-      a.subject.toLowerCase().includes(applicantSearch.toLowerCase());
-    const matchSubject = !subjectFilter || a.subject === subjectFilter;
-    const matchJob = !jobTitleFilter || a.jobTitle === jobTitleFilter;
-    const matchStatus = !statusFilter || a.status === statusFilter;
-    const expYears = parseInt(a.experience) || 0;
-    const matchExp =
-      !expFilter ||
-      (expYears > (expRange.overYears ?? -1) && expYears <= (expRange.upToYears ?? Infinity));
-    return matchSearch && matchSubject && matchExp && matchJob && matchStatus;
+  const filtered = applicants.filter((a) => {
+    const years = parseInt(a.experience) || 0;
+    return (
+      (a.name.toLowerCase().includes(text) || a.subject.toLowerCase().includes(text)) &&
+      (!savedOnly || a.saved) &&
+      (!subjectFilter || a.subject === subjectFilter) &&
+      (!jobTitleFilter || a.jobTitle === jobTitleFilter) &&
+      (!expFilter || (years > (expRange.overYears ?? -1) && years <= (expRange.upToYears ?? Infinity)))
+    );
   });
+  const shown = tab === "all" ? filtered : filtered.filter((a) => a.stage === tab);
+  const tabs = [
+    { id: "all", label: `All (${filtered.length})` },
+    ...APPLICANT_STAGES.map((id) => ({ id, label: `${id} (${filtered.filter((a) => a.stage === id).length})` })),
+  ];
+  const withInterview = new Set(interviews.filter(isOpenInterview).map((iv) => iv.candidateId));
 
-  const openDrawer = (applicant) => setSelected(applicant);
-
-  // ?applicant=<id> (from Interviews, Job Detail …) opens that candidate's
-  // profile once the applicants have loaded.
-  const requestedApplicant = searchParams.get("applicant");
-  const [openedFromUrl, setOpenedFromUrl] = useState(null);
-  if (requestedApplicant && openedFromUrl !== requestedApplicant) {
-    const match = applicants.find((a) => String(a.id) === requestedApplicant);
-    if (match) {
-      setOpenedFromUrl(requestedApplicant);
-      setSelected(match);
+  const shortlist = async (applicant) => {
+    setChangingId(applicant.id);
+    try {
+      await changeApplicantStatus(applicant.id, "Shortlisted");
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      setChangingId(null);
     }
-  }
-  const closeDrawer = () => setSelected(null);
+  };
+
+  const row = (applicant) => (
+    <ListRow
+      key={applicant.id}
+      avatar={<PersonAvatar src={applicant.avatar} name={applicant.name} className={styles.avatar} />}
+      title={applicant.name}
+      status={applicant.stage}
+      onOpen={() => setSelectedId(applicant.id)}
+      lines={[
+        applicant.jobTitle,
+        [
+          applicant.subject,
+          applicant.experience,
+          applicant.qualification,
+          applicant.appliedDate && `Applied ${formatDay(applicant.appliedDate)}`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ]}
+      footer={
+        savedOnly && (
+          <CandidateNote
+            note={notes[applicant.id]}
+            onSave={(note) => setNotes((prev) => ({ ...prev, [applicant.id]: note }))}
+          />
+        )
+      }
+    >
+      {(applicant.status === "Not Reviewed" || applicant.status === "Reviewed") && (
+        <Button
+          type="button"
+          variant="filled"
+          disabled={changingId === applicant.id}
+          onClick={() => void shortlist(applicant)}
+        >
+          Shortlist
+        </Button>
+      )}
+      {applicant.status === "Shortlisted" && !withInterview.has(applicant.id) && (
+        <Button
+          type="button"
+          variant="filled"
+          onClick={() => navigate(`/school/interviews?schedule=${encodeURIComponent(applicant.id)}`)}
+        >
+          Schedule Interview
+        </Button>
+      )}
+      <Button type="button" variant="outlined" onClick={() => handleSaveCandidate(applicant.id)}>
+        {applicant.saved ? "Saved" : "Save"}
+      </Button>
+      <Button type="button" variant="outlined" onClick={() => setSelectedId(applicant.id)}>
+        View
+      </Button>
+    </ListRow>
+  );
+
+  const content = () => {
+    if (applicants.length === 0 && applicationsStatus === "loading") {
+      return <p className={styles.message}>Loading applicants…</p>;
+    }
+    if (applicants.length === 0 && applicationsStatus === "error") return null;
+    if (applicants.length === 0) {
+      return (
+        <div className={styles.emptyState}>
+          <Users size={40} className={styles.emptyIcon} aria-hidden="true" />
+          <p>No applicants yet. Teachers who apply to your jobs show here once SkoolJobs has shared them with you.</p>
+        </div>
+      );
+    }
+    if (shown.length === 0) {
+      return (
+        <p className={styles.message}>
+          {savedOnly && !applicants.some((a) => a.saved) ? "No saved candidates yet. Click Save on any applicant to keep them here." : "No applicants found."}
+        </p>
+      );
+    }
+    return <div className={styles.list}>{shown.map(row)}</div>;
+  };
 
   return (
     <div className={styles.page}>
-      <h2 className={styles.title}>All Applicants</h2>
-
-      {/* ── Filters ───────────────────────────────────────────────────────── */}
-      <div className={styles.filtersRow}>
-        <div className={styles.searchBox}>
-          <Search size={16} className={styles.searchIcon} />
-          <input
-            value={applicantSearch}
-            onChange={(e) => setApplicantSearch(e.target.value)}
-            placeholder="Search by name or subject..."
-            className={styles.searchInput}
+      <PageHeader title="Applicants" description="Review the teachers who applied to your jobs." />
+      <section className={styles.section}>
+        <PageTabs
+          tabs={tabs}
+          active={tab}
+          onChange={(id) => show(id, savedOnly)}
+          label="Applicant status"
+        />
+        <label className={styles.savedOnly}>
+          <input type="checkbox" checked={savedOnly} onChange={(e) => show(tab, e.target.checked)} />
+          Saved candidates only ({applicants.filter((a) => a.saved).length})
+        </label>
+        <div className={styles.filters}>
+          <label className={styles.searchBox}>
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name or subject"
+              aria-label="Search name or subject"
+            />
+          </label>
+          <SearchSelect
+            options={jobTitles}
+            value={jobTitleFilter}
+            onChange={setJobTitleFilter}
+            placeholder="All Job Titles"
+            clearable
+          />
+          <SearchSelect
+            options={jobLists.options("subject")}
+            value={subjectFilter}
+            onChange={setSubjectFilter}
+            placeholder="All Subjects"
+            clearable
+          />
+          <SearchSelect
+            options={applicationLists.options("experienceFilter")}
+            value={expFilter}
+            onChange={setExpFilter}
+            placeholder="All Experience"
+            clearable
           />
         </div>
-        <SearchSelect
-          options={uniqueJobTitles}
-          value={jobTitleFilter}
-          onChange={setJobTitleFilter}
-          placeholder="All Job Titles"
-          className={styles.filterPillJobTitle}
-          clearable
-        />
-        <SearchSelect
-          value={subjectFilter}
-          onChange={setSubjectFilter}
-          placeholder="All Subjects"
-          options={jobLists.options("subject")}
-          className={styles.filterPill}
-          clearable
-        />
-        <SearchSelect
-          value={statusFilter}
-          onChange={setStatusFilter}
-          placeholder="All Status"
-          options={APPLICANT_STATUS_OPTIONS}
-          className={styles.filterPill}
-          clearable
-        />
-        <SearchSelect
-          value={expFilter}
-          onChange={setExpFilter}
-          placeholder="All Experience"
-          options={applicationLists.options("experienceFilter")}
-          className={styles.filterPill}
-          clearable
-        />
-      </div>
-
-      {/* ── Table ─────────────────────────────────────────────────────────── */}
-      <div className={styles.tableCard}>
-        <div className={styles.tableScroll}>
-          <table className={styles.table}>
-            <thead className={styles.tableHead}>
-              <tr>
-                <th className={styles.th}>Candidate</th>
-                <th className={styles.th}>Job Title</th>
-                <th className={styles.th}>Subject</th>
-                <th className={styles.th}>Experience</th>
-                <th className={styles.th}>Status</th>
-                <th className={styles.thNarrow} />
-              </tr>
-            </thead>
-            <tbody className={styles.tableBody}>
-              {filteredApplicants.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className={styles.emptyRow}>
-                    No applicants found.
-                  </td>
-                </tr>
-              ) : (
-                filteredApplicants.map((applicant) => (
-                  <tr
-                    key={applicant.id}
-                    onClick={() => openDrawer(applicant)}
-                    className={selected?.id === applicant.id ? styles.trSelected : styles.tr}
-                  >
-                    <td className={styles.td}>
-                      <div className={styles.candidateCell}>
-                        <PersonAvatar src={applicant.avatar} name={applicant.name} className={styles.candidateAvatar} />
-                        <div className={styles.candidateInfo}>
-                          <p className={styles.candidateName}>{applicant.name}</p>
-                          <p className={styles.candidateQualification}>{applicant.qualification}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className={styles.tdMuted}>{applicant.jobTitle}</td>
-                    <td className={styles.tdMuted}>{applicant.subject}</td>
-                    <td className={styles.tdMuted}>{applicant.experience}</td>
-                    <td className={styles.td}>
-                      <span
-                        className={styles.statusChip}
-                        style={applicantStatusChipStyle[applicant.status] || defaultStatusChipStyle}
-                      >
-                        {applicant.status}
-                      </span>
-                    </td>
-                    <td className={styles.tdChevron}>
-                      <ChevronRight size={16} />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <CandidateProfileDrawer
-        applicantId={selected?.id}
-        onClose={closeDrawer}
-      />
+        {applicationsStatus === "error" && (
+          <p className={styles.message} role="alert">
+            Couldn&apos;t load the applicants.{" "}
+            <Button type="button" variant="text" onClick={() => refreshApplications()}>
+              Try again
+            </Button>
+          </p>
+        )}
+        {content()}
+      </section>
+      <CandidateProfileDrawer applicantId={selectedId} onClose={() => setSelectedId(null)} />
     </div>
   );
 };

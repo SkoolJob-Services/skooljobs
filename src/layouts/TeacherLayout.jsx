@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
-import { LogOut } from "lucide-react";
+import { LogOut, Settings, UserRound } from "lucide-react";
 import { resumesData } from "../lib/teacherdata";
 import { computeJobMatch, loadTeacherMatchProfile } from "../lib/jobMatch";
-import { applyToJob, withdrawApplication } from "../services/applicationService";
+import { acceptInvitation, applyToJob, withdrawApplication } from "../services/applicationService";
+import { invitationError, isInvitationNews, isPending, useInvitations } from "../features/invitations/useInvitations";
 import { mockApiEnabled } from "../api";
 import { getJobById } from "../services/jobService";
 import { APPLICATION_STATUS_LABELS, useOwnApplications } from "../features/teacher/ownApplications";
@@ -18,7 +19,7 @@ import {
 } from "../features/teacher/ownTeacherProfile";
 import { mapPublicJob, usePublicJobs } from "../site/hooks/usePublicJobs";
 import { updateTeacherProfile } from "../services/teacherprofileService";
-import styles from "./TeacherLayout.module.css";
+import styles from "../components/portal/Portal.module.css";
 import { DocumentImage } from "../components/DocumentImage";
 import { refreshAfterSave, saveStartedAt, setNotificationStatus, signalProfileUpdated } from "../lib/profileRefresh";
 import { isConnected as notificationSocketOpen } from "../services/websocketservice";
@@ -27,13 +28,13 @@ import { useNotifications } from "../features/notifications/useNotifications";
 import { ApplyDialog } from "../features/teacher/ApplyDialog";
 import { DOCUMENT_TYPES, uploadDocumentRef } from "../services/documentService";
 import { InstallAppButton } from "../components/InstallAppButton";
-import { TeacherMenu } from "../features/teacher/nav/TeacherMenu";
-import { TeacherTopBar } from "../features/teacher/nav/TeacherTopBar";
-import { activeMenuItem } from "../features/teacher/nav/menuItems";
+import { SideMenu } from "../components/portal/SideMenu";
+import { TopBar } from "../components/portal/TopBar";
+import { activeMenuItem, TEACHER_MENU } from "../features/teacher/nav/menuItems";
 import { buildInterviewCards, isUpcomingInterview } from "../lib/teacherInterviews";
 
 import { formatSalaryText } from "../lib/formatMoney";
-import { showError, showWarning } from "../features/notifications/messages";
+import { showError, showSuccess, showWarning } from "../features/notifications/messages";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -72,6 +73,16 @@ const resumeFormatOf = (file) =>
     : /\.docx?$/i.test(file.name)
       ? "DOCX"
       : "Text";
+
+const ACCOUNT_ITEMS = [
+  { label: "My Profile", path: "/teacher/profile", icon: UserRound },
+  { label: "Settings", path: "/teacher/settings", icon: Settings },
+];
+
+const JOB_SEARCH = {
+  placeholder: "Search jobs, schools, cities",
+  path: (text) => (text ? `/teacher/all-jobs?q=${encodeURIComponent(text)}` : "/teacher/all-jobs"),
+};
 
 const TeacherLayout = () => {
   const navigate = useNavigate();
@@ -181,6 +192,7 @@ const TeacherLayout = () => {
   // is read once too, instead of polling GET /teachers/me, and its message is shown.
   const notifications = useNotifications(currentUser?.id ? String(currentUser.id) : null, {
     onMessage: (notification) => {
+      if (isInvitationNews(notification)) invitations.refresh();
       const fromTeacherProfile =
         notification?.appName === "teacher-profile" || /TEACHER_PROFILE/.test(String(notification?.function || ""));
       if (!fromTeacherProfile) return false;
@@ -204,13 +216,20 @@ const TeacherLayout = () => {
     refresh: refreshApplications,
     patchApplications,
   } = useOwnApplications(currentUser.id);
+  // Schools' invitations to apply; accepting one opens the apply dialog to choose the resume.
+  const invitations = useInvitations({ enabled: Boolean(currentUser.id) });
+  const [acceptingInvitation, setAcceptingInvitation] = useState(null);
 
-  // Details of applied jobs no longer in the live list (closed, paused, expired).
+  // Details of applied and invited jobs no longer in the live list (closed, paused, expired).
   const [extraJobs, setExtraJobs] = useState({});
   useEffect(() => {
     const known = new Set(allJobs.map((j) => String(j.id)));
     const missing = [
-      ...new Set(applications.map((a) => String(a.job_id)).filter((id) => id && !known.has(id) && !(id in extraJobs))),
+      ...new Set(
+        [...applications, ...invitations.invitations]
+          .map((a) => String(a.job_id))
+          .filter((id) => id && !known.has(id) && !(id in extraJobs)),
+      ),
     ];
     if (missing.length === 0) return undefined;
     let cancelled = false;
@@ -227,7 +246,7 @@ const TeacherLayout = () => {
     return () => {
       cancelled = true;
     };
-  }, [applications, allJobs, extraJobs]);
+  }, [applications, invitations.invitations, allJobs, extraJobs]);
 
   /** Every application as a job card, with the application's id and status, newest first. */
   const applicationJobs = useMemo(() => {
@@ -248,6 +267,15 @@ const TeacherLayout = () => {
       })
       .sort((x, y) => String(y.appliedDate || "").localeCompare(String(x.appliedDate || "")));
   }, [applications, allJobs, extraJobs, withMatch]);
+  /** Every invitation with its job (role, school, place), the last sent first. */
+  const invitationJobs = useMemo(() => {
+    const byId = new Map(allJobs.map((j) => [String(j.id), j]));
+    return invitations.invitations.map((invitation) => {
+      const jobId = String(invitation.job_id);
+      const job = byId.get(jobId) || extraJobs[jobId] || {};
+      return { ...invitation, job: { ...job, id: jobId, role: job.role || invitation.job_title || "Job" } };
+    });
+  }, [invitations.invitations, allJobs, extraJobs]);
   /** The ones not withdrawn: a job in this list can't be applied for again. */
   const appliedJobs = useMemo(
     () => applicationJobs.filter((job) => job.applicationStatus !== "withdrawn"),
@@ -431,6 +459,10 @@ const TeacherLayout = () => {
         ? { id: "00000000-0000-4000-8000-0000000000aa" }
         : null;
     if (!resume) throw new Error("Choose a resume saved on your profile.");
+    if (acceptingInvitation) {
+      await sendAcceptance(job, chosen, resume);
+      return;
+    }
     try {
       await applyToJob({ job_id: String(job.id), resume_id: String(resume.id) });
     } catch (error) {
@@ -455,6 +487,24 @@ const TeacherLayout = () => {
     refreshApplications(2000);
     addActivity(`Applied for ${job.role} at ${job.school}`, "apply");
     if (mockApiEnabled) shareWithSchoolLocally(job);
+  };
+
+  /** Accept an invitation (POST /invitations/accept): an application the school sees at once. */
+  const sendAcceptance = async (job, chosen, resume) => {
+    const invitationId = acceptingInvitation.invitation_id;
+    try {
+      await acceptInvitation({ invitation_id: invitationId, resume_id: String(resume.id) });
+    } catch (error) {
+      console.error("Accepting the invitation failed:", error);
+      throw new Error(invitationError(error, "Couldn't accept the invitation. Please try again."), { cause: error });
+    }
+    setSelectedResume(chosen);
+    invitations.patch(invitationId, { status: "ACCEPTED" });
+    invitations.refresh(2000);
+    refreshApplications(2000);
+    addActivity(`Accepted the invitation for ${job.role}${job.school ? ` at ${job.school}` : ""}`, "apply");
+    if (mockApiEnabled) shareWithSchoolLocally(job);
+    showSuccess("You accepted the invitation. The school can see your application now.");
   };
 
   /**
@@ -656,6 +706,8 @@ const TeacherLayout = () => {
     applicationsStatus,
     refreshApplications,
     handleWithdraw,
+    invitations: { ...invitations, invitations: invitationJobs },
+    startAccepting: setAcceptingInvitation,
     myInterviews,
     savedJobs,
     setSavedJobs,
@@ -683,13 +735,25 @@ const TeacherLayout = () => {
   };
 
   const activeId = activeMenuItem(location);
-  const badges = { applications: appliedJobs.length, interviews: upcomingInterviewCount };
+  const badges = {
+    applications: appliedJobs.length,
+    invitations: invitationJobs.filter(isPending).length,
+    interviews: upcomingInterviewCount,
+  };
+  const dialogJob = acceptingInvitation?.job || applyingJob;
+  const closeApplyDialog = () => {
+    setApplyingJob(null);
+    setAcceptingInvitation(null);
+  };
   const logout = () => guarded(() => void handleLogout());
 
   return (
     <div className={styles.page}>
-      <TeacherTopBar
+      <TopBar
         name={displayName}
+        shortName={displayName.split(/\s+/)[0]}
+        accountItems={ACCOUNT_ITEMS}
+        search={JOB_SEARCH}
         photo={avatarUrl}
         onGo={goTo}
         onLogout={logout}
@@ -700,7 +764,7 @@ const TeacherLayout = () => {
 
       {mobileNavOpen && (
         <div className={styles.phoneMenu}>
-          <TeacherMenu variant="phone" activeId={activeId} badges={badges} onGo={goTo} />
+          <SideMenu menu={TEACHER_MENU} label="Teacher menu" variant="phone" activeId={activeId} badges={badges} onGo={goTo} />
           <div className={styles.phoneMenuFooter}>
             <InstallAppButton variant="header" />
             <button type="button" onClick={logout} className={styles.logoutButton}>
@@ -743,7 +807,7 @@ const TeacherLayout = () => {
           </div>
 
           <div className={styles.menuScroll}>
-            <TeacherMenu activeId={activeId} badges={badges} onGo={goTo} />
+            <SideMenu menu={TEACHER_MENU} label="Teacher menu" activeId={activeId} badges={badges} onGo={goTo} />
           </div>
 
           <div className={styles.bottomNav}>
@@ -757,19 +821,20 @@ const TeacherLayout = () => {
         <main className={styles.main}>
           <NotificationCenter center={notifications} />
           <Outlet context={outletCtx} />
-          {applyingJob && (
+          {dialogJob && (
             <div className="over-topbar">
               <ApplyDialog
-                job={applyingJob}
+                job={dialogJob}
+                invited={Boolean(acceptingInvitation)}
                 resumes={resumes}
                 initialResumeId={selectedResume?.id}
                 onAddResume={addResumeForApply}
-                onApply={(resume) => submitApplication(applyingJob, resume)}
+                onApply={(resume) => submitApplication(dialogJob, resume)}
                 onCreateOnProfile={() => {
-                  setApplyingJob(null);
+                  closeApplyDialog();
                   navigate("/teacher/profile?section=resume");
                 }}
-                onClose={() => setApplyingJob(null)}
+                onClose={closeApplyDialog}
               />
             </div>
           )}

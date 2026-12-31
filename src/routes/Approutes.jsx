@@ -28,7 +28,6 @@ import JdBuilderPage from "../site/pages/JdBuilderPage";
 const ApiSpecPage = lazy(() => import("../pages/ApiSpecPage"));
 const ApiSwaggerPage = lazy(() => import("../pages/ApiSwaggerPage"));
 import SchoolLayout from "../layouts/SchoolLayout";
-import SchoolNotificationLayout from "../layouts/SchoolNotificationLayout";
 import TeacherLayout from "../layouts/TeacherLayout";
 import AdminLayout from "../layouts/AdminLayout";
 import AdminDashboard from "../pages/admin/AdminDashboard";
@@ -36,6 +35,7 @@ import AdminJobs from "../pages/admin/AdminJobs";
 import AdminSchools from "../pages/admin/AdminSchools";
 import AdminInviteSchools from "../pages/admin/AdminInviteSchools";
 import AdminJobApprovals from "../pages/admin/AdminJobApprovals";
+import AdminBilling from "../pages/admin/AdminBilling";
 import AdminTeachers from "../pages/admin/AdminTeachers";
 import AdminApplications from "../pages/admin/AdminApplications";
 import AdminPostJob from "../pages/admin/AdminPostJob";
@@ -48,9 +48,11 @@ import SchoolManageJobs from "../pages/school/SchoolManageJobs";
 import SchoolJobDetail from "../pages/school/SchoolJobDetail";
 import SchoolAllApplicants from "../pages/school/SchoolAllApplicants";
 import SchoolInterviews from "../pages/school/SchoolInterviews";
-import SchoolSavedCandidates from "../pages/school/SchoolSavedCandidates";
-import SchoolPackages from "../pages/school/SchoolPackages";
-import SchoolTransactions from "../pages/school/SchoolTransactions";
+import SchoolTalentPool from "../pages/school/SchoolTalentPool";
+import SchoolInvitations from "../pages/school/SchoolInvitations";
+import SchoolAnalytics from "../pages/school/SchoolAnalytics";
+import SchoolPlans from "../pages/school/SchoolPlans";
+import SchoolNotifications from "../pages/school/SchoolNotifications";
 import SchoolSettings from "../pages/school/SchoolSettings";
 import SchoolProfile from "../pages/school/SchoolProfile";
 import TeacherHome from "../pages/teacher/TeacherHome";
@@ -59,6 +61,7 @@ import TeacherResume from "../pages/teacher/TeacherResume";
 import TeacherActivity from "../pages/teacher/TeacherActivity";
 import TeacherProfile from "../pages/teacher/TeacherProfile";
 import TeacherApplications from "../pages/teacher/TeacherApplications";
+import TeacherInvitations from "../pages/teacher/TeacherInvitations";
 import TeacherInterviews from "../pages/teacher/TeacherInterviews";
 import TeacherJobDetail from "../pages/teacher/TeacherJobDetail";
 import TeacherSettings from "../pages/teacher/TeacherSettings";
@@ -129,22 +132,27 @@ function AppRoutes() {
 
       {/* School module — school admins and members */}
       <Route element={<RoleRoute roles={SCHOOL_ROLES} />}>
-        <Route element={<SchoolNotificationLayout />}>
-          <Route path="/school" element={<SchoolLayout />}>
-            <Route index element={<Navigate to="/school/dashboard" replace />} />
-            <Route path="dashboard" element={<SchoolHome />} />
-            <Route path="view-profile" element={<SchoolViewProfile />} />
-            <Route path="post-job" element={<SchoolPostJob />} />
-            <Route path="manage-jobs" element={<SchoolManageJobs />} />
-            <Route path="manage-jobs/:jobId" element={<SchoolJobDetail />} />
-            <Route path="all-applicants" element={<SchoolAllApplicants />} />
-            <Route path="interviews" element={<SchoolInterviews />} />
-            <Route path="saved-candidates" element={<SchoolSavedCandidates />} />
-            <Route path="packages" element={<SchoolPackages />} />
-            <Route path="transactions" element={<SchoolTransactions />} />
-            <Route path="settings" element={<SchoolSettings />} />
-          </Route>
-          <Route path="/school/profile" element={<SchoolProfile />} />
+        <Route path="/school" element={<SchoolLayout />}>
+          <Route index element={<Navigate to="/school/dashboard" replace />} />
+          <Route path="dashboard" element={<SchoolHome />} />
+          <Route path="post-job" element={<SchoolPostJob />} />
+          <Route path="manage-jobs" element={<SchoolManageJobs />} />
+          <Route path="manage-jobs/:jobId" element={<SchoolJobDetail />} />
+          <Route path="all-applicants" element={<SchoolAllApplicants />} />
+          <Route path="talent-pool" element={<SchoolTalentPool />} />
+          <Route path="invitations" element={<SchoolInvitations />} />
+          <Route path="interviews" element={<SchoolInterviews />} />
+          <Route path="analytics" element={<SchoolAnalytics />} />
+          <Route path="plans" element={<SchoolPlans />} />
+          <Route path="profile" element={<SchoolProfile />} />
+          <Route path="view-profile" element={<SchoolViewProfile />} />
+          <Route path="settings" element={<SchoolSettings />} />
+          <Route path="notifications" element={<SchoolNotifications />} />
+          {/* Their own pages before the new menu */}
+          <Route path="saved-candidates" element={<Navigate to="/school/all-applicants?saved=1" replace />} />
+          <Route path="packages" element={<Navigate to="/school/plans" replace />} />
+          <Route path="transactions" element={<Navigate to="/school/plans" replace />} />
+          <Route path="*" element={<Navigate to="/school/dashboard" replace />} />
         </Route>
       </Route>
 
@@ -157,6 +165,7 @@ function AppRoutes() {
           <Route path="resume" element={<TeacherResume />} />
           <Route path="activity" element={<TeacherActivity />} />
           <Route path="applications" element={<TeacherApplications />} />
+          <Route path="invitations" element={<TeacherInvitations />} />
           <Route path="interviews" element={<TeacherInterviews />} />
           <Route path="jobs/:jobId" element={<TeacherJobDetail />} />
           <Route path="settings" element={<TeacherSettings />} />
@@ -181,6 +190,7 @@ function AppRoutes() {
           <Route path="schools" element={<AdminSchools />} />
           <Route path="post-job" element={<AdminPostJob />} />
           <Route path="manage-jobs" element={<AdminManageJobs />} />
+          <Route path="billing" element={<AdminBilling />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
       </Route>

@@ -43,6 +43,26 @@ export const searchTeachers = async ({ name, subject, city, qualification, statu
     );
 };
 
+// GET /teachers/talent-pool (school) — active teachers who turned on "Schools can find me", masked:
+// { subject?, city?, min_experience?, text?, verified_only?, page?, limit? } → { data: [TalentProfile], total }.
+// Called directly until @skooljobs/teacher-api is regenerated.
+export const searchTalentPool = async (filters = {}) => {
+    if (mockApiEnabled) return mockTeacherService.searchTalentPool(filters);
+    const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== "" && value != null && value !== false));
+    return serviceHttp.get(`${API_BASE_PATHS.teacherProfile}/teachers/talent-pool`, { params });
+};
+
+// "Schools can find me" (POST /teachers/update, section profileVisibility): only by the teacher.
+export const setProfileVisible = async (teacherId, visible, profile) => {
+    if (mockApiEnabled) return mockTeacherService.setProfileVisible(teacherId, visible, profile);
+    return teacherApi.updateTeacher({
+        teacherId: String(teacherId),
+        teacher_user_id: String(teacherId),
+        updated_sections: ["profileVisibility"],
+        isProfileVisible: visible,
+    });
+};
+
 // POST /teachers — create a teacher profile (the service generates teacher_id). 202.
 export const createTeacherProfile = async (teacher) => {
     if (mockApiEnabled) return mockTeacherService.createTeacher(teacher);

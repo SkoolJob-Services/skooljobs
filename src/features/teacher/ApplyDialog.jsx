@@ -14,6 +14,7 @@ const messageOf = (error, fallback) => (error instanceof Error && error.message 
  *
  * Props:
  *   job                 the job being applied for ({ role, school })
+ *   invited             the school invited the teacher: the resume goes straight to it
  *   resumes             the teacher's resumes ({ id, title, name, format, source })
  *   initialResumeId     the one picked last time
  *   onAddResume(file, title) → Promise<resume>   uploads it and saves it on the profile
@@ -21,7 +22,7 @@ const messageOf = (error, fallback) => (error instanceof Error && error.message 
  *   onCreateOnProfile() opens the CV builder on the profile instead
  *   onClose()
  */
-export function ApplyDialog({ job, resumes, initialResumeId, onAddResume, onApply, onCreateOnProfile, onClose }) {
+export function ApplyDialog({ job, invited = false, resumes, initialResumeId, onAddResume, onApply, onCreateOnProfile, onClose }) {
   const fileRef = useRef(null);
   const [chosenId, setChosenId] = useState(
     () => (resumes.some((r) => String(r.id) === String(initialResumeId)) ? initialResumeId : resumes[0]?.id) ?? null,
@@ -92,7 +93,7 @@ export function ApplyDialog({ job, resumes, initialResumeId, onAddResume, onAppl
       onCancel={(event) => {
         if (busy) event.preventDefault();
       }}
-      headline={`Apply for ${job.role || "this job"}`}
+      headline={`${invited ? "Accept the invitation for" : "Apply for"} ${job.role || "this job"}`}
       actions={
         <>
           <Button variant="text" onClick={onClose} disabled={busy}>
@@ -104,7 +105,7 @@ export function ApplyDialog({ job, resumes, initialResumeId, onAddResume, onAppl
             </Button>
           ) : (
             <Button variant="filled" onClick={() => void apply()} loading={busy} disabled={busy || !chosen}>
-              Apply
+              {invited ? "Accept and Apply" : "Apply"}
             </Button>
           )}
         </>
@@ -113,7 +114,9 @@ export function ApplyDialog({ job, resumes, initialResumeId, onAddResume, onAppl
       <div className={styles.body}>
         {job.school && <p className={styles.school}>{job.school}</p>}
         <p className={styles.hint}>
-          SkoolJobs reviews your application first and shares it with the school once you are shortlisted.
+          {invited
+            ? "The school sees your name, contact details, profile and this resume as soon as you accept."
+            : "SkoolJobs reviews your application first and shares it with the school once you are shortlisted."}
         </p>
 
         {resumes.length > 0 && (

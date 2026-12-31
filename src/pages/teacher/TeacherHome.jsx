@@ -6,7 +6,7 @@ import TeacherJobRow from "../../components/TeacherJobRow";
 import { missingProfileItems } from "../../features/teacher/ownTeacherProfile";
 import { formatRelativeTime } from "../../lib/teacherdata";
 import { buildInterviewCards, isUpcomingInterview } from "../../lib/teacherInterviews";
-import styles from "./styles/TeacherHome.module.css";
+import styles from "../../components/portal/Dashboard.module.css";
 
 const RECOMMENDED_SHOWN = 3;
 const ACTIVITIES_SHOWN = 4;

@@ -21,9 +21,9 @@ import {
   Wand2,
 } from "lucide-react";
 import SelectOrOther from "../../components/ui/SelectOrOther";
-import { DiscardDialog } from "../../features/teacher/nav/DiscardDialog";
-import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
-import { TeacherTabs } from "../../features/teacher/nav/TeacherTabs";
+import { DiscardDialog } from "../../components/portal/DiscardDialog";
+import { PageHeader } from "../../components/portal/PageHeader";
+import { PageTabs } from "../../components/portal/PageTabs";
 import { ReadOnlyField, ReadOnlyGrid, ReadOnlyTags } from "../../features/teacher/ReadOnlyFields";
 import { UndoAiButton } from "../../components/UndoAiButton";
 import { NumericInput } from "../../components/NumericInput";
@@ -5582,7 +5582,7 @@ const TeacherProfile = () => {
 
   return (
     <div className={styles.page}>
-      <TeacherPageHeader
+      <PageHeader
         group="Profile"
         title={header.title}
         description={header.description}
@@ -5603,13 +5603,13 @@ const TeacherProfile = () => {
             )}
           </>
         )}
-      </TeacherPageHeader>
+      </PageHeader>
 
       <form onSubmit={handleSubmit}>
         <div className={styles.contentCard}>
           {!isViewProfile && !isResume && (
             <div className={styles.tabsWrap}>
-              <TeacherTabs
+              <PageTabs
                 tabs={PROFILE_TABS}
                 active={activeSection}
                 onChange={setActiveSection}

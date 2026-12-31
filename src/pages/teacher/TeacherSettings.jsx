@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { HelpCircle, Save, Trash2, Bell, Eye } from "lucide-react";
-import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
+import { PageHeader } from "../../components/portal/PageHeader";
 import FormField from "../../components/FormField";
 import styles from "./styles/TeacherSettings.module.css";
 import { PinSection } from "../../features/pin/PinSection";
@@ -11,6 +11,7 @@ import { refreshAfterSave, saveStartedAt } from "../../lib/profileRefresh";
 import { mockApiEnabled } from "../../api";
 import { Button, Input, useSnackbar } from "@cloudstrytech/ui-components";
 import {
+  setProfileVisible,
   updateTeacherProfile,
   deleteOwnAccount,
 } from "../../services/teacherprofileService";
@@ -46,7 +47,10 @@ const TeacherSettings = () => {
   };
 
   // Settings state
-  const [isProfileVisible, setIsProfileVisible] = useState(true);
+  // "Schools can find me": what was just chosen, until the profile read again says the same.
+  const [chosenVisible, setChosenVisible] = useState(null);
+  const [savingVisible, setSavingVisible] = useState(false);
+  const isProfileVisible = chosenVisible ?? teacherProfile?.profileVisible ?? false;
   const [notifPrefs, setNotifPrefs] = useState({
     email: true,
     sms: false,
@@ -79,6 +83,33 @@ const TeacherSettings = () => {
       cancelled = true;
     };
   }, []);
+
+  const toggleVisible = async () => {
+    const next = !isProfileVisible;
+    const savedAt = saveStartedAt();
+    setChosenVisible(next);
+    setSavingVisible(true);
+    try {
+      await setProfileVisible(storedUser.id, next, teacherProfile || storedUser);
+      showSuccess(
+        next ? "Schools can now find you and invite you to apply." : "Schools can't find you any more.",
+        { confirmedBy: "UPDATE_TEACHER_PROFILE" },
+      );
+      if (!mockApiEnabled) {
+        void refreshAfterSave(
+          () => fetchOwnTeacherProfile({ fresh: true }),
+          (data) => normalizeTeacherProfile(data)?.profileVisible === next,
+          { since: savedAt },
+        );
+      }
+    } catch (error) {
+      console.error("Failed to save the profile visibility:", error);
+      setChosenVisible(!next);
+      showError("Couldn't save this setting. Please try again.");
+    } finally {
+      setSavingVisible(false);
+    }
+  };
 
   const saveNotificationPreferences = async () => {
     if (!storedUser.id) {
@@ -146,7 +177,7 @@ const TeacherSettings = () => {
 
   return (
     <div className={styles.wrapper}>
-      <TeacherPageHeader group="Account" title="Settings" />
+      <PageHeader group="Account" title="Settings" />
 
       {/* --- Privacy & Visibility --- */}
       <div className={styles.card}>
@@ -160,10 +191,12 @@ const TeacherSettings = () => {
         </div>
         <div className={styles.toggleRow}>
           <div className={styles.toggleText}>
-            <p className={styles.toggleTitle}>Profile Visibility</p>
+            <p className={styles.toggleTitle}>Schools can find me</p>
             <p className={styles.toggleDescription}>
-              Allow verified schools to view your profile and contact you for
-              teaching opportunities.
+              Schools can invite you to apply to their jobs. They see your
+              initials, subjects, job title, experience, qualification and city;
+              your name, photo and contact details only after you accept an
+              invitation.
             </p>
           </div>
           <label className={styles.switch}>
@@ -171,7 +204,9 @@ const TeacherSettings = () => {
               type="checkbox"
               className={styles.switchInput}
               checked={isProfileVisible}
-              onChange={() => setIsProfileVisible(!isProfileVisible)}
+              disabled={savingVisible || (!teacherProfile && !mockApiEnabled)}
+              aria-label="Schools can find me"
+              onChange={() => void toggleVisible()}
             />
             <div className={styles.switchTrack}></div>
           </label>
@@ -273,7 +308,7 @@ const TeacherSettings = () => {
             },
             {
               q: "Who can see my profile?",
-              a: "If your profile visibility is ON, verified schools can discover you in their candidate search.",
+              a: "The schools you applied to, once SkoolJobs has shared your application. If 'Schools can find me' is on, other schools see your initials, subjects, job title, experience, qualification and city, and can invite you.",
             },
             {
               q: "How do I prepare for an interview?",

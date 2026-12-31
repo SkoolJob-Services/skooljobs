@@ -72,3 +72,35 @@ export const listAllSchoolProfiles = async (maxPages = 10) => {
     }
     return all;
 };
+
+// ---- The school's team. Called directly, like getMySchoolProfile above. ----
+
+const schoolUrl = (path) => `${API_BASE_PATHS.schoolProfile}/school-profiles/${path}`;
+
+// GET /school-profiles/me/members: the School Admin first, then the members with their open invitations.
+export const listSchoolMembers = async () => {
+    if (mockApiEnabled) return mockSchoolProfileService.listSchoolMembers();
+    return serviceHttp.get(schoolUrl("me/members"));
+};
+
+// Ties a SCHOOL_MEMBER invite of signup to the school. 409 SCH_014: the plan has no free place.
+// details: { firstName, lastName, memberTitle?, email?, phone?, whatsapp? }
+export const linkSchoolMemberInvite = async (schoolProfileId, inviteId, details) => {
+    if (mockApiEnabled) return mockSchoolProfileService.linkSchoolMemberInvite(schoolProfileId, inviteId, details);
+    return serviceHttp.post(
+        schoolUrl(`${encodeURIComponent(schoolProfileId)}/member-invitations/${encodeURIComponent(inviteId)}`),
+        details,
+    );
+};
+
+// { userId, status: "ACTIVE" | "DISABLED" }: DISABLED also stops the member's login. 202.
+export const updateSchoolMember = async (change) => {
+    if (mockApiEnabled) return mockSchoolProfileService.updateSchoolMember(change);
+    return serviceHttp.post(schoolUrl("me/members/update"), change);
+};
+
+// { inviteId } of an open or expired invitation. 202.
+export const removeSchoolMember = async (target) => {
+    if (mockApiEnabled) return mockSchoolProfileService.removeSchoolMember(target);
+    return serviceHttp.post(schoolUrl("me/members/remove"), target);
+};

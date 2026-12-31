@@ -1,5 +1,6 @@
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { Building2 } from "lucide-react";
+import { PageHeader } from "../../components/portal/PageHeader";
 import styles from "./styles/SchoolViewProfile.module.css";
 import { Button } from "@cloudstrytech/ui-components";
 import { DocumentImage } from "../../components/DocumentImage";
@@ -35,7 +36,13 @@ const SchoolViewProfile = () => {
 
   return (
     <div className={styles.wrap}>
-      <h2 className={styles.heading}>View Profile</h2>
+      <PageHeader title="View Profile" description="How your school appears to candidates.">
+        {!currentUser.isMember && (
+          <Button variant="filled" type="button" onClick={() => navigate("/school/profile")}>
+            Edit Profile
+          </Button>
+        )}
+      </PageHeader>
       <div className={styles.noticeBox}>
         <p className={styles.noticeTitle}>Public Profile Visibility</p>
         <p className={styles.noticeText}>
@@ -62,13 +69,6 @@ const SchoolViewProfile = () => {
               <h2 className={styles.schoolName}>{schoolName}</h2>
               <p className={styles.schoolTagline}>Schools &amp; Institutions</p>
             </div>
-           <Button
-  variant="outlined"
-  type="button"
-  onClick={() => navigate("/school/profile")}
->
-  Edit Profile
-</Button>
           </div>
           <div className={styles.detailsGrid}>
             {details.map((detail) => (

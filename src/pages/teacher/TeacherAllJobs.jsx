@@ -4,8 +4,8 @@ import { Bell, Bookmark, Search } from "lucide-react";
 import { Button } from "@cloudstrytech/ui-components";
 import TeacherJobRow from "../../components/TeacherJobRow";
 import SearchSelect from "../../components/ui/SearchSelect";
-import { TeacherPageHeader } from "../../features/teacher/nav/TeacherPageHeader";
-import { TeacherTabs } from "../../features/teacher/nav/TeacherTabs";
+import { PageHeader } from "../../components/portal/PageHeader";
+import { PageTabs } from "../../components/portal/PageTabs";
 import { filterJobs } from "../../features/teacher/nav/menuItems";
 import { toOptions } from "../../lib/selectOptions";
 import styles from "./styles/TeacherAllJobs.module.css";
@@ -105,10 +105,10 @@ const TeacherAllJobs = () => {
 
   return (
     <div className={styles.page}>
-      <TeacherPageHeader group="Workspace" title="All Jobs" />
+      <PageHeader group="Workspace" title="All Jobs" />
 
       <section className={styles.section}>
-        <TeacherTabs tabs={tabs} active={tab} onChange={changeTab} label="Job lists" />
+        <PageTabs tabs={tabs} active={tab} onChange={changeTab} label="Job lists" />
 
         {(tab === "all" || tab === "recommended") && (
           <div className={styles.resumeBar}>

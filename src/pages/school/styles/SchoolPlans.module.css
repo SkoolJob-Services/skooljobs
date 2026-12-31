@@ -1,0 +1,250 @@
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.usage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .usage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.barFull {
+  background-color: var(--color-warning);
+}
+
+.endsSoon {
+  border-radius: var(--radius-md);
+  background-color: var(--color-warning-soft);
+  padding: 0.75rem 1rem;
+  font-size: var(--text-base);
+  color: var(--color-warning);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-light);
+  padding: 1rem;
+}
+
+.details dt {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.referenceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex: 1 1 14rem;
+  max-width: 24rem;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.field input {
+  min-height: 2.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  padding: 0 0.875rem;
+  font-size: var(--text-base);
+  font-weight: 400;
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 1.5rem 1rem;
+  padding-top: 0.5rem;
+}
+
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+}
+
+.planCurrent {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.planName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.price {
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-primary);
+}
+
+.planText {
+  overflow-wrap: anywhere;
+  font-size: var(--text-base);
+  color: var(--color-muted);
+}
+
+.features {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: var(--text-base);
+  color: var(--color-body);
+}
+
+.features li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.features svg {
+  flex-shrink: 0;
+  color: var(--color-success);
+}
+
+.features .notIncluded,
+.features .notIncluded svg {
+  color: var(--color-muted);
+}
+
+.payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+}
+
+.paymentText {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.paymentTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.paymentMeta {
+  margin-top: 0.125rem;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.amount {
+  font-size: var(--text-md);
+  color: var(--color-heading);
+}
+
+.price span {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.currentBadge {
+  position: absolute;
+  top: -0.8rem;
+  right: 1.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+  padding: 0.25rem 0.875rem;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.usageBox {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+}
+
+.upgrade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-warning);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  font-size: var(--text-base);
+  color: var(--color-muted);
+}
+
+.upgradeText {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.upgradeTitle {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-heading);
+}

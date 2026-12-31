@@ -7,6 +7,7 @@ import { serviceHttp } from "../api/httpClient";
 import { API_BASE_PATHS } from "./apiConfig";
 import { mockApiEnabled } from "../api";
 import { mockApplicationService } from "./mockApplicationService";
+import { mockInvitationService } from "./mockInvitationService";
 
 const configuration = new Configuration({
     basePath: API_BASE_PATHS.application,
@@ -92,3 +93,24 @@ export const listInterviews = async (query = {}) => {
     if (mockApiEnabled) return mockApplicationService.listInterviews(query);
     return queriesApi.listInterviews(query);
 };
+
+// --- Invitations: a school invites a teacher from the talent pool to apply ---
+// Newer than the published @skooljobs/application-api client: called directly, like the ones above.
+// The changes answer 202 CommandAcceptedResponse; 400 with the reason when it isn't possible.
+const invitations = (action, payload) =>
+    mockApiEnabled
+        ? mockInvitationService[action](payload)
+        : serviceHttp.post(`${API_BASE_PATHS.application}/invitations/${action}`, payload);
+
+// School: { talent_id, job_id, message? }
+export const sendInvitation = (payload) => invitations("send", payload);
+export const resendInvitation = (invitationId) => invitations("resend", { invitation_id: invitationId });
+export const withdrawInvitation = (invitationId) => invitations("withdraw", { invitation_id: invitationId });
+
+// Teacher: { invitation_id, resume_id } becomes an application the school sees at once.
+export const acceptInvitation = (payload) => invitations("accept", payload);
+// { invitation_id, reason? }
+export const declineInvitation = (payload) => invitations("decline", payload);
+
+// { status?, job_id?, page?, limit? } → { data: [JobInvitation], total }: the caller's own.
+export const listInvitations = (query = {}) => invitations("search", query);

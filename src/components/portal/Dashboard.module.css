@@ -19,6 +19,7 @@
 }
 
 .welcomeText {
+  flex: 1 1 18rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -50,6 +51,7 @@
 
 .strength {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1.25rem;
 }
@@ -92,6 +94,16 @@
 @media (min-width: 768px) {
   .metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.metricsFour {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1200px) {
+  .metricsFour {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
